@@ -1,0 +1,123 @@
+import 'package:datos/datos.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nucleo/nucleo.dart';
+import 'package:que_hago_de_comer/cocina/voz.dart';
+
+import 'ayudantes.dart';
+
+class _VozFalsa implements Voz {
+  final leidos = <String>[];
+
+  @override
+  Future<void> leer(String texto) async => leidos.add(texto);
+
+  @override
+  Future<void> callar() async {}
+}
+
+void main() {
+  final hoy = DateTime(2026, 12, 11, 13);
+
+  Future<void> abrirLentejas(WidgetTester tester) async {
+    await tocar(tester, find.text('Recetario'));
+    await tester.enterText(find.byType(TextField), 'lentejas estofadas');
+    await asentar(tester);
+    await tocar(tester, find.text('Lentejas estofadas'));
+  }
+
+  testWidgets('la ficha muestra lo esencial y los pasos con temporizador', (
+    tester,
+  ) async {
+    await abrir(tester, hoy, comensales: familia);
+    await abrirLentejas(tester);
+
+    expect(find.text('50 min'), findsOneWidget);
+    expect(find.text('Contiene apio'), findsOneWidget);
+    expect(find.text('Hoy coméis 2'), findsOneWidget);
+
+    await buscar(tester, find.text('lentejas'));
+    await tocar(tester, find.text('lentejas'));
+    final tachado = tester.widget<Text>(find.text('lentejas'));
+    expect(tachado.style?.decoration, TextDecoration.lineThrough);
+
+    await verPasos(tester);
+    await buscar(tester, find.text('40 min'));
+    expect(find.text('40 min'), findsOneWidget);
+    expect(find.text('200 g de lentejas'), findsOneWidget);
+  });
+
+  testWidgets('modo cocina: pasos, voz, temporizador, opinión y apunte', (
+    tester,
+  ) async {
+    final voz = _VozFalsa();
+    final db = await abrir(
+      tester,
+      hoy,
+      comensales: familia,
+      extra: [vozProvider.overrideWithValue(voz)],
+    );
+    await abrirLentejas(tester);
+    await tocar(tester, find.text('Empezar a cocinar'));
+
+    expect(find.text('PASO 1 DE 3'), findsOneWidget);
+    expect(find.text('Anterior'), findsOneWidget);
+    await tocar(tester, find.byTooltip('Leer el paso en voz alta'));
+    expect(voz.leidos.single, startsWith('Paso 1 de 3. Sofríe la cebolla'));
+
+    await tocar(tester, find.text('Siguiente'));
+    expect(find.text('En este paso'), findsOneWidget);
+    expect(find.text('200 g de lentejas'), findsOneWidget);
+
+    await tocar(tester, find.text('Siguiente'));
+    expect(find.text('40:00'), findsOneWidget);
+    await tocar(tester, find.text('Iniciar'));
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.textContaining(RegExp(r'^39:5\d$')), findsOneWidget);
+    expect(find.text('Pausar'), findsOneWidget);
+
+    await tocar(tester, find.text('Anterior'));
+    final chip = find.textContaining('Paso 3: 39:5');
+    expect(chip, findsOneWidget);
+    await tocar(tester, chip);
+    expect(find.text('PASO 3 DE 3'), findsOneWidget);
+
+    await tester.pump(const Duration(minutes: 40));
+    expect(find.text('¡Tiempo! Paso 3'), findsOneWidget);
+    expect(find.text('Iniciar'), findsOneWidget);
+
+    await tocar(tester, find.text('Terminar'));
+    expect(find.text('¡Listo! Buen provecho'), findsOneWidget);
+    await tocar(tester, find.widgetWithText(ChoiceChip, 'Le gusta').first);
+    await tocar(tester, find.text('Apuntar como comida de hoy'));
+    await esperarA(tester, find.text('Apuntada como comida de hoy'));
+    expect(find.text('Apuntada como comida de hoy'), findsOneWidget);
+
+    final (gustos, comida) = (await tester.runAsync(
+      () async => (
+        await RepositorioGustosSql(db).porReceta(),
+        await RepositorioComidasSql(db).en(Dia.de(hoy), Momento.comida),
+      ),
+    ))!;
+    expect(gustos.values.single, GustoReceta.leGusta);
+    expect(comida, isNotNull);
+  });
+
+  testWidgets('se apunta desde la ficha y se deshace', (tester) async {
+    final db = await abrir(tester, hoy, comensales: familia);
+    await abrirLentejas(tester);
+
+    await tocar(tester, find.text('Apuntar como comida de hoy'));
+    await esperarA(tester, find.text('Deshacer'));
+    expect(find.text('Apuntada como comida de hoy'), findsOneWidget);
+
+    await tocar(tester, find.text('Deshacer'));
+    await esperarA(tester, find.text('Apuntar como comida de hoy'));
+    expect(
+      await tester.runAsync(
+        () => RepositorioComidasSql(db).en(Dia.de(hoy), Momento.comida),
+      ),
+      isNull,
+    );
+  });
+}

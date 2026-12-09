@@ -121,3 +121,13 @@ Future<void> esperarA(WidgetTester tester, Finder objetivo) async {
   }
   await tester.pumpAndSettle();
 }
+
+/// En la ficha de una receta, cambia a la pestaña de pasos.
+Future<void> verPasos(WidgetTester tester) async {
+  final pestana = find.widgetWithText(SegmentedButton<bool>, 'Pasos');
+  await buscar(tester, pestana);
+  await tocar(
+    tester,
+    find.descendant(of: pestana, matching: find.text('Pasos')),
+  );
+}

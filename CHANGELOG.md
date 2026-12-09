@@ -19,7 +19,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Primer uso: alta de quienes comen y sus alergias en dos pasos.
 - Hoy: momento, quién come (con aviso de alergias), tiempo disponible y lo comido esta semana.
 - Propuestas: tres platos con sus motivos, «Otras tres» sin repetir, «Hacemos esta» apunta la comida y abre la receta con opción de deshacer.
-- Ficha de receta con tiempo, raciones, alérgenos, ingredientes y pasos.
+- Ficha de receta: cabecera con tiempo, número de pasos, alérgenos y dietas; opinión de quienes comen hoy; ingredientes con la cantidad destacada y tachables; pasos con temporizador e ingredientes deducidos del texto; apuntar la comida desde la ficha.
+- Modo cocina: un paso por pantalla en tema oscuro, temporizador, lectura en voz alta con la voz del dispositivo, pantalla siempre encendida y cierre con valoración y apunte.
 - Recetario con búsqueda sin tildes y filtro por tipo de plato; alta, edición y archivo de recetas propias.
 - Valoración de cada receta por comensal («le gusta» / «no le gusta»).
 - Comensales: alergias, dietas estrictas o flexibles (libres los fines de semana si se marca), gustos opcionales por ingrediente y baja sin perder el historial.

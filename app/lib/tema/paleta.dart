@@ -18,6 +18,16 @@ abstract final class Paleta {
     borde: Color(0xFFE6DED6),
   );
 
+  /// Colores del tema activo (claro u oscuro) en un contexto.
+  ///
+  /// Args:
+  ///   context: contexto con tema.
+  ///
+  /// Returns:
+  ///   El juego de colores que corresponde al brillo del tema.
+  static ColoresTema de(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? oscuro : claro;
+
   /// Colores del tema oscuro.
   static const oscuro = ColoresTema(
     fondo: Color(0xFF17140F),

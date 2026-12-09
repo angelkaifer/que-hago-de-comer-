@@ -62,9 +62,10 @@ void main() {
     await tocar(tester, find.text('Lentejas estofadas'));
 
     expect(find.text('2 raciones'), findsOneWidget);
-    expect(find.text('•  200 g de lentejas'), findsOneWidget);
+    await buscar(tester, find.text('lentejas'));
+    expect(find.text('200 g'), findsOneWidget);
     await tocar(tester, find.byTooltip('Más raciones'));
-    expect(find.text('•  300 g de lentejas'), findsOneWidget);
+    expect(find.text('300 g'), findsOneWidget);
   });
 
   testWidgets('la variedad se configura y se guarda', (tester) async {
