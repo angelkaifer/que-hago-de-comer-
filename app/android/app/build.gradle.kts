@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "io.github.angelkaifer.que_hago_de_comer"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications y androidx.core 1.19 exigen compilar contra la API 37.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
