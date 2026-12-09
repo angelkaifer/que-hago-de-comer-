@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,7 +30,9 @@ class AjustesPantalla extends ConsumerWidget {
             groupValue: preferencia,
             onChanged: (valor) {
               if (valor != null) {
-                ref.read(preferenciaTemaProvider.notifier).elegir(valor);
+                unawaited(
+                  ref.read(preferenciaTemaProvider.notifier).elegir(valor),
+                );
               }
             },
             child: Column(

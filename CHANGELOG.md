@@ -13,4 +13,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Núcleo de dominio: comensales con alergias y dietas estrictas o flexibles, días especiales, recetas, ingredientes base con sinónimos, gustos por receta y por ingrediente, y registro de comidas.
 - Motor de propuestas (R1–R5): filtros duros, puntuación con pesos configurables, tres propuestas de grupos distintos y sus motivos.
 - Casos de uso `PedirPropuestas`, `RegistrarComida` (con dieta estricta solo se cambia por recetas que la cumplan), `GuardarReceta`, `GuardarComensal` y `Valorar`.
-- CI con formato, análisis estricto, pruebas, cobertura mínima del núcleo y compilación Android e iOS.
+- Persistencia local SQLite con drift (paquete `datos`): 15 tablas con claves foráneas, restricciones e índices, repositorios que implementan los puertos del núcleo y volcado del esquema v1.
+- Recetario inicial de 60 platos caseros y catálogo de ingredientes base; las dietas de cada plato se deducen de sus alérgenos y de si lleva carne o cerdo.
+- La app abre la base al arrancar, siembra el recetario la primera vez y recuerda el tema elegido.
+- CI con formato, análisis estricto, pruebas, cobertura mínima del núcleo y de datos, comprobación del código generado y compilación Android e iOS.

@@ -9,6 +9,10 @@ environment:
 
 dependencies:
   cupertino_ui: ^1.1.8
+  datos:
+    path: ../packages/datos
+  drift: ^2.35.4
+  drift_flutter: ^0.3.1
   flutter:
     sdk: flutter
   flutter_localizations:
