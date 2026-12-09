@@ -10,6 +10,7 @@ import 'pantallas/historial_pantalla.dart';
 import 'pantallas/hoy_pantalla.dart';
 import 'pantallas/importar_pantalla.dart';
 import 'pantallas/marco_principal.dart';
+import 'pantallas/modo_cocina_pantalla.dart';
 import 'pantallas/propuestas_pantalla.dart';
 import 'pantallas/receta_formulario_pantalla.dart';
 import 'pantallas/receta_pantalla.dart';
@@ -117,6 +118,15 @@ GoRouter crearRutas() => GoRouter(
           path: 'editar',
           builder: (context, state) => RecetaFormularioPantalla(
             id: int.parse(state.pathParameters['id']!),
+          ),
+        ),
+        GoRoute(
+          path: 'cocinar',
+          builder: (context, state) => ModoCocinaPantalla(
+            id: int.parse(state.pathParameters['id']!),
+            datos: state.extra is DatosCocina
+                ? state.extra! as DatosCocina
+                : const DatosCocina(raciones: 1),
           ),
         ),
       ],

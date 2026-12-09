@@ -82,6 +82,7 @@ void main() {
     expect(find.textContaining('Revisa los alérgenos'), findsOneWidget);
     expect(find.text('Pollo al limón de prueba'), findsOneWidget);
     await tocar(tester, find.text('Guardar'));
+    await verPasos(tester);
     expect(find.text('Asa el pollo con limón.'), findsOneWidget);
 
     final guardada = (await tester.runAsync(

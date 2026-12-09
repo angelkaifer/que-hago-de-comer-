@@ -158,6 +158,105 @@
   "queOsParece": "¿Qué os parece?",
   "leGusta": "Le gusta",
   "noLeGusta": "No le gusta",
+  "empezarCocinar": "Empezar a cocinar",
+  "apuntarComidaHoy": "Apuntar como comida de hoy",
+  "apuntarCenaHoy": "Apuntar como cena de hoy",
+  "comidaOCena": "Comida o cena",
+  "soloComida": "Comida",
+  "soloCena": "Cena",
+  "tiempo": "Tiempo",
+  "pasosCuenta": "{n, plural, =1{Paso} other{Pasos}}",
+  "@pasosCuenta": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "alergenosCuenta": "{n, plural, =1{Alérgeno} other{Alérgenos}}",
+  "@alergenosCuenta": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "contiene": "Contiene {lista}",
+  "@contiene": {
+    "placeholders": {
+      "lista": {
+        "type": "String"
+      }
+    }
+  },
+  "hoyComeis": "{n, plural, =1{Hoy come 1} other{Hoy coméis {n}}}",
+  "@hoyComeis": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "noCome": "No come {lista}",
+  "@noCome": {
+    "placeholders": {
+      "lista": {
+        "type": "String"
+      }
+    }
+  },
+  "tacharAyuda": "Toca un ingrediente para tacharlo cuando lo tengas preparado.",
+  "temporizadorAyuda": "Los tiempos de los pasos se convierten en temporizadores en el modo cocina.",
+  "sinPasos": "Esta receta no tiene pasos.",
+  "salirCocina": "Salir del modo cocina",
+  "pantallaEncendida": "Pantalla siempre encendida",
+  "pasoDe": "Paso {n} de {total}",
+  "@pasoDe": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "enEstePaso": "En este paso",
+  "iniciar": "Iniciar",
+  "pausar": "Pausar",
+  "temporizadorDe": "Temporizador de {tiempo}",
+  "@temporizadorDe": {
+    "placeholders": {
+      "tiempo": {
+        "type": "String"
+      }
+    }
+  },
+  "temporizadorOtroPaso": "Paso {n}: {tiempo}",
+  "@temporizadorOtroPaso": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "tiempo": {
+        "type": "String"
+      }
+    }
+  },
+  "tiempoCumplido": "¡Tiempo! Paso {n}",
+  "@tiempoCumplido": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "leerPaso": "Leer el paso en voz alta",
+  "anterior": "Anterior",
+  "terminar": "Terminar",
+  "buenProvecho": "¡Listo! Buen provecho",
+  "queOsHaParecido": "¿Qué os ha parecido?",
+  "volverReceta": "Volver a la receta",
   "noLoCome": "No lo come",
   "nuevoComensal": "Nuevo comensal",
   "editarComensal": "Editar comensal",

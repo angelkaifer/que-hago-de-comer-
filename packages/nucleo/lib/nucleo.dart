@@ -9,6 +9,7 @@ export 'src/casos_uso/importar_receta.dart';
 export 'src/casos_uso/pedir_propuestas.dart';
 export 'src/casos_uso/registrar_comida.dart';
 export 'src/dominio/alergeno.dart';
+export 'src/dominio/cocina.dart';
 export 'src/dominio/comensal.dart';
 export 'src/dominio/comida.dart';
 export 'src/dominio/dia.dart';

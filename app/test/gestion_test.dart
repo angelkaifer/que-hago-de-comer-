@@ -45,6 +45,7 @@ void main() {
     await tocar(tester, find.text('Guardar'));
 
     expect(find.text('Crema de calabaza de casa'), findsOneWidget);
+    await verPasos(tester);
     expect(find.text('Tritura.'), findsOneWidget);
     final guardada = (await tester.runAsync(
       () => RepositorioRecetasSql(db).todas(),

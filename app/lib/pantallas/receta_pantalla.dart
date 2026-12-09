@@ -4,18 +4,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../cocina/apuntar.dart';
+import '../cocina/formato.dart';
+import '../cocina/opiniones.dart';
+import '../cocina/pantalla_encendida.dart';
 import '../comun/cargando.dart';
+import '../comun/reloj.dart';
 import '../comun/textos_dominio.dart';
 import '../datos/consultas.dart';
 import '../datos/proveedores.dart';
 import '../hoy/apunte.dart';
 import '../hoy/peticion.dart';
 import '../l10n/app_localizations.dart';
+import '../tema/paleta.dart';
+import 'modo_cocina_pantalla.dart';
 
-/// Ficha de una receta; si viene de «Hacemos esta», permite deshacer.
-class RecetaPantalla extends ConsumerWidget {
+/// Ficha de una receta: lo esencial, quién come, ingredientes y pasos.
+///
+/// Desde aquí se empieza el modo cocina y se apunta la comida de hoy; si se
+/// llega desde «Hacemos esta», el apunte se puede deshacer.
+class RecetaPantalla extends ConsumerStatefulWidget {
   /// Crea la ficha.
   ///
   /// Args:
@@ -29,75 +38,218 @@ class RecetaPantalla extends ConsumerWidget {
   /// Apunte que se puede deshacer.
   final Apunte? apunte;
 
-  Future<void> _deshacer(BuildContext context, WidgetRef ref) async {
-    final a = apunte!;
-    await ref.read(deshacerComidaProvider).call(a.dia, a.momento, a.previa);
-    ref.invalidate(historialProvider);
-    if (context.mounted) context.pop();
+  @override
+  ConsumerState<RecetaPantalla> createState() => _RecetaPantallaEstado();
+}
+
+class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
+  late Apunte? _apunte = widget.apunte;
+  int? _raciones;
+  bool _verPasos = false;
+  final Set<int> _tachados = {};
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(PantallaEncendida.pedir());
   }
 
-  Future<void> _archivar(BuildContext context, WidgetRef ref) async {
-    final receta = await ref.read(recetaProvider(id).future);
+  @override
+  void dispose() {
+    unawaited(PantallaEncendida.soltar());
+    super.dispose();
+  }
+
+  void _avisar(String texto) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(texto)));
+
+  Future<void> _deshacer() async {
+    final a = _apunte!;
+    await ref.read(deshacerComidaProvider).call(a.dia, a.momento, a.previa);
+    ref.invalidate(historialProvider);
+    if (!mounted) return;
+    if (widget.apunte != null) {
+      context.pop();
+    } else {
+      setState(() => _apunte = null);
+    }
+  }
+
+  Future<void> _apuntar() async {
+    try {
+      final apunte = await apuntarHoy(ref, widget.id);
+      if (mounted) setState(() => _apunte = apunte);
+    } on ErrorDominio catch (e) {
+      if (mounted) _avisar(e.mensaje);
+    }
+  }
+
+  Future<void> _empezar(int raciones) async {
+    final apunte = await context.push<Apunte>(
+      '/receta/${widget.id}/cocinar',
+      extra: DatosCocina(raciones: raciones, yaApuntada: _apunte != null),
+    );
+    if (apunte != null && mounted) setState(() => _apunte = apunte);
+  }
+
+  Future<void> _archivar() async {
+    final receta = await ref.read(recetaProvider(widget.id).future);
     if (receta == null) return;
     await ref
         .read(repositorioRecetasProvider)
         .guardar(receta.copiar(archivada: true));
     ref
       ..invalidate(recetasProvider)
-      ..invalidate(recetaProvider(id));
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(Textos.of(context).recetaArchivada)));
+      ..invalidate(recetaProvider(widget.id));
+    if (!mounted) return;
+    _avisar(Textos.of(context).recetaArchivada);
     context.pop();
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final textos = Textos.of(context);
+    final colores = Paleta.de(context);
+    final receta = ref.watch(recetaProvider(widget.id)).value;
+    final comen = ref.watch(presentesProvider).length;
+    final raciones =
+        _raciones ??
+        (receta == null ? 1 : (comen == 0 ? receta.raciones : comen));
+    final momento = ref
+        .watch(peticionProvider)
+        .momentoEn(ref.watch(relojProvider).ahora());
     return Scaffold(
       appBar: AppBar(
+        backgroundColor: colores.superficie,
         actions: [
           IconButton(
             tooltip: textos.editarReceta,
-            onPressed: () => context.push('/receta/$id/editar'),
+            onPressed: () => context.push('/receta/${widget.id}/editar'),
             icon: const Icon(Icons.edit_outlined),
           ),
           IconButton(
             tooltip: textos.archivar,
-            onPressed: () => _archivar(context, ref),
+            onPressed: _archivar,
             icon: const Icon(Icons.archive_outlined),
           ),
         ],
       ),
       body: Cargando(
-        valor: ref.watch(recetaProvider(id)),
+        valor: ref.watch(recetaProvider(widget.id)),
         datos: (receta) => receta == null
             ? Center(child: Text(textos.recetaNoExiste))
-            : _Ficha(receta: receta),
+            : ListView(
+                padding: const EdgeInsets.only(bottom: 24),
+                children: [
+                  _Cabecera(receta: receta),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: colores.borde),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: OpinionesComensales(receta: receta),
+                        ),
+                        const SizedBox(height: 16),
+                        SegmentedButton<bool>(
+                          showSelectedIcon: false,
+                          segments: [
+                            ButtonSegment(
+                              value: false,
+                              label: Text(textos.ingredientes),
+                            ),
+                            ButtonSegment(
+                              value: true,
+                              label: Text(textos.pasos),
+                            ),
+                          ],
+                          selected: {_verPasos},
+                          onSelectionChanged: (s) =>
+                              setState(() => _verPasos = s.single),
+                        ),
+                        const SizedBox(height: 8),
+                        if (_verPasos)
+                          _Pasos(
+                            receta: receta,
+                            factor: raciones / receta.raciones,
+                          )
+                        else ...[
+                          _Raciones(
+                            raciones: raciones,
+                            cambiar: (n) => setState(() => _raciones = n),
+                          ),
+                          _Ingredientes(
+                            receta: receta,
+                            factor: raciones / receta.raciones,
+                            tachados: _tachados,
+                            alternar: (i) => setState(
+                              () => _tachados.contains(i)
+                                  ? _tachados.remove(i)
+                                  : _tachados.add(i),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
       ),
-      bottomNavigationBar: apunte == null
+      bottomNavigationBar: receta == null
           ? null
           : SafeArea(
-              child: Material(
-                color: Theme.of(context).colorScheme.secondaryContainer,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
-                  child: Row(
-                    children: [
-                      Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: colores.borde)),
+                ),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(56),
+                      ),
+                      onPressed: receta.pasos.isEmpty
+                          ? null
+                          : () => _empezar(raciones),
+                      icon: const Icon(Icons.play_arrow_rounded),
+                      label: Text(textos.empezarCocinar),
+                    ),
+                    const SizedBox(height: 4),
+                    if (_apunte case final a?)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              a.momento == Momento.comida
+                                  ? textos.apuntadaComida
+                                  : textos.apuntadaCena,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: _deshacer,
+                            child: Text(textos.deshacer),
+                          ),
+                        ],
+                      )
+                    else
+                      TextButton(
+                        onPressed: _apuntar,
                         child: Text(
-                          apunte!.momento == Momento.comida
-                              ? textos.apuntadaComida
-                              : textos.apuntadaCena,
+                          momento == Momento.comida
+                              ? textos.apuntarComidaHoy
+                              : textos.apuntarCenaHoy,
                         ),
                       ),
-                      TextButton(
-                        onPressed: () => _deshacer(context, ref),
-                        child: Text(textos.deshacer),
-                      ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
             ),
@@ -105,163 +257,342 @@ class RecetaPantalla extends ConsumerWidget {
   }
 }
 
-class _Ficha extends ConsumerStatefulWidget {
-  const _Ficha({required this.receta});
+/// Cabecera con título, cifras clave, alérgenos y dietas.
+class _Cabecera extends StatelessWidget {
+  const _Cabecera({required this.receta});
 
   final Receta receta;
 
   @override
-  ConsumerState<_Ficha> createState() => _FichaState();
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    final tema = Theme.of(context);
+    final colores = Paleta.de(context);
+    final cuando = receta.aptaComida && receta.aptaCena
+        ? textos.comidaOCena
+        : receta.aptaComida
+        ? textos.soloComida
+        : textos.soloCena;
+    Widget dato(String valor, String etiqueta) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: colores.fondo,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: MergeSemantics(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                valor,
+                style: tema.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                etiqueta,
+                style: tema.textTheme.bodySmall?.copyWith(
+                  color: colores.textoSecundario,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    Widget etiqueta(String texto, {required bool aviso}) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: aviso
+            ? colores.aviso.withValues(alpha: 0.18)
+            : colores.fondoPositivo,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (aviso) ...[
+            Icon(Icons.warning_amber_rounded, size: 16, color: colores.texto),
+            const SizedBox(width: 6),
+          ],
+          Text(
+            texto,
+            style: tema.textTheme.bodySmall?.copyWith(
+              color: aviso ? colores.texto : colores.positivo,
+            ),
+          ),
+        ],
+      ),
+    );
+    final alergenos = receta.alergenos.length;
+    return Container(
+      color: colores.superficie,
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${receta.grupo.etiqueta} · $cuando'.toUpperCase(),
+            style: tema.textTheme.labelMedium?.copyWith(
+              color: colores.texto,
+              letterSpacing: 0.6,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Semantics(
+            header: true,
+            child: Text(receta.titulo, style: tema.textTheme.headlineSmall),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              dato(textos.minutos(receta.minutos), textos.tiempo),
+              const SizedBox(width: 8),
+              dato(
+                '${receta.pasos.length}',
+                textos.pasosCuenta(receta.pasos.length),
+              ),
+              const SizedBox(width: 8),
+              dato(
+                receta.alergenosRevisados ? '$alergenos' : '?',
+                textos.alergenosCuenta(alergenos),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              if (!receta.alergenosRevisados)
+                etiqueta(textos.alergenosSinRevisar, aviso: true)
+              else if (alergenos > 0)
+                etiqueta(
+                  textos.contiene(listaAlergenos(textos, receta.alergenos)),
+                  aviso: true,
+                )
+              else
+                etiqueta(textos.sinAlergenos, aviso: false),
+              for (final d in TipoDieta.values)
+                if (receta.dietasQueCumple.contains(d))
+                  etiqueta(d.etiqueta, aviso: false),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-class _FichaState extends ConsumerState<_Ficha> {
-  int? _raciones;
+/// Selector de raciones.
+class _Raciones extends StatelessWidget {
+  const _Raciones({required this.raciones, required this.cambiar});
 
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_pantallaEncendida(true));
-  }
-
-  @override
-  void dispose() {
-    unawaited(_pantallaEncendida(false));
-    super.dispose();
-  }
-
-  /// La pantalla no se apaga mientras se cocina (HU-08).
-  static Future<void> _pantallaEncendida(bool encendida) async {
-    try {
-      await WakelockPlus.toggle(enable: encendida);
-    } on Object {
-      // Sin soporte en la plataforma (p. ej. pruebas): no es imprescindible.
-    }
-  }
+  final int raciones;
+  final ValueChanged<int> cambiar;
 
   @override
   Widget build(BuildContext context) {
-    final receta = widget.receta;
     final textos = Textos.of(context);
-    final tema = Theme.of(context);
-    final comen = ref.watch(presentesProvider).length;
-    final raciones = _raciones ?? (comen == 0 ? receta.raciones : comen);
-    final factor = raciones / receta.raciones;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+    return Row(
       children: [
-        Semantics(
-          header: true,
-          child: Text(receta.titulo, style: tema.textTheme.headlineSmall),
-        ),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            Chip(label: Text(textos.minutos(receta.minutos))),
-            Chip(label: Text(receta.grupo.etiqueta)),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          !receta.alergenosRevisados
-              ? textos.alergenosSinRevisar
-              : receta.alergenos.isEmpty
-              ? textos.sinAlergenos
-              : textos.alergenos(listaAlergenos(textos, receta.alergenos)),
-          style: tema.textTheme.bodyMedium?.copyWith(
-            color: tema.colorScheme.onSurfaceVariant,
+        Expanded(
+          child: Text(
+            textos.racionesPara,
+            style: Theme.of(context).textTheme.titleSmall,
           ),
         ),
-        TituloBloque(textos.ingredientes),
-        Row(
-          children: [
-            Expanded(child: Text(textos.racionesPara)),
-            IconButton(
-              tooltip: textos.menosRaciones,
-              onPressed: raciones > 1
-                  ? () => setState(() => _raciones = raciones - 1)
-                  : null,
-              icon: const Icon(Icons.remove_circle_outline),
-            ),
-            Text(textos.raciones(raciones)),
-            IconButton(
-              tooltip: textos.masRaciones,
-              onPressed: raciones < 99
-                  ? () => setState(() => _raciones = raciones + 1)
-                  : null,
-              icon: const Icon(Icons.add_circle_outline),
-            ),
-          ],
+        IconButton(
+          tooltip: textos.menosRaciones,
+          onPressed: raciones > 1 ? () => cambiar(raciones - 1) : null,
+          icon: const Icon(Icons.remove_circle_outline),
         ),
-        for (final l in receta.ingredientes)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Text('•  ${escalarIngrediente(l.texto, factor)}'),
-          ),
-        TituloBloque(textos.pasos),
-        for (final (i, p) in receta.pasos.indexed)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 28,
-                  child: Text('${i + 1}.', style: tema.textTheme.titleSmall),
-                ),
-                Expanded(child: Text(p)),
-              ],
-            ),
-          ),
-        _Gustos(recetaId: receta.id),
+        Text(textos.raciones(raciones)),
+        IconButton(
+          tooltip: textos.masRaciones,
+          onPressed: raciones < 99 ? () => cambiar(raciones + 1) : null,
+          icon: const Icon(Icons.add_circle_outline),
+        ),
       ],
     );
   }
 }
 
-/// Opinión de cada comensal activo sobre la receta.
-class _Gustos extends ConsumerWidget {
-  const _Gustos({required this.recetaId});
+/// Ingredientes escalados, con la cantidad destacada y tachables.
+class _Ingredientes extends StatelessWidget {
+  const _Ingredientes({
+    required this.receta,
+    required this.factor,
+    required this.tachados,
+    required this.alternar,
+  });
 
-  final int recetaId;
+  final Receta receta;
+  final double factor;
+  final Set<int> tachados;
+  final ValueChanged<int> alternar;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final textos = Textos.of(context);
-    final comensales = ref.watch(comensalesProvider).value ?? const [];
-    final gustos = ref.watch(gustosRecetaProvider).value ?? const {};
-    if (comensales.isEmpty) return const SizedBox.shrink();
-    Future<void> fijar(int comensalId, GustoReceta? gusto) async {
-      await ref.read(valorarProvider).receta(comensalId, recetaId, gusto);
-      ref.invalidate(gustosRecetaProvider);
-    }
-
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final colores = Paleta.de(context);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TituloBloque(textos.queOsParece),
-        for (final c in comensales)
+        for (final (i, l) in receta.ingredientes.indexed)
+          if (separarCantidad(escalarIngrediente(l.texto, factor)) case (
+            :final cantidad,
+            :final nombre,
+          ))
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(bottom: BorderSide(color: colores.borde)),
+              ),
+              child: CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: tachados.contains(i),
+                onChanged: (_) => alternar(i),
+                title: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(
+                      width: 84,
+                      child: Text(
+                        cantidad,
+                        style: tema.textTheme.titleSmall?.copyWith(
+                          color: tachados.contains(i)
+                              ? colores.textoSecundario
+                              : colores.acento,
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        nombre,
+                        style: TextStyle(
+                          color: tachados.contains(i)
+                              ? colores.textoSecundario
+                              : null,
+                          decoration: tachados.contains(i)
+                              ? TextDecoration.lineThrough
+                              : null,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        const SizedBox(height: 8),
+        Text(
+          Textos.of(context).tacharAyuda,
+          style: tema.textTheme.bodySmall?.copyWith(
+            color: colores.textoSecundario,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Pasos numerados con su temporizador y sus ingredientes.
+class _Pasos extends StatelessWidget {
+  const _Pasos({required this.receta, required this.factor});
+
+  final Receta receta;
+  final double factor;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    final tema = Theme.of(context);
+    final colores = Paleta.de(context);
+    if (receta.pasos.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Text(textos.sinPasos),
+      );
+    }
+    final lineas = [for (final l in receta.ingredientes) l.texto];
+    Widget chip(String texto, {IconData? icono, bool oscuro = false}) =>
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: oscuro ? colores.texto : null,
+            border: oscuro ? null : Border.all(color: colores.borde),
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (icono != null) ...[
+                Icon(icono, size: 14, color: colores.fondo),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                texto,
+                style: tema.textTheme.bodySmall?.copyWith(
+                  color: oscuro ? colores.fondo : colores.textoSecundario,
+                ),
+              ),
+            ],
+          ),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, paso) in receta.pasos.indexed)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SizedBox(width: 96, child: Text(c.nombre)),
-                for (final (gusto, etiqueta) in [
-                  (GustoReceta.leGusta, textos.leGusta),
-                  (GustoReceta.noLeGusta, textos.noLeGusta),
-                ])
-                  ChoiceChip(
-                    label: Text(etiqueta),
-                    selected: gustos[(c.id, recetaId)] == gusto,
-                    onSelected: (si) => fijar(c.id, si ? gusto : null),
+                CircleAvatar(
+                  radius: 16,
+                  backgroundColor: colores.superficie,
+                  child: Text(
+                    '${i + 1}',
+                    style: tema.textTheme.titleSmall?.copyWith(
+                      color: colores.acento,
+                    ),
                   ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 4),
+                      Text(paso, style: tema.textTheme.bodyLarge),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (duracionEnPaso(paso) case final d?)
+                            chip(
+                              duracionCorta(d),
+                              icono: Icons.timer_outlined,
+                              oscuro: true,
+                            ),
+                          for (final j in ingredientesDelPaso(paso, lineas))
+                            chip(escalarIngrediente(lineas[j], factor)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
+        Text(
+          textos.temporizadorAyuda,
+          style: tema.textTheme.bodySmall?.copyWith(
+            color: colores.textoSecundario,
+          ),
+        ),
       ],
     );
   }
