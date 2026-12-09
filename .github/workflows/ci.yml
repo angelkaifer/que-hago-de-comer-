@@ -102,9 +102,19 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - name: APK de depuración
+      # La variante release se firma con la clave de depuración (ver
+      # app/android/app/build.gradle.kts): se instala directamente en un
+      # dispositivo para pruebas manuales; no apta para publicar en Play.
+      - name: APK instalable
         working-directory: app
-        run: flutter build apk --debug
+        run: flutter build apk --release
+      - name: Publicar APK como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: que-hago-de-comer-apk
+          path: app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
 
   ios:
     name: Compilar iOS (sin firmar)
