@@ -6,10 +6,13 @@ plugins {
 
 android {
     namespace = "io.github.angelkaifer.que_hago_de_comer"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications y androidx.core 1.19 exigen compilar contra la API 37.
+    compileSdk = maxOf(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // Necesario para flutter_local_notifications (java.time en Android antiguo).
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -46,4 +49,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
