@@ -295,6 +295,8 @@ void main() {
         hasLength(2),
       );
       expect(await comidas.ultimaVezPorReceta(), {b.id: dia});
+      await comidas.borrar(dia, Momento.cena);
+      expect(await comidas.en(dia, Momento.cena), isNull);
     });
 
     test('días especiales: uno por día y momento', () async {

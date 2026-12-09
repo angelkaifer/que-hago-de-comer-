@@ -68,3 +68,8 @@ final guardarComensalProvider = Provider<GuardarComensal>(
 final valorarProvider = Provider<Valorar>(
   (ref) => Valorar(ref.watch(repositorioGustosProvider)),
 );
+
+/// Caso de uso: deshacer el último apunte de un hueco.
+final deshacerComidaProvider = Provider<DeshacerComida>(
+  (ref) => DeshacerComida(ref.watch(repositorioComidasProvider)),
+);

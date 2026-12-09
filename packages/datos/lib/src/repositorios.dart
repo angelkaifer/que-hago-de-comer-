@@ -439,6 +439,13 @@ class RepositorioComidasSql implements RepositorioComidas {
   });
 
   @override
+  Future<void> borrar(Dia dia, Momento momento) =>
+      (_db.delete(_db.comidas)..where(
+            (c) => c.fecha.equals(dia.iso) & c.momento.equalsValue(momento),
+          ))
+          .go();
+
+  @override
   Future<List<DiaEspecial>> diasEspecialesDesde(Dia desde) async {
     final filas = await (_db.select(
       _db.diasEspeciales,

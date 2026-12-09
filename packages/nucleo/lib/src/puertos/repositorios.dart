@@ -67,6 +67,13 @@ abstract interface class RepositorioComidas {
   /// Apunta la comida; sustituye la que hubiera en ese día y momento.
   Future<void> guardar(Comida comida);
 
+  /// Borra la comida apuntada en un hueco, si la hay.
+  ///
+  /// Args:
+  ///   dia: día de la comida.
+  ///   momento: comida o cena.
+  Future<void> borrar(Dia dia, Momento momento);
+
   /// Días especiales desde un día en adelante.
   Future<List<DiaEspecial>> diasEspecialesDesde(Dia desde);
 

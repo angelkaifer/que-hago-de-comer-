@@ -103,21 +103,29 @@ void main() {
       await recetas.guardar(receta(0, dietas: {TipoDieta.vegetariana}));
       await recetas.guardar(receta(0, dietas: {TipoDieta.vegetariana}));
       final hoy = Dia(2026, 12, 11);
-      await caso()(
+      final antes = await caso()(
         dia: hoy,
         momento: Momento.comida,
         recetaId: 1,
         presentes: {1, 2},
       );
-      await caso()(
+      expect(antes, isNull);
+      final previa = await caso()(
         dia: hoy,
         momento: Momento.comida,
         recetaId: 2,
         presentes: {1, 2},
       );
+      expect(previa!.recetaId, 1);
       expect(comidas.datos.single.recetaId, 2);
       expect((await comidas.en(hoy, Momento.comida))!.comensales, {1, 2});
       expect(await comidas.ultimaVezPorReceta(), {2: hoy});
+
+      final deshacer = DeshacerComida(comidas);
+      await deshacer(hoy, Momento.comida, previa);
+      expect(comidas.datos.single.recetaId, 1);
+      await deshacer(hoy, Momento.comida, null);
+      expect(comidas.datos, isEmpty);
     });
 
     test('con dieta estricta solo cambia a recetas que la cumplan', () async {

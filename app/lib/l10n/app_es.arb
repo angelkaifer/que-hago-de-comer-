@@ -16,5 +16,124 @@
   "temaSistema": "Igual que el móvil",
   "temaSistemaDetalle": "Cambia solo cuando cambias el tema del sistema",
   "temaOscuro": "Oscuro",
-  "temaClaro": "Claro"
+  "temaClaro": "Claro",
+  "empezar": "Empezar",
+  "quienCome": "¿Quién come?",
+  "cuantoTiempo": "¿Cuánto tiempo tienes?",
+  "minutos": "{n} min",
+  "@minutos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "sinLimite": "Sin límite",
+  "dameTresIdeas": "Dame tres ideas",
+  "eligeAlguien": "Elige al menos a una persona.",
+  "estaSemana": "Esta semana",
+  "alergicoA": "{nombre}: alergia a {alergenos}. Se tiene en cuenta siempre.",
+  "@alergicoA": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      },
+      "alergenos": {
+        "type": "String"
+      }
+    }
+  },
+  "huecoComida": "{dia}, comida",
+  "@huecoComida": {
+    "placeholders": {
+      "dia": {
+        "type": "String"
+      }
+    }
+  },
+  "huecoCena": "{dia}, cena",
+  "@huecoCena": {
+    "placeholders": {
+      "dia": {
+        "type": "String"
+      }
+    }
+  },
+  "hoyMinuscula": "Hoy",
+  "ayer": "Ayer",
+  "bienvenidaPaso": "Primer uso, paso {paso} de 2",
+  "@bienvenidaPaso": {
+    "placeholders": {
+      "paso": {
+        "type": "int"
+      }
+    }
+  },
+  "saltar": "Saltar",
+  "paraQuienCocinas": "¿Para quién cocinas?",
+  "paraQuienCocinasDetalle": "Añade a cada persona que suele comer en casa. Solo hace falta el nombre; lo demás lo puedes completar después.",
+  "nombre": "Nombre",
+  "anadir": "Añadir",
+  "quitarNombre": "Quitar a {nombre}",
+  "@quitarNombre": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "siguiente": "Siguiente",
+  "alergiasTitulo": "¿Alguna alergia?",
+  "alergiasDetalle": "Las alergias filtran siempre: nunca verás un plato con un alérgeno de quien come. Las dietas y los gustos se añaden en Comensales.",
+  "listo": "Listo",
+  "paraLaComidaDeHoy": "Para la comida de hoy",
+  "paraLaCenaDeHoy": "Para la cena de hoy",
+  "hacemosEsta": "Hacemos esta",
+  "verReceta": "Ver receta",
+  "otrasTres": "Otras tres",
+  "prefieroRecetario": "Prefiero elegir del recetario",
+  "sinPropuestas": "No hay más platos que encajen. Prueba con más tiempo o revisa las dietas y alergias en Comensales.",
+  "motivoLeGusta": "Gusta a {nombres}.",
+  "@motivoLeGusta": {
+    "placeholders": {
+      "nombres": {
+        "type": "String"
+      }
+    }
+  },
+  "motivoHaceTiempo": "{dias, plural, =1{Hace 1 día que no lo coméis.} other{Hace {dias} días que no lo coméis.}}",
+  "@motivoHaceTiempo": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "motivoNunca": "Aún no lo habéis probado.",
+  "motivoVaria": "Cambia respecto a los últimos días.",
+  "raciones": "{n, plural, =1{1 ración} other{{n} raciones}}",
+  "@raciones": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "alergenos": "Alérgenos: {lista}",
+  "@alergenos": {
+    "placeholders": {
+      "lista": {
+        "type": "String"
+      }
+    }
+  },
+  "sinAlergenos": "Sin alérgenos declarados",
+  "alergenosSinRevisar": "Alérgenos sin revisar",
+  "ingredientes": "Ingredientes",
+  "pasos": "Pasos",
+  "apuntadaComida": "Apuntada como comida de hoy",
+  "apuntadaCena": "Apuntada como cena de hoy",
+  "deshacer": "Deshacer",
+  "recetaNoExiste": "Esta receta ya no existe.",
+  "y": "y"
 }
