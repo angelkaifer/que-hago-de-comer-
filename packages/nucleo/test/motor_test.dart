@@ -97,15 +97,12 @@ void main() {
         receta(1, dietas: {TipoDieta.vegetariana}),
         receta(2, grupo: GrupoPlato.carne),
       ];
-      final estricta = persona(
-        1,
-        dietas: const [Dieta(tipo: TipoDieta.vegetariana)],
-      );
+      final estricta = persona(1, dietas: [Dieta(tipo: TipoDieta.vegetariana)]);
       expect(ids(proponerCon(presentes: [estricta], recetas: recetas)), [1]);
 
       final flexible = persona(
         1,
-        dietas: const [
+        dietas: [
           Dieta(
             tipo: TipoDieta.vegetariana,
             flexibilidad: Flexibilidad.flexible,
@@ -306,7 +303,7 @@ void main() {
     test('dieta flexible relajada que no se cumple resta', () {
       final flexible = persona(
         1,
-        dietas: const [
+        dietas: [
           Dieta(tipo: TipoDieta.sinCerdo, flexibilidad: Flexibilidad.flexible),
         ],
       );

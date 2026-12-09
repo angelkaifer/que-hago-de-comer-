@@ -221,10 +221,11 @@ void main() {
           nombre: 'Lucía',
           alergenos: {Alergeno.huevo},
           dietas: [
-            const Dieta(
+            Dieta(
               tipo: TipoDieta.vegetariana,
               flexibilidad: Flexibilidad.flexible,
               libreFinesDeSemana: true,
+              desde: Dia.parse('2026-12-01'),
             ),
           ],
         ),
@@ -232,6 +233,8 @@ void main() {
       var leido = (await comensales.todos()).single;
       expect(leido.alergenos, {Alergeno.huevo});
       expect(leido.dietas.single.libreFinesDeSemana, isTrue);
+      expect(leido.dietas.single.desde, Dia.parse('2026-12-01'));
+      expect(leido.dietas.single.hasta, isNull);
       await comensales.guardar(
         c.copiar(alergenos: {}, dietas: [], activo: false),
       );
@@ -337,7 +340,7 @@ void main() {
         nombre: 'Lucía',
         alergenos: {Alergeno.gluten},
         dietas: [
-          const Dieta(
+          Dieta(
             tipo: TipoDieta.vegetariana,
             flexibilidad: Flexibilidad.estricta,
           ),

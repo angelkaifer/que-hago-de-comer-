@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
 
+import '../ajustes/variedad.dart';
 import '../comun/reloj.dart';
 import '../comun/textos_dominio.dart';
 import '../datos/consultas.dart';
@@ -39,8 +40,9 @@ class _PropuestasState extends ConsumerState<PropuestasPantalla> {
     if (!_preparado) {
       final peticion = ref.read(peticionProvider);
       _comensales = await ref.read(comensalesProvider.future);
+      await ref.read(variedadProvider.future);
       _momento = peticion.momentoEn(ref.read(relojProvider).ahora());
-      _presentes = peticion.presentesEntre(_comensales);
+      _presentes = ref.read(presentesProvider);
       _minutos = peticion.minutos;
       _preparado = true;
     }
@@ -154,6 +156,8 @@ class _PropuestasState extends ConsumerState<PropuestasPantalla> {
                 onPressed: () => context.go('/recetario'),
                 child: Text(textos.prefieroRecetario),
               ),
+              if (resultado.descartes.isNotEmpty)
+                _Descartes(descartes: resultado.descartes),
             ],
           );
         },
@@ -219,6 +223,44 @@ class _Tarjeta extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Qué se ha descartado y por qué (HU-12).
+class _Descartes extends StatelessWidget {
+  const _Descartes({required this.descartes});
+
+  final Map<Filtro, int> descartes;
+
+  static String etiqueta(Textos textos, Filtro filtro) => switch (filtro) {
+    Filtro.alergeno => textos.filtroAlergeno,
+    Filtro.dieta => textos.filtroDieta,
+    Filtro.ingredienteRechazado => textos.filtroIngrediente,
+    Filtro.alergenosSinRevisar => textos.filtroSinRevisar,
+    Filtro.tiempo => textos.filtroTiempo,
+    Filtro.yaComidaHoy => textos.filtroYaHoy,
+    Filtro.yaMostrada => textos.filtroMostrada,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    final total = descartes.values.fold(0, (a, b) => a + b);
+    final orden = descartes.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      title: Text(textos.descartes(total)),
+      children: [
+        for (final MapEntry(key: filtro, value: n) in orden)
+          ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            title: Text(etiqueta(textos, filtro)),
+            trailing: Text('$n'),
+          ),
+      ],
     );
   }
 }

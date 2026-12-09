@@ -9,6 +9,7 @@ import '../comun/estado_vacio.dart';
 import '../comun/reloj.dart';
 import '../comun/textos_dominio.dart';
 import '../datos/consultas.dart';
+import '../datos/proveedores.dart';
 import '../l10n/app_localizations.dart';
 
 /// Días que muestra el historial.
@@ -18,6 +19,33 @@ const diasHistorial = 60;
 class HistorialPantalla extends ConsumerWidget {
   /// Crea la pantalla.
   const HistorialPantalla({super.key});
+
+  /// Borra una comida del historial y ofrece deshacerlo (HU-16).
+  Future<void> _borrar(
+    BuildContext context,
+    WidgetRef ref,
+    Comida comida,
+  ) async {
+    final textos = Textos.of(context);
+    final comidas = ref.read(repositorioComidasProvider);
+    await comidas.borrar(comida.dia, comida.momento);
+    ref.invalidate(historialProvider);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(textos.entradaBorrada),
+          action: SnackBarAction(
+            label: textos.deshacer,
+            onPressed: () async {
+              await comidas.guardar(comida);
+              ref.invalidate(historialProvider);
+            },
+          ),
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -56,6 +84,11 @@ class HistorialPantalla extends ConsumerWidget {
                       : textos.momentoCena,
                 ),
                 onTap: () => context.push('/receta/${comida.recetaId}'),
+                trailing: IconButton(
+                  tooltip: textos.borrarEntrada,
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () => _borrar(context, ref, comida),
+                ),
               ),
             );
           }

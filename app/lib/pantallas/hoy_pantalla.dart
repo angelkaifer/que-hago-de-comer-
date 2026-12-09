@@ -97,7 +97,7 @@ class _Formulario extends ConsumerWidget {
     final tema = Theme.of(context);
     final peticion = ref.watch(peticionProvider);
     final control = ref.read(peticionProvider.notifier);
-    final presentes = peticion.presentesEntre(comensales);
+    final presentes = ref.watch(presentesProvider);
     final conAlergias = comensales.where(
       (c) => presentes.contains(c.id) && c.tieneAlergias,
     );
@@ -125,7 +125,7 @@ class _Formulario extends ConsumerWidget {
               FilterChip(
                 label: Text(c.nombre),
                 selected: presentes.contains(c.id),
-                onSelected: (_) => control.alternar(c.id, comensales),
+                onSelected: (_) => control.alternar(c.id, presentes),
               ),
           ],
         ),

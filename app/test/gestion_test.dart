@@ -96,10 +96,7 @@ void main() {
           id: 0,
           nombre: 'Ana',
           dietas: [
-            const Dieta(
-              tipo: TipoDieta.vegana,
-              flexibilidad: Flexibilidad.flexible,
-            ),
+            Dieta(tipo: TipoDieta.vegana, flexibilidad: Flexibilidad.flexible),
           ],
         ),
       ],

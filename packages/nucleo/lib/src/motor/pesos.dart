@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import '../dominio/error_dominio.dart';
+
 /// Pesos y ventanas de las reglas de puntuación (R3). Todos en un solo sitio.
 @immutable
 class Pesos {
@@ -23,6 +25,45 @@ class Pesos {
 
   /// Pesos por defecto del PRD.
   static const porDefecto = Pesos();
+
+  /// Mínimo y máximo de días configurables para repetir plato o grupo.
+  static const rangoDias = (min: 0, max: 30);
+
+  /// Copia los pesos con otras ventanas de variedad (HU-17).
+  ///
+  /// Args:
+  ///   plato: días antes de repetir un plato.
+  ///   grupo: días antes de repetir un grupo.
+  ///
+  /// Returns:
+  ///   Los mismos pesos con las ventanas cambiadas.
+  ///
+  /// Throws:
+  ///   ErrorDominio: si algún valor está fuera de [rangoDias].
+  Pesos conDias({required int plato, required int grupo}) {
+    for (final d in [plato, grupo]) {
+      exigir(
+        d >= rangoDias.min && d <= rangoDias.max,
+        'Los días deben estar entre ${rangoDias.min} y ${rangoDias.max}.',
+      );
+    }
+    return Pesos(
+      leGustaReceta: leGustaReceta,
+      noLeGustaReceta: noLeGustaReceta,
+      leGustaIngrediente: leGustaIngrediente,
+      noLeGustaIngrediente: noLeGustaIngrediente,
+      topeIngredientesPorComensal: topeIngredientesPorComensal,
+      platoReciente: platoReciente,
+      diasPlatoReciente: plato,
+      divisorOlvidado: divisorOlvidado,
+      topeOlvidado: topeOlvidado,
+      nuncaCocinada: nuncaCocinada,
+      grupoRepetido: grupoRepetido,
+      diasGrupoRepetido: grupo,
+      ingredienteRepetido: ingredienteRepetido,
+      dietaRelajadaIncumplida: dietaRelajadaIncumplida,
+    );
+  }
 
   /// A un presente le gusta la receta.
   final int leGustaReceta;

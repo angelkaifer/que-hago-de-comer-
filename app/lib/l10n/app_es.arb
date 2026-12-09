@@ -219,5 +219,68 @@
   "borrar": "Borrar",
   "acercaDe": "Acerca de",
   "licencias": "Licencias",
-  "licenciaApp": "Software libre con licencia EUPL-1.2."
+  "licenciaApp": "Software libre con licencia EUPL-1.2.",
+  "variedad": "Variedad",
+  "diasPlato": "{n, plural, =0{Un plato se puede repetir al día siguiente} =1{No repetir un plato en 1 día} other{No repetir un plato en {n} días}}",
+  "@diasPlato": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "diasGrupo": "{n, plural, =0{Sin pausa entre platos del mismo tipo} =1{Evitar el mismo tipo de plato 1 día} other{Evitar el mismo tipo de plato {n} días}}",
+  "@diasGrupo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "variedadEjemplo": "Ejemplo: si hoy coméis lentejas, bajarán mucho en las propuestas durante {plato} días, y otras legumbres bajarán algo durante {grupo}.",
+  "@variedadEjemplo": {
+    "placeholders": {
+      "plato": {
+        "type": "int"
+      },
+      "grupo": {
+        "type": "int"
+      }
+    }
+  },
+  "descartes": "{n, plural, =1{1 plato descartado} other{{n} platos descartados}}",
+  "@descartes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "filtroAlergeno": "Llevan un alérgeno de alguien",
+  "filtroDieta": "No cumplen una dieta",
+  "filtroIngrediente": "Llevan un ingrediente que alguien no come",
+  "filtroSinRevisar": "Tienen los alérgenos sin revisar",
+  "filtroTiempo": "No caben en el tiempo",
+  "filtroYaHoy": "Ya se comieron hoy",
+  "filtroMostrada": "Ya te los he propuesto",
+  "cualquierTiempo": "Cualquier tiempo",
+  "hastaMinutos": "≤ {n} min",
+  "@hastaMinutos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cualquierMomento": "Comida o cena",
+  "racionesPara": "Para cuántos",
+  "menosRaciones": "Menos raciones",
+  "masRaciones": "Más raciones",
+  "programar": "Programar fechas",
+  "desde": "Desde",
+  "hasta": "Hasta",
+  "sinFecha": "Sin fecha",
+  "quitarFecha": "Quitar fecha",
+  "borrarEntrada": "Borrar del historial",
+  "entradaBorrada": "Comida borrada del historial."
 }

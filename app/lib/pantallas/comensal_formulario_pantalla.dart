@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
 
@@ -182,6 +183,8 @@ class _FilaDieta extends StatelessWidget {
                 flexibilidad: s.single,
                 libreFinesDeSemana:
                     s.single == Flexibilidad.flexible && d.libreFinesDeSemana,
+                desde: d.desde,
+                hasta: d.hasta,
               ),
             ),
           ),
@@ -195,11 +198,90 @@ class _FilaDieta extends StatelessWidget {
                   tipo: tipo,
                   flexibilidad: Flexibilidad.flexible,
                   libreFinesDeSemana: v ?? false,
+                  desde: d.desde,
+                  hasta: d.hasta,
                 ),
               ),
             ),
+          _Fechas(dieta: d, alCambiar: alCambiar),
           const SizedBox(height: 8),
         ],
+      ],
+    );
+  }
+}
+
+/// Programa una dieta entre dos fechas; sin fechas, se sigue siempre.
+class _Fechas extends StatelessWidget {
+  const _Fechas({required this.dieta, required this.alCambiar});
+
+  final Dieta dieta;
+  final ValueChanged<Dieta?> alCambiar;
+
+  Dieta _con({required Dia? desde, required Dia? hasta}) => Dieta(
+    tipo: dieta.tipo,
+    flexibilidad: dieta.flexibilidad,
+    libreFinesDeSemana: dieta.libreFinesDeSemana,
+    desde: desde,
+    hasta: hasta,
+  );
+
+  Future<Dia?> _elegir(BuildContext context, Dia? actual) async {
+    final hoy = DateTime.now();
+    final fecha = await showDatePicker(
+      context: context,
+      initialDate: actual == null
+          ? hoy
+          : DateTime(actual.anio, actual.mes, actual.dia),
+      firstDate: DateTime(hoy.year - 1),
+      lastDate: DateTime(hoy.year + 5),
+    );
+    return fecha == null ? null : Dia.de(fecha);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    final formato = DateFormat('d MMM y', 'es');
+    String texto(Dia? d) => d == null
+        ? textos.sinFecha
+        : formato.format(DateTime(d.anio, d.mes, d.dia));
+    Widget fila(String titulo, Dia? valor, void Function(Dia?) fijar) =>
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          leading: const Icon(Icons.event_outlined),
+          title: Text(titulo),
+          subtitle: Text(texto(valor)),
+          trailing: valor == null
+              ? null
+              : IconButton(
+                  tooltip: textos.quitarFecha,
+                  icon: const Icon(Icons.close),
+                  onPressed: () => fijar(null),
+                ),
+          onTap: () async {
+            final elegido = await _elegir(context, valor);
+            if (elegido != null) fijar(elegido);
+          },
+        );
+
+    void aplicar(Dia? desde, Dia? hasta) {
+      try {
+        alCambiar(_con(desde: desde, hasta: hasta));
+      } on ErrorDominio catch (e) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.mensaje)));
+      }
+    }
+
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      initiallyExpanded: dieta.desde != null || dieta.hasta != null,
+      title: Text(textos.programar),
+      children: [
+        fila(textos.desde, dieta.desde, (d) => aplicar(d, dieta.hasta)),
+        fila(textos.hasta, dieta.hasta, (d) => aplicar(dieta.desde, d)),
       ],
     );
   }

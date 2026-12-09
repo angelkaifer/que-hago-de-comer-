@@ -33,12 +33,12 @@ void main() {
     final sabado = Dia(2026, 12, 12);
 
     test('estricta filtra siempre, también en fin de semana', () {
-      const d = Dieta(tipo: TipoDieta.vegetariana, libreFinesDeSemana: true);
+      final d = Dieta(tipo: TipoDieta.vegetariana, libreFinesDeSemana: true);
       expect(d.filtraEn(sabado, Momento.comida, const []), isTrue);
     });
 
     test('flexible con findes libres se relaja el sábado', () {
-      const d = Dieta(
+      final d = Dieta(
         tipo: TipoDieta.sinCerdo,
         flexibilidad: Flexibilidad.flexible,
         libreFinesDeSemana: true,
@@ -48,7 +48,7 @@ void main() {
     });
 
     test('un día especial relaja solo su momento', () {
-      const d = Dieta(
+      final d = Dieta(
         tipo: TipoDieta.sinCerdo,
         flexibilidad: Flexibilidad.flexible,
       );
@@ -60,13 +60,10 @@ void main() {
     });
 
     test('se compara por valor', () {
+      expect(Dieta(tipo: TipoDieta.vegana), Dieta(tipo: TipoDieta.vegana));
       expect(
-        const Dieta(tipo: TipoDieta.vegana),
-        const Dieta(tipo: TipoDieta.vegana),
-      );
-      expect(
-        const Dieta(tipo: TipoDieta.vegana).hashCode,
-        const Dieta(tipo: TipoDieta.vegana).hashCode,
+        Dieta(tipo: TipoDieta.vegana).hashCode,
+        Dieta(tipo: TipoDieta.vegana).hashCode,
       );
     });
   });
@@ -82,7 +79,7 @@ void main() {
         () => Comensal(
           id: 1,
           nombre: 'Carmen',
-          dietas: const [
+          dietas: [
             Dieta(tipo: TipoDieta.vegana),
             Dieta(tipo: TipoDieta.vegana, flexibilidad: Flexibilidad.flexible),
           ],

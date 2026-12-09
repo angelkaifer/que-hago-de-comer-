@@ -1,13 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../comun/cargando.dart';
 import '../comun/textos_dominio.dart';
 import '../datos/consultas.dart';
 import '../datos/proveedores.dart';
 import '../hoy/apunte.dart';
+import '../hoy/peticion.dart';
 import '../l10n/app_localizations.dart';
 
 /// Ficha de una receta; si viene de «Hacemos esta», permite deshacer.
@@ -101,15 +105,47 @@ class RecetaPantalla extends ConsumerWidget {
   }
 }
 
-class _Ficha extends ConsumerWidget {
+class _Ficha extends ConsumerStatefulWidget {
   const _Ficha({required this.receta});
 
   final Receta receta;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_Ficha> createState() => _FichaState();
+}
+
+class _FichaState extends ConsumerState<_Ficha> {
+  int? _raciones;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_pantallaEncendida(true));
+  }
+
+  @override
+  void dispose() {
+    unawaited(_pantallaEncendida(false));
+    super.dispose();
+  }
+
+  /// La pantalla no se apaga mientras se cocina (HU-08).
+  static Future<void> _pantallaEncendida(bool encendida) async {
+    try {
+      await WakelockPlus.toggle(enable: encendida);
+    } on Object {
+      // Sin soporte en la plataforma (p. ej. pruebas): no es imprescindible.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final receta = widget.receta;
     final textos = Textos.of(context);
     final tema = Theme.of(context);
+    final comen = ref.watch(presentesProvider).length;
+    final raciones = _raciones ?? (comen == 0 ? receta.raciones : comen);
+    final factor = raciones / receta.raciones;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
       children: [
@@ -123,7 +159,6 @@ class _Ficha extends ConsumerWidget {
           runSpacing: 8,
           children: [
             Chip(label: Text(textos.minutos(receta.minutos))),
-            Chip(label: Text(textos.raciones(receta.raciones))),
             Chip(label: Text(receta.grupo.etiqueta)),
           ],
         ),
@@ -139,10 +174,30 @@ class _Ficha extends ConsumerWidget {
           ),
         ),
         TituloBloque(textos.ingredientes),
+        Row(
+          children: [
+            Expanded(child: Text(textos.racionesPara)),
+            IconButton(
+              tooltip: textos.menosRaciones,
+              onPressed: raciones > 1
+                  ? () => setState(() => _raciones = raciones - 1)
+                  : null,
+              icon: const Icon(Icons.remove_circle_outline),
+            ),
+            Text(textos.raciones(raciones)),
+            IconButton(
+              tooltip: textos.masRaciones,
+              onPressed: raciones < 99
+                  ? () => setState(() => _raciones = raciones + 1)
+                  : null,
+              icon: const Icon(Icons.add_circle_outline),
+            ),
+          ],
+        ),
         for (final l in receta.ingredientes)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Text('•  ${l.texto}'),
+            child: Text('•  ${escalarIngrediente(l.texto, factor)}'),
           ),
         TituloBloque(textos.pasos),
         for (final (i, p) in receta.pasos.indexed)

@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 
 import 'dia.dart';
+import 'error_dominio.dart';
 import 'momento.dart';
 
 /// Tipos de dieta que puede seguir un comensal.
@@ -69,11 +70,23 @@ class Dieta {
   ///   tipo: tipo de dieta.
   ///   flexibilidad: estricta o flexible.
   ///   libreFinesDeSemana: si es flexible, se relaja sábados y domingos.
-  const Dieta({
+  ///   desde: primer día en que se sigue, o null si no tiene inicio.
+  ///   hasta: último día en que se sigue, o null si no tiene fin.
+  ///
+  /// Throws:
+  ///   ErrorDominio: si [hasta] es anterior a [desde].
+  Dieta({
     required this.tipo,
     this.flexibilidad = Flexibilidad.estricta,
     this.libreFinesDeSemana = false,
-  });
+    this.desde,
+    this.hasta,
+  }) {
+    exigir(
+      desde == null || hasta == null || desde!.compareTo(hasta!) <= 0,
+      'La dieta no puede terminar antes de empezar.',
+    );
+  }
 
   /// Tipo de dieta.
   final TipoDieta tipo;
@@ -83,6 +96,25 @@ class Dieta {
 
   /// Solo cuenta si la dieta es flexible.
   final bool libreFinesDeSemana;
+
+  /// Primer día programado, o null.
+  final Dia? desde;
+
+  /// Último día programado, o null.
+  final Dia? hasta;
+
+  /// Indica si la dieta está programada para un día.
+  ///
+  /// Fuera de sus fechas la dieta no cuenta: ni filtra ni resta puntos.
+  ///
+  /// Args:
+  ///   dia: día a comprobar.
+  ///
+  /// Returns:
+  ///   true si el día está dentro de [desde]–[hasta] (extremos incluidos).
+  bool vigenteEn(Dia dia) =>
+      (desde == null || desde!.compareTo(dia) <= 0) &&
+      (hasta == null || dia.compareTo(hasta!) <= 0);
 
   /// Indica si la dieta filtra en un día y momento.
   ///
@@ -107,8 +139,11 @@ class Dieta {
       other is Dieta &&
       other.tipo == tipo &&
       other.flexibilidad == flexibilidad &&
-      other.libreFinesDeSemana == libreFinesDeSemana;
+      other.libreFinesDeSemana == libreFinesDeSemana &&
+      other.desde == desde &&
+      other.hasta == hasta;
 
   @override
-  int get hashCode => Object.hash(tipo, flexibilidad, libreFinesDeSemana);
+  int get hashCode =>
+      Object.hash(tipo, flexibilidad, libreFinesDeSemana, desde, hasta);
 }

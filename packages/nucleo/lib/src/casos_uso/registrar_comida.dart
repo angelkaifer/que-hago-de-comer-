@@ -67,7 +67,7 @@ class RegistrarComida {
         receta.alergenosRevisados || !c.tieneAlergias,
         'Revisa los alérgenos de la receta antes de cocinarla para ${c.nombre}.',
       );
-      for (final d in c.dietas) {
+      for (final d in c.dietas.where((d) => d.vigenteEn(dia))) {
         exigir(
           d.flexibilidad != Flexibilidad.estricta ||
               receta.dietasQueCumple.contains(d.tipo),
