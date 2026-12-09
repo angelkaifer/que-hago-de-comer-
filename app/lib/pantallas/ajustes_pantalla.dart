@@ -7,6 +7,7 @@ import 'package:nucleo/nucleo.dart';
 import '../ajustes/preferencia_tema.dart';
 import '../ajustes/recordatorio.dart';
 import '../ajustes/servicios.dart';
+import '../ajustes/variedad.dart';
 import '../comun/cargando.dart';
 import '../comun/reloj.dart';
 import '../datos/consultas.dart';
@@ -103,6 +104,7 @@ class AjustesPantalla extends ConsumerWidget {
   /// Relee datos, tema y recordatorio tras sustituirlos.
   Future<void> _trasCambiarTodo(WidgetRef ref, Textos textos) async {
     refrescarTodo(ref);
+    ref.invalidate(variedadProvider);
     final tema = await ref.read(repositorioAjustesProvider).leer(claveTema);
     await ref
         .read(preferenciaTemaProvider.notifier)
@@ -179,6 +181,7 @@ class AjustesPantalla extends ConsumerWidget {
               title: Text(recordatorio.format(context)),
               onTap: () => _elegirHora(context, ref),
             ),
+          const _Variedad(),
           TituloBloque(textos.tusDatos),
           Text(textos.tusDatosDetalle),
           ListTile(
@@ -218,6 +221,54 @@ class AjustesPantalla extends ConsumerWidget {
           const SizedBox(height: 24),
         ],
       ),
+    );
+  }
+}
+
+/// Días antes de repetir plato y tipo de plato (HU-17).
+class _Variedad extends ConsumerWidget {
+  const _Variedad();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final textos = Textos.of(context);
+    final v = ref.watch(variedadProvider).value;
+    if (v == null) return const SizedBox.shrink();
+    final control = ref.read(variedadProvider.notifier);
+    Widget deslizador(String etiqueta, int valor, ValueChanged<int> cambiar) =>
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(etiqueta),
+            Slider(
+              value: valor.toDouble(),
+              max: Pesos.rangoDias.max.toDouble(),
+              divisions: Pesos.rangoDias.max,
+              label: '$valor',
+              semanticFormatterCallback: (_) => etiqueta,
+              onChanged: (n) => cambiar(n.round()),
+            ),
+          ],
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TituloBloque(textos.variedad),
+        deslizador(
+          textos.diasPlato(v.plato),
+          v.plato,
+          (n) => control.guardar((plato: n, grupo: v.grupo)),
+        ),
+        deslizador(
+          textos.diasGrupo(v.grupo),
+          v.grupo,
+          (n) => control.guardar((plato: v.plato, grupo: n)),
+        ),
+        Text(
+          textos.variedadEjemplo(v.plato, v.grupo),
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
     );
   }
 }

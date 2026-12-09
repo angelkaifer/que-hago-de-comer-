@@ -164,6 +164,7 @@ Filtro? _primerFiltro(Receta receta, EntradaMotor e, Set<int> comidasHoy) {
   final incumpleDieta = presentes.any(
     (c) => c.dietas.any(
       (d) =>
+          d.vigenteEn(e.dia) &&
           d.filtraEn(e.dia, e.momento, e.diasEspeciales) &&
           !receta.dietasQueCumple.contains(d.tipo),
     ),
@@ -256,6 +257,7 @@ Propuesta _puntuar(
       .expand((c) => c.dietas)
       .where(
         (d) =>
+            d.vigenteEn(e.dia) &&
             !d.filtraEn(e.dia, e.momento, e.diasEspeciales) &&
             !receta.dietasQueCumple.contains(d.tipo),
       )

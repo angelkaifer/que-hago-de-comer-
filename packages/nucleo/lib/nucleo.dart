@@ -18,6 +18,7 @@ export 'src/dominio/grupo_plato.dart';
 export 'src/dominio/gusto.dart';
 export 'src/dominio/ingrediente.dart';
 export 'src/dominio/momento.dart';
+export 'src/dominio/raciones.dart';
 export 'src/dominio/receta.dart';
 export 'src/importacion/lector_schema_org.dart'
     show adivinarGrupo, leerRecetaSchemaOrg, minutosIso8601;

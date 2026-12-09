@@ -2,6 +2,7 @@ import 'package:datos/datos.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nucleo/nucleo.dart';
 
+import '../ajustes/variedad.dart';
 import '../comun/reloj.dart';
 import '../importar/cliente_web_http.dart';
 
@@ -43,6 +44,7 @@ final pedirPropuestasProvider = Provider<PedirPropuestas>(
     recetas: ref.watch(repositorioRecetasProvider),
     gustos: ref.watch(repositorioGustosProvider),
     comidas: ref.watch(repositorioComidasProvider),
+    pesos: ref.watch(pesosProvider),
   ),
 );
 

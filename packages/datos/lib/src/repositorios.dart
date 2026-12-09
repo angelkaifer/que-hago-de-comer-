@@ -41,6 +41,8 @@ class RepositorioComensalesSql implements RepositorioComensales {
                   tipo: d.tipo,
                   flexibilidad: d.flexibilidad,
                   libreFinesDeSemana: d.libreFinesSemana,
+                  desde: d.desde == null ? null : Dia.parse(d.desde!),
+                  hasta: d.hasta == null ? null : Dia.parse(d.hasta!),
                 ),
           ],
         ),
@@ -84,6 +86,8 @@ class RepositorioComensalesSql implements RepositorioComensales {
             tipo: d.tipo,
             flexibilidad: d.flexibilidad,
             libreFinesSemana: Value(d.libreFinesDeSemana),
+            desde: Value(d.desde?.iso),
+            hasta: Value(d.hasta?.iso),
           ),
       ]);
     });

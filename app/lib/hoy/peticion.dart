@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart' show immutable;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nucleo/nucleo.dart';
 
+import '../comun/reloj.dart';
+import '../datos/consultas.dart';
+
 /// Lo que se elige en Hoy antes de pedir propuestas.
 @immutable
 class PeticionPropuestas {
@@ -35,12 +38,16 @@ class PeticionPropuestas {
   ///
   /// Args:
   ///   activos: comensales activos.
+  ///   ultimaVez: quienes comieron la última vez en este momento (HU-09).
   ///
   /// Returns:
-  ///   Los marcados que siguen activos, o todos si no se ha tocado.
-  Set<int> presentesEntre(List<Comensal> activos) {
+  ///   Los marcados que siguen activos; si no se ha tocado, los de la última
+  ///   vez que sigan activos o, si no hay, todos.
+  Set<int> presentesEntre(List<Comensal> activos, {Set<int>? ultimaVez}) {
     final ids = {for (final c in activos) c.id};
-    return presentes?.intersection(ids) ?? ids;
+    final anteriores = ultimaVez?.intersection(ids) ?? const <int>{};
+    return presentes?.intersection(ids) ??
+        (anteriores.isEmpty ? ids : anteriores);
   }
 }
 
@@ -66,9 +73,9 @@ class PeticionControlador extends Notifier<PeticionPropuestas> {
   ///
   /// Args:
   ///   id: comensal.
-  ///   activos: comensales activos, para partir de «todos».
-  void alternar(int id, List<Comensal> activos) {
-    final actuales = {...state.presentesEntre(activos)};
+  ///   marcados: presentes que se ven ahora en pantalla.
+  void alternar(int id, Set<int> marcados) {
+    final actuales = {...marcados};
     if (!actuales.remove(id)) actuales.add(id);
     state = PeticionPropuestas(
       momento: state.momento,
@@ -93,3 +100,18 @@ final peticionProvider =
     NotifierProvider<PeticionControlador, PeticionPropuestas>(
       PeticionControlador.new,
     );
+
+/// Quienes comen ahora: lo marcado en Hoy o, por defecto, los de la última
+/// vez en ese momento.
+final presentesProvider = Provider<Set<int>>((ref) {
+  final activos = ref.watch(comensalesProvider).value ?? const <Comensal>[];
+  final momento = ref
+      .watch(peticionProvider)
+      .momentoEn(ref.watch(relojProvider).ahora());
+  final ultima = (ref.watch(historialProvider(30)).value ?? const [])
+      .where((c) => c.comida.momento == momento)
+      .firstOrNull;
+  return ref
+      .watch(peticionProvider)
+      .presentesEntre(activos, ultimaVez: ultima?.comida.comensales);
+});

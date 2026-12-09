@@ -28,4 +28,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Importar recetas por enlace (schema.org Recipe en JSON-LD): pegando el enlace o, en Android, compartiéndolo desde el navegador; se revisa en el formulario antes de guardar y no se duplican enlaces ya importados.
 - Ajustes: recordatorio diario a la hora elegida (notificación local), exportar y restaurar una copia en JSON, borrar todos los datos y licencias.
 - Copia automática del sistema activada en Android (`allowBackup`).
+- Recetario: filtros también por tiempo máximo y por momento (comida o cena).
+- Ficha de receta: ingredientes ajustados a cuántos comen, con selector de raciones, y la pantalla no se apaga mientras está abierta.
+- Propuestas: lista plegable con cuántos platos se descartaron y por qué.
+- Ajustes: días antes de repetir un plato y un tipo de plato (0 a 30, por defecto 7 y 2), con ejemplo.
+- Dietas programables con fecha de inicio y de fin; fuera de esas fechas no cuentan.
+- Historial: borrar una comida con opción de deshacer.
+- Hoy marca por defecto a quienes comieron la última vez en ese momento.
 - CI con formato, análisis estricto, pruebas, cobertura mínima del núcleo y de datos, comprobación del código generado y compilación Android e iOS.

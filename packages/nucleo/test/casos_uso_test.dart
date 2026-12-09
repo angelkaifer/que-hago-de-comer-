@@ -22,7 +22,7 @@ void main() {
         id: 0,
         nombre: 'Lucía',
         alergenos: {Alergeno.frutosCascara},
-        dietas: const [Dieta(tipo: TipoDieta.vegetariana)],
+        dietas: [Dieta(tipo: TipoDieta.vegetariana)],
       ),
     );
   });
@@ -75,7 +75,7 @@ void main() {
         Comensal(
           id: 1,
           nombre: 'Carmen',
-          dietas: const [
+          dietas: [
             Dieta(
               tipo: TipoDieta.sinCerdo,
               flexibilidad: Flexibilidad.flexible,

@@ -19,10 +19,38 @@ class RecetarioPantalla extends ConsumerStatefulWidget {
 class _RecetarioState extends ConsumerState<RecetarioPantalla> {
   String _texto = '';
   GrupoPlato? _grupo;
+  int? _minutos;
+  Momento? _momento;
 
   bool _encaja(Receta r) =>
       (_grupo == null || r.grupo == _grupo) &&
+      (_minutos == null || r.minutos <= _minutos!) &&
+      (_momento == null || r.sirvePara(_momento!)) &&
       normalizar(r.titulo).contains(normalizar(_texto));
+
+  Widget _fila<T>(
+    List<T?> valores,
+    T? elegido,
+    String Function(T?) etiqueta,
+    ValueChanged<T?> elegir,
+  ) => SizedBox(
+    height: 48,
+    child: ListView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      children: [
+        for (final v in valores)
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChoiceChip(
+              label: Text(etiqueta(v)),
+              selected: elegido == v,
+              onSelected: (_) => setState(() => elegir(v)),
+            ),
+          ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -55,23 +83,27 @@ class _RecetarioState extends ConsumerState<RecetarioPantalla> {
               onChanged: (t) => setState(() => _texto = t),
             ),
           ),
-          SizedBox(
-            height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              children: [
-                for (final g in [null, ...GrupoPlato.values])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(g?.etiqueta ?? textos.todos),
-                      selected: _grupo == g,
-                      onSelected: (_) => setState(() => _grupo = g),
-                    ),
-                  ),
-              ],
-            ),
+          _fila<GrupoPlato>(
+            [null, ...GrupoPlato.values],
+            _grupo,
+            (g) => g?.etiqueta ?? textos.todos,
+            (g) => _grupo = g,
+          ),
+          _fila<int>(
+            [null, 20, 40, 60],
+            _minutos,
+            (m) => m == null ? textos.cualquierTiempo : textos.hastaMinutos(m),
+            (m) => _minutos = m,
+          ),
+          _fila<Momento>(
+            [null, ...Momento.values],
+            _momento,
+            (m) => switch (m) {
+              null => textos.cualquierMomento,
+              Momento.comida => textos.momentoComida,
+              Momento.cena => textos.momentoCena,
+            },
+            (m) => _momento = m,
           ),
           Expanded(
             child: Cargando(
