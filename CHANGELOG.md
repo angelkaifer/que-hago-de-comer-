@@ -25,4 +25,5 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Comensales: alergias, dietas estrictas o flexibles (libres los fines de semana si se marca), gustos opcionales por ingrediente y baja sin perder el historial.
 - Hoy permite marcar la comida como día especial cuando alguien sigue una dieta flexible.
 - Historial de los últimos 60 días agrupado por día.
+- Importar recetas por enlace (schema.org Recipe en JSON-LD): pegando el enlace o, en Android, compartiéndolo desde el navegador; se revisa en el formulario antes de guardar y no se duplican enlaces ya importados.
 - CI con formato, análisis estricto, pruebas, cobertura mínima del núcleo y de datos, comprobación del código generado y compilación Android e iOS.

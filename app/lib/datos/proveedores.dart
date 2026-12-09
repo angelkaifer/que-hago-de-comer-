@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nucleo/nucleo.dart';
 
 import '../comun/reloj.dart';
+import '../importar/cliente_web_http.dart';
 
 /// Base de datos abierta; se inyecta en `main` (y en las pruebas).
 final baseDatosProvider = Provider<BaseDatos>(
@@ -72,4 +73,15 @@ final valorarProvider = Provider<Valorar>(
 /// Caso de uso: deshacer el último apunte de un hueco.
 final deshacerComidaProvider = Provider<DeshacerComida>(
   (ref) => DeshacerComida(ref.watch(repositorioComidasProvider)),
+);
+
+/// Descarga de páginas web para importar recetas.
+final clienteWebProvider = Provider<ClienteWeb>((ref) => ClienteWebHttp());
+
+/// Caso de uso: importar una receta desde un enlace.
+final importarRecetaProvider = Provider<ImportarReceta>(
+  (ref) => ImportarReceta(
+    web: ref.watch(clienteWebProvider),
+    recetas: ref.watch(repositorioRecetasProvider),
+  ),
 );

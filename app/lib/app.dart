@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart'
     show GlobalCupertinoLocalizations;
 import 'package:flutter_localizations/flutter_localizations.dart'
@@ -7,6 +9,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'ajustes/preferencia_tema.dart';
+import 'importar/canal_compartir.dart';
 import 'l10n/app_localizations.dart';
 import 'rutas.dart';
 import 'tema/tema.dart';
@@ -22,9 +25,25 @@ class App extends ConsumerStatefulWidget {
 
 class _AppState extends ConsumerState<App> {
   late final GoRouter _rutas = crearRutas();
+  final _compartir = CanalCompartir();
+  StreamSubscription<String>? _suscripcion;
+
+  @override
+  void initState() {
+    super.initState();
+    _suscripcion = _compartir.textos.listen(_abrirImportar);
+    unawaited(
+      _compartir.pendiente().then((t) => t == null ? null : _abrirImportar(t)),
+    );
+  }
+
+  void _abrirImportar(String texto) =>
+      unawaited(_rutas.push('/importar', extra: texto));
 
   @override
   void dispose() {
+    unawaited(_suscripcion?.cancel());
+    unawaited(_compartir.cerrar());
     _rutas.dispose();
     super.dispose();
   }
