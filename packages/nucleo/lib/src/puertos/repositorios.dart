@@ -1,0 +1,75 @@
+import '../dominio/comensal.dart';
+import '../dominio/comida.dart';
+import '../dominio/dia.dart';
+import '../dominio/dieta.dart';
+import '../dominio/gusto.dart';
+import '../dominio/ingrediente.dart';
+import '../dominio/momento.dart';
+import '../dominio/receta.dart';
+
+/// Acceso a los comensales.
+abstract interface class RepositorioComensales {
+  /// Devuelve los comensales, solo los activos si [soloActivos].
+  Future<List<Comensal>> todos({bool soloActivos = true});
+
+  /// Guarda un comensal nuevo (id 0) o existente y lo devuelve con su id.
+  Future<Comensal> guardar(Comensal comensal);
+}
+
+/// Acceso a las recetas y al catálogo de ingredientes.
+abstract interface class RepositorioRecetas {
+  /// Devuelve las recetas, incluidas las archivadas si [conArchivadas].
+  Future<List<Receta>> todas({bool conArchivadas = false});
+
+  /// Devuelve una receta o null si no existe.
+  Future<Receta?> porId(int id);
+
+  /// Devuelve la receta importada desde [url], o null.
+  Future<Receta?> porUrl(String url);
+
+  /// Guarda una receta nueva (id 0) o existente y la devuelve con su id.
+  Future<Receta> guardar(Receta receta);
+
+  /// Devuelve el catálogo de ingredientes base.
+  Future<List<IngredienteBase>> ingredientesBase();
+}
+
+/// Acceso a los gustos por receta y por ingrediente.
+abstract interface class RepositorioGustos {
+  /// Gustos por (comensalId, recetaId).
+  Future<Map<(int, int), GustoReceta>> porReceta();
+
+  /// Gustos por (comensalId, ingredienteBaseId).
+  Future<Map<(int, int), GustoIngrediente>> porIngrediente();
+
+  /// Fija o borra (null) el gusto de un comensal por una receta.
+  Future<void> fijarPorReceta(int comensalId, int recetaId, GustoReceta? gusto);
+
+  /// Fija o borra (null) el gusto de un comensal por un ingrediente.
+  Future<void> fijarPorIngrediente(
+    int comensalId,
+    int baseId,
+    GustoIngrediente? gusto,
+  );
+}
+
+/// Acceso al historial de comidas y a los días especiales.
+abstract interface class RepositorioComidas {
+  /// Comidas entre dos días, ambos incluidos.
+  Future<List<Comida>> entre(Dia desde, Dia hasta);
+
+  /// Comida apuntada en un día y momento, o null.
+  Future<Comida?> en(Dia dia, Momento momento);
+
+  /// Última fecha en que se cocinó cada receta.
+  Future<Map<int, Dia>> ultimaVezPorReceta();
+
+  /// Apunta la comida; sustituye la que hubiera en ese día y momento.
+  Future<void> guardar(Comida comida);
+
+  /// Días especiales desde un día en adelante.
+  Future<List<DiaEspecial>> diasEspecialesDesde(Dia desde);
+
+  /// Guarda un día especial; sustituye el del mismo día y momento.
+  Future<void> guardarDiaEspecial(DiaEspecial dia);
+}
