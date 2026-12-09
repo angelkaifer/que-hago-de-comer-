@@ -79,4 +79,11 @@ abstract interface class RepositorioComidas {
 
   /// Guarda un día especial; sustituye el del mismo día y momento.
   Future<void> guardarDiaEspecial(DiaEspecial dia);
+
+  /// Quita la marca de día especial.
+  ///
+  /// Args:
+  ///   dia: día marcado.
+  ///   momento: comida o cena concreta, o null para el día entero.
+  Future<void> borrarDiaEspecial(Dia dia, Momento? momento);
 }

@@ -8,7 +8,6 @@
   "momentoComida": "Comida",
   "momentoCena": "Cena",
   "hoyVacio": "Cuando añadas a quienes comen en casa, aquí verás tres ideas para hoy.",
-  "recetarioVacio": "Aquí estarán tus recetas: las que trae la app, las tuyas y las que importes.",
   "comensalesVacio": "Añade a las personas para las que cocinas, con sus alergias, dietas y gustos.",
   "historialVacio": "Lo que vayáis comiendo aparecerá aquí, día a día.",
   "ajustes": "Ajustes",
@@ -135,5 +134,58 @@
   "apuntadaCena": "Apuntada como cena de hoy",
   "deshacer": "Deshacer",
   "recetaNoExiste": "Esta receta ya no existe.",
-  "y": "y"
+  "y": "y",
+  "buscarReceta": "Buscar receta",
+  "todos": "Todas",
+  "nuevaReceta": "Nueva receta",
+  "editarReceta": "Editar receta",
+  "archivar": "Archivar",
+  "recetaArchivada": "Receta archivada",
+  "sinResultados": "No hay recetas que coincidan.",
+  "titulo": "Título",
+  "grupo": "Tipo de plato",
+  "minutosCampo": "Minutos",
+  "racionesCampo": "Raciones",
+  "sirveParaComida": "Sirve para comida",
+  "sirveParaCena": "Sirve para cena",
+  "alergenosCampo": "Alérgenos",
+  "dietasQueCumple": "Dietas que cumple",
+  "ingredientesCampo": "Ingredientes (uno por línea)",
+  "pasosCampo": "Pasos (uno por línea)",
+  "guardar": "Guardar",
+  "campoObligatorio": "Obligatorio",
+  "numeroPositivo": "Escribe un número mayor que cero",
+  "queOsParece": "¿Qué os parece?",
+  "leGusta": "Le gusta",
+  "noLeGusta": "No le gusta",
+  "noLoCome": "No lo come",
+  "nuevoComensal": "Nuevo comensal",
+  "editarComensal": "Editar comensal",
+  "activo": "Come en casa habitualmente",
+  "activoDetalle": "Si lo desactivas, deja de salir en Hoy, pero se conserva su historial.",
+  "alergias": "Alergias",
+  "dietas": "Dietas",
+  "estricta": "Estricta",
+  "flexible": "Flexible",
+  "libreFindes": "Libre los fines de semana",
+  "gustosIngredientes": "Ingredientes (opcional)",
+  "gustosIngredientesDetalle": "Afinan las propuestas. «No lo come» descarta los platos que lo llevan.",
+  "anadirIngrediente": "Añadir ingrediente",
+  "quitar": "Quitar",
+  "sinAlergiasNiDietas": "Sin alergias ni dietas",
+  "inactivo": "No come en casa habitualmente",
+  "historialTitulo": "Historial",
+  "diaEspecial": "Hoy es un día especial",
+  "diaEspecialDetalle": "Las dietas flexibles se relajan en esta comida.",
+  "momentoDe": "{momento}: {titulo}",
+  "@momentoDe": {
+    "placeholders": {
+      "momento": {
+        "type": "String"
+      },
+      "titulo": {
+        "type": "String"
+      }
+    }
+  }
 }

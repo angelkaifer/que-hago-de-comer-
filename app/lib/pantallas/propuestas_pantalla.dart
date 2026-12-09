@@ -70,7 +70,7 @@ class _PropuestasState extends ConsumerState<PropuestasPantalla> {
             recetaId: receta.id,
             presentes: _presentes,
           );
-      ref.invalidate(semanaProvider);
+      ref.invalidate(historialProvider);
       if (!mounted) return;
       context.pushReplacement(
         '/receta/${receta.id}',
