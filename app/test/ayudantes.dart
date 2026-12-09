@@ -1,6 +1,7 @@
 import 'package:datos/datos.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
@@ -26,6 +27,7 @@ Future<BaseDatos> abrir(
   DateTime ahora, {
   BaseDatos? base,
   List<Comensal> comensales = const [],
+  List<Override> extra = const [],
 }) async {
   final db = base ?? BaseDatos(NativeDatabase.memory());
   final dependencias = (await tester.runAsync(() async {
@@ -40,6 +42,7 @@ Future<BaseDatos> abrir(
       overrides: [
         ...dependencias,
         relojProvider.overrideWithValue(RelojFijo(ahora)),
+        ...extra,
       ],
       child: const App(),
     ),

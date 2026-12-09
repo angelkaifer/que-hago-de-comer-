@@ -167,6 +167,14 @@ class _FormularioState extends ConsumerState<_Formulario> {
                   style: TextStyle(color: tema.colorScheme.error),
                 ),
               ),
+            if (widget.inicial?.alergenosRevisados == false)
+              Card(
+                color: tema.colorScheme.tertiaryContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Text(textos.revisaAlergenos),
+                ),
+              ),
             TextFormField(
               controller: _titulo,
               textCapitalization: TextCapitalization.sentences,

@@ -5,6 +5,7 @@
 library;
 
 export 'src/casos_uso/guardar.dart';
+export 'src/casos_uso/importar_receta.dart';
 export 'src/casos_uso/pedir_propuestas.dart';
 export 'src/casos_uso/registrar_comida.dart';
 export 'src/dominio/alergeno.dart';
@@ -18,8 +19,11 @@ export 'src/dominio/gusto.dart';
 export 'src/dominio/ingrediente.dart';
 export 'src/dominio/momento.dart';
 export 'src/dominio/receta.dart';
+export 'src/importacion/lector_schema_org.dart'
+    show adivinarGrupo, leerRecetaSchemaOrg, minutosIso8601;
 export 'src/motor/motor_propuestas.dart';
 export 'src/motor/pesos.dart';
 export 'src/motor/propuesta.dart';
+export 'src/puertos/cliente_web.dart';
 export 'src/puertos/reloj.dart';
 export 'src/puertos/repositorios.dart';

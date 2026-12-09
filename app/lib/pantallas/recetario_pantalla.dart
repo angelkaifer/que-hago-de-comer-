@@ -28,7 +28,16 @@ class _RecetarioState extends ConsumerState<RecetarioPantalla> {
   Widget build(BuildContext context) {
     final textos = Textos.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(textos.navRecetario)),
+      appBar: AppBar(
+        title: Text(textos.navRecetario),
+        actions: [
+          IconButton(
+            tooltip: textos.importarTitulo,
+            onPressed: () => context.push('/importar'),
+            icon: const Icon(Icons.link),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => context.push('/recetario/nueva'),
         icon: const Icon(Icons.add),

@@ -8,6 +8,7 @@ import 'pantallas/comensal_formulario_pantalla.dart';
 import 'pantallas/comensales_pantalla.dart';
 import 'pantallas/historial_pantalla.dart';
 import 'pantallas/hoy_pantalla.dart';
+import 'pantallas/importar_pantalla.dart';
 import 'pantallas/marco_principal.dart';
 import 'pantallas/propuestas_pantalla.dart';
 import 'pantallas/receta_formulario_pantalla.dart';
@@ -94,6 +95,12 @@ GoRouter crearRutas() => GoRouter(
     GoRoute(
       path: '/ajustes',
       builder: (context, state) => const AjustesPantalla(),
+    ),
+    GoRoute(
+      path: '/importar',
+      builder: (context, state) => ImportarPantalla(
+        texto: state.extra is String ? state.extra! as String : null,
+      ),
     ),
     GoRoute(
       path: '/bienvenida',

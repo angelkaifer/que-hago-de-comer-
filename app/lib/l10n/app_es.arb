@@ -187,5 +187,12 @@
         "type": "String"
       }
     }
-  }
+  },
+  "importarTitulo": "Importar receta",
+  "importarDetalle": "Pega el enlace de una receta de cualquier web. Si la página la publica en el formato estándar (schema.org), la leo y podrás revisarla antes de guardarla.",
+  "importarAndroid": "En Android también puedes compartir el enlace desde el navegador con «¿Qué hago de comer?».",
+  "enlace": "Enlace",
+  "importar": "Importar",
+  "yaImportada": "Ya tenías esta receta.",
+  "revisaAlergenos": "Revisa los alérgenos: las webs no los indican de forma fiable."
 }
