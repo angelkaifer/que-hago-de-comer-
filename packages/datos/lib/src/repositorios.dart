@@ -1,0 +1,506 @@
+import 'package:drift/drift.dart';
+import 'package:nucleo/nucleo.dart';
+
+import 'base_datos.dart';
+
+/// Marca de tiempo UTC en ISO 8601, para columnas `*_en`.
+typedef MarcaTiempo = String Function();
+
+String _marcaAhora() => DateTime.now().toUtc().toIso8601String();
+
+/// Comensales en SQLite.
+class RepositorioComensalesSql implements RepositorioComensales {
+  /// Crea el repositorio.
+  RepositorioComensalesSql(this._db, [this._marca = _marcaAhora]);
+
+  final BaseDatos _db;
+  final MarcaTiempo _marca;
+
+  @override
+  Future<List<Comensal>> todos({bool soloActivos = true}) async {
+    final consulta = _db.select(_db.comensales)
+      ..orderBy([(c) => OrderingTerm(expression: c.id)]);
+    if (soloActivos) consulta.where((c) => c.activo.equals(true));
+    final filas = await consulta.get();
+    final alergias = await _db.select(_db.comensalAlergenos).get();
+    final dietas = await _db.select(_db.dietas).get();
+    return [
+      for (final f in filas)
+        Comensal(
+          id: f.id,
+          nombre: f.nombre,
+          activo: f.activo,
+          alergenos: {
+            for (final a in alergias)
+              if (a.comensalId == f.id) a.alergeno,
+          },
+          dietas: [
+            for (final d in dietas)
+              if (d.comensalId == f.id)
+                Dieta(
+                  tipo: d.tipo,
+                  flexibilidad: d.flexibilidad,
+                  libreFinesDeSemana: d.libreFinesSemana,
+                ),
+          ],
+        ),
+    ];
+  }
+
+  @override
+  Future<Comensal> guardar(Comensal comensal) => _db.transaction(() async {
+    final id = comensal.id == 0
+        ? await _db
+              .into(_db.comensales)
+              .insert(
+                ComensalesCompanion.insert(
+                  nombre: comensal.nombre,
+                  activo: Value(comensal.activo),
+                  creadoEn: _marca(),
+                ),
+              )
+        : comensal.id;
+    if (comensal.id != 0) {
+      await (_db.update(_db.comensales)..where((c) => c.id.equals(id))).write(
+        ComensalesCompanion(
+          nombre: Value(comensal.nombre),
+          activo: Value(comensal.activo),
+        ),
+      );
+    }
+    await (_db.delete(
+      _db.comensalAlergenos,
+    )..where((a) => a.comensalId.equals(id))).go();
+    await (_db.delete(_db.dietas)..where((d) => d.comensalId.equals(id))).go();
+    await _db.batch((b) {
+      b.insertAll(_db.comensalAlergenos, [
+        for (final a in comensal.alergenos)
+          ComensalAlergenosCompanion.insert(comensalId: id, alergeno: a),
+      ]);
+      b.insertAll(_db.dietas, [
+        for (final d in comensal.dietas)
+          DietasCompanion.insert(
+            comensalId: id,
+            tipo: d.tipo,
+            flexibilidad: d.flexibilidad,
+            libreFinesSemana: Value(d.libreFinesDeSemana),
+          ),
+      ]);
+    });
+    return comensal.copiar(id: id);
+  });
+}
+
+/// Recetas e ingredientes base en SQLite.
+class RepositorioRecetasSql implements RepositorioRecetas {
+  /// Crea el repositorio.
+  RepositorioRecetasSql(this._db, [this._marca = _marcaAhora]);
+
+  final BaseDatos _db;
+  final MarcaTiempo _marca;
+
+  @override
+  Future<List<Receta>> todas({bool conArchivadas = false}) async {
+    final consulta = _db.select(_db.recetas)
+      ..orderBy([(r) => OrderingTerm(expression: r.titulo)]);
+    if (!conArchivadas) consulta.where((r) => r.archivada.equals(false));
+    return _completar(await consulta.get());
+  }
+
+  @override
+  Future<Receta?> porId(int id) async {
+    final filas = await (_db.select(
+      _db.recetas,
+    )..where((r) => r.id.equals(id))).get();
+    final recetas = await _completar(filas);
+    return recetas.firstOrNull;
+  }
+
+  @override
+  Future<Receta?> porUrl(String url) async {
+    final filas = await (_db.select(
+      _db.recetas,
+    )..where((r) => r.urlOrigen.equals(url))).get();
+    return (await _completar(filas)).firstOrNull;
+  }
+
+  Future<List<Receta>> _completar(List<FilaReceta> filas) async {
+    if (filas.isEmpty) return const [];
+    final ids = filas.map((f) => f.id).toList();
+    final alergenos = await (_db.select(
+      _db.recetaAlergenos,
+    )..where((a) => a.recetaId.isIn(ids))).get();
+    final dietas = await (_db.select(
+      _db.recetaDietas,
+    )..where((d) => d.recetaId.isIn(ids))).get();
+    final lineas =
+        await (_db.select(_db.ingredientes)
+              ..where((i) => i.recetaId.isIn(ids))
+              ..orderBy([(i) => OrderingTerm(expression: i.orden)]))
+            .get();
+    final pasos =
+        await (_db.select(_db.pasos)
+              ..where((p) => p.recetaId.isIn(ids))
+              ..orderBy([(p) => OrderingTerm(expression: p.orden)]))
+            .get();
+    return [
+      for (final f in filas)
+        Receta(
+          id: f.id,
+          titulo: f.titulo,
+          grupo: f.grupo,
+          minutos: f.minutos,
+          raciones: f.raciones,
+          aptaComida: f.aptaComida,
+          aptaCena: f.aptaCena,
+          origen: f.origen,
+          urlOrigen: f.urlOrigen,
+          alergenosRevisados: f.alergenosRevisados,
+          archivada: f.archivada,
+          alergenos: {
+            for (final a in alergenos)
+              if (a.recetaId == f.id) a.alergeno,
+          },
+          dietasQueCumple: {
+            for (final d in dietas)
+              if (d.recetaId == f.id) d.tipo,
+          },
+          ingredientes: [
+            for (final l in lineas)
+              if (l.recetaId == f.id)
+                LineaIngrediente(texto: l.texto, baseId: l.baseId),
+          ],
+          pasos: [
+            for (final p in pasos)
+              if (p.recetaId == f.id) p.texto,
+          ],
+        ),
+    ];
+  }
+
+  @override
+  Future<Receta> guardar(Receta receta) => _db.transaction(() async {
+    final marca = _marca();
+    final datos = RecetasCompanion(
+      titulo: Value(receta.titulo),
+      grupo: Value(receta.grupo),
+      aptaComida: Value(receta.aptaComida),
+      aptaCena: Value(receta.aptaCena),
+      minutos: Value(receta.minutos),
+      raciones: Value(receta.raciones),
+      origen: Value(receta.origen),
+      urlOrigen: Value(receta.urlOrigen),
+      alergenosRevisados: Value(receta.alergenosRevisados),
+      archivada: Value(receta.archivada),
+      actualizadaEn: Value(marca),
+    );
+    final int id;
+    if (receta.id == 0) {
+      id = await _db
+          .into(_db.recetas)
+          .insert(datos.copyWith(creadaEn: Value(marca)));
+    } else {
+      id = receta.id;
+      await (_db.update(
+        _db.recetas,
+      )..where((r) => r.id.equals(id))).write(datos);
+      for (final tabla in const [
+        'receta_alergenos',
+        'receta_dietas',
+        'ingredientes',
+        'pasos',
+      ]) {
+        await _db.customStatement('DELETE FROM $tabla WHERE receta_id = ?', [
+          id,
+        ]);
+      }
+    }
+    await _db.batch((b) {
+      b.insertAll(_db.recetaAlergenos, [
+        for (final a in receta.alergenos)
+          RecetaAlergenosCompanion.insert(recetaId: id, alergeno: a),
+      ]);
+      b.insertAll(_db.recetaDietas, [
+        for (final d in receta.dietasQueCumple)
+          RecetaDietasCompanion.insert(recetaId: id, tipo: d),
+      ]);
+      b.insertAll(_db.ingredientes, [
+        for (final (i, l) in receta.ingredientes.indexed)
+          IngredientesCompanion.insert(
+            recetaId: id,
+            orden: i,
+            texto: l.texto,
+            baseId: Value(l.baseId),
+          ),
+      ]);
+      b.insertAll(_db.pasos, [
+        for (final (i, p) in receta.pasos.indexed)
+          PasosCompanion.insert(recetaId: id, orden: i, texto: p),
+      ]);
+    });
+    return (await porId(id))!;
+  });
+
+  @override
+  Future<List<IngredienteBase>> ingredientesBase() async {
+    final filas = await _db.select(_db.ingredientesBase).get();
+    return [
+      for (final f in filas)
+        IngredienteBase(
+          id: f.id,
+          nombre: f.nombre,
+          sinonimos: f.sinonimos.isEmpty ? const [] : f.sinonimos.split(','),
+          basico: f.basico,
+        ),
+    ];
+  }
+
+  /// Añade un ingrediente base o devuelve el existente con ese nombre.
+  ///
+  /// Args:
+  ///   ingrediente: ingrediente con id 0.
+  ///
+  /// Returns:
+  ///   El id del ingrediente guardado.
+  Future<int> guardarIngredienteBase(IngredienteBase ingrediente) async {
+    final existente = await (_db.select(
+      _db.ingredientesBase,
+    )..where((i) => i.nombre.equals(ingrediente.nombre))).getSingleOrNull();
+    if (existente != null) return existente.id;
+    return _db
+        .into(_db.ingredientesBase)
+        .insert(
+          IngredientesBaseCompanion.insert(
+            nombre: ingrediente.nombre,
+            sinonimos: Value(ingrediente.sinonimos.join(',')),
+            basico: Value(ingrediente.basico),
+          ),
+        );
+  }
+}
+
+/// Gustos en SQLite.
+class RepositorioGustosSql implements RepositorioGustos {
+  /// Crea el repositorio.
+  RepositorioGustosSql(this._db);
+
+  final BaseDatos _db;
+
+  @override
+  Future<Map<(int, int), GustoReceta>> porReceta() async => {
+    for (final g in await _db.select(_db.gustosReceta).get())
+      (g.comensalId, g.recetaId): g.valor,
+  };
+
+  @override
+  Future<Map<(int, int), GustoIngrediente>> porIngrediente() async => {
+    for (final g in await _db.select(_db.gustosIngrediente).get())
+      (g.comensalId, g.baseId): g.valor,
+  };
+
+  @override
+  Future<void> fijarPorReceta(
+    int comensalId,
+    int recetaId,
+    GustoReceta? gusto,
+  ) async {
+    if (gusto == null) {
+      await (_db.delete(_db.gustosReceta)..where(
+            (g) =>
+                g.comensalId.equals(comensalId) & g.recetaId.equals(recetaId),
+          ))
+          .go();
+      return;
+    }
+    await _db
+        .into(_db.gustosReceta)
+        .insertOnConflictUpdate(
+          GustosRecetaCompanion.insert(
+            comensalId: comensalId,
+            recetaId: recetaId,
+            valor: gusto,
+          ),
+        );
+  }
+
+  @override
+  Future<void> fijarPorIngrediente(
+    int comensalId,
+    int baseId,
+    GustoIngrediente? gusto,
+  ) async {
+    if (gusto == null) {
+      await (_db.delete(_db.gustosIngrediente)..where(
+            (g) => g.comensalId.equals(comensalId) & g.baseId.equals(baseId),
+          ))
+          .go();
+      return;
+    }
+    await _db
+        .into(_db.gustosIngrediente)
+        .insertOnConflictUpdate(
+          GustosIngredienteCompanion.insert(
+            comensalId: comensalId,
+            baseId: baseId,
+            valor: gusto,
+          ),
+        );
+  }
+}
+
+/// Historial de comidas y días especiales en SQLite.
+class RepositorioComidasSql implements RepositorioComidas {
+  /// Crea el repositorio.
+  RepositorioComidasSql(this._db, [this._marca = _marcaAhora]);
+
+  final BaseDatos _db;
+  final MarcaTiempo _marca;
+
+  Future<List<Comida>> _completar(List<FilaComida> filas) async {
+    if (filas.isEmpty) return const [];
+    final quienes = await (_db.select(
+      _db.comidaComensales,
+    )..where((q) => q.comidaId.isIn(filas.map((f) => f.id)))).get();
+    return [
+      for (final f in filas)
+        Comida(
+          dia: Dia.parse(f.fecha),
+          momento: f.momento,
+          recetaId: f.recetaId,
+          comensales: {
+            for (final q in quienes)
+              if (q.comidaId == f.id) q.comensalId,
+          },
+        ),
+    ];
+  }
+
+  @override
+  Future<List<Comida>> entre(Dia desde, Dia hasta) async {
+    final filas =
+        await (_db.select(_db.comidas)
+              ..where((c) => c.fecha.isBetweenValues(desde.iso, hasta.iso))
+              ..orderBy([
+                (c) => OrderingTerm(expression: c.fecha),
+                (c) => OrderingTerm(expression: c.momento),
+              ]))
+            .get();
+    return _completar(filas);
+  }
+
+  @override
+  Future<Comida?> en(Dia dia, Momento momento) async {
+    final filas =
+        await (_db.select(_db.comidas)..where(
+              (c) => c.fecha.equals(dia.iso) & c.momento.equalsValue(momento),
+            ))
+            .get();
+    return (await _completar(filas)).firstOrNull;
+  }
+
+  @override
+  Future<Map<int, Dia>> ultimaVezPorReceta() async {
+    final ultima = _db.comidas.fecha.max();
+    final filas =
+        await (_db.selectOnly(_db.comidas)
+              ..addColumns([_db.comidas.recetaId, ultima])
+              ..groupBy([_db.comidas.recetaId]))
+            .get();
+    return {
+      for (final f in filas)
+        f.read(_db.comidas.recetaId)!: Dia.parse(f.read(ultima)!),
+    };
+  }
+
+  @override
+  Future<void> guardar(Comida comida) => _db.transaction(() async {
+    await (_db.delete(_db.comidas)..where(
+          (c) =>
+              c.fecha.equals(comida.dia.iso) &
+              c.momento.equalsValue(comida.momento),
+        ))
+        .go();
+    final id = await _db
+        .into(_db.comidas)
+        .insert(
+          ComidasCompanion.insert(
+            fecha: comida.dia.iso,
+            momento: comida.momento,
+            recetaId: comida.recetaId,
+            registradaEn: _marca(),
+          ),
+        );
+    await _db.batch(
+      (b) => b.insertAll(_db.comidaComensales, [
+        for (final c in comida.comensales)
+          ComidaComensalesCompanion.insert(comidaId: id, comensalId: c),
+      ]),
+    );
+  });
+
+  @override
+  Future<List<DiaEspecial>> diasEspecialesDesde(Dia desde) async {
+    final filas = await (_db.select(
+      _db.diasEspeciales,
+    )..where((d) => d.fecha.isBiggerOrEqualValue(desde.iso))).get();
+    return [
+      for (final f in filas)
+        DiaEspecial(
+          dia: Dia.parse(f.fecha),
+          momento: f.momento,
+          motivo: f.motivo,
+        ),
+    ];
+  }
+
+  @override
+  Future<void> guardarDiaEspecial(DiaEspecial dia) => _db.transaction(() async {
+    final mismo = _db.delete(_db.diasEspeciales)
+      ..where((d) => d.fecha.equals(dia.dia.iso));
+    if (dia.momento == null) {
+      mismo.where((d) => d.momento.isNull());
+    } else {
+      mismo.where((d) => d.momento.equalsValue(dia.momento));
+    }
+    await mismo.go();
+    await _db
+        .into(_db.diasEspeciales)
+        .insert(
+          DiasEspecialesCompanion.insert(
+            fecha: dia.dia.iso,
+            momento: Value(dia.momento),
+            motivo: Value(dia.motivo),
+          ),
+        );
+  });
+}
+
+/// Ajustes de la app como pares clave-valor.
+class RepositorioAjustesSql {
+  /// Crea el repositorio.
+  RepositorioAjustesSql(this._db);
+
+  final BaseDatos _db;
+
+  /// Lee un ajuste.
+  ///
+  /// Args:
+  ///   clave: nombre del ajuste.
+  ///
+  /// Returns:
+  ///   El valor guardado, o null si no existe.
+  Future<String?> leer(String clave) async => (await (_db.select(
+    _db.ajustes,
+  )..where((a) => a.clave.equals(clave))).getSingleOrNull())?.valor;
+
+  /// Guarda un ajuste, reemplazando el anterior.
+  ///
+  /// Args:
+  ///   clave: nombre del ajuste.
+  ///   valor: valor en texto.
+  Future<void> escribir(String clave, String valor) => _db
+      .into(_db.ajustes)
+      .insertOnConflictUpdate(
+        AjustesCompanion.insert(clave: clave, valor: valor),
+      );
+}

@@ -1,0 +1,70 @@
+import 'package:datos/datos.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nucleo/nucleo.dart';
+
+import '../comun/reloj.dart';
+
+/// Base de datos abierta; se inyecta en `main` (y en las pruebas).
+final baseDatosProvider = Provider<BaseDatos>(
+  (ref) => throw UnimplementedError('La base de datos se inyecta al arrancar.'),
+);
+
+/// Comensales.
+final repositorioComensalesProvider = Provider<RepositorioComensalesSql>(
+  (ref) => RepositorioComensalesSql(ref.watch(baseDatosProvider)),
+);
+
+/// Recetas e ingredientes base.
+final repositorioRecetasProvider = Provider<RepositorioRecetasSql>(
+  (ref) => RepositorioRecetasSql(ref.watch(baseDatosProvider)),
+);
+
+/// Gustos.
+final repositorioGustosProvider = Provider<RepositorioGustosSql>(
+  (ref) => RepositorioGustosSql(ref.watch(baseDatosProvider)),
+);
+
+/// Historial y días especiales.
+final repositorioComidasProvider = Provider<RepositorioComidasSql>(
+  (ref) => RepositorioComidasSql(ref.watch(baseDatosProvider)),
+);
+
+/// Ajustes clave-valor.
+final repositorioAjustesProvider = Provider<RepositorioAjustesSql>(
+  (ref) => RepositorioAjustesSql(ref.watch(baseDatosProvider)),
+);
+
+/// Caso de uso: pedir propuestas.
+final pedirPropuestasProvider = Provider<PedirPropuestas>(
+  (ref) => PedirPropuestas(
+    reloj: ref.watch(relojProvider),
+    comensales: ref.watch(repositorioComensalesProvider),
+    recetas: ref.watch(repositorioRecetasProvider),
+    gustos: ref.watch(repositorioGustosProvider),
+    comidas: ref.watch(repositorioComidasProvider),
+  ),
+);
+
+/// Caso de uso: apuntar la comida elegida.
+final registrarComidaProvider = Provider<RegistrarComida>(
+  (ref) => RegistrarComida(
+    comensales: ref.watch(repositorioComensalesProvider),
+    recetas: ref.watch(repositorioRecetasProvider),
+    comidas: ref.watch(repositorioComidasProvider),
+  ),
+);
+
+/// Caso de uso: guardar una receta enlazando sus ingredientes.
+final guardarRecetaProvider = Provider<GuardarReceta>(
+  (ref) => GuardarReceta(ref.watch(repositorioRecetasProvider)),
+);
+
+/// Caso de uso: guardar un comensal.
+final guardarComensalProvider = Provider<GuardarComensal>(
+  (ref) => GuardarComensal(ref.watch(repositorioComensalesProvider)),
+);
+
+/// Caso de uso: valorar recetas e ingredientes.
+final valorarProvider = Provider<Valorar>(
+  (ref) => Valorar(ref.watch(repositorioGustosProvider)),
+);

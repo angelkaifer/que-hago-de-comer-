@@ -1,6 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../datos/proveedores.dart';
+
+/// Clave del ajuste de tema en la base de datos.
+const claveTema = 'tema';
+
 /// Tema elegido por el usuario en Ajustes.
 enum PreferenciaTema {
   /// Sigue el tema claro u oscuro del sistema (valor por defecto).
@@ -12,6 +17,16 @@ enum PreferenciaTema {
   /// Siempre claro.
   claro;
 
+  /// Interpreta el valor guardado.
+  ///
+  /// Args:
+  ///   valor: nombre guardado, o null si nunca se eligió.
+  ///
+  /// Returns:
+  ///   La preferencia; [sistema] si el valor falta o no se reconoce.
+  static PreferenciaTema desde(String? valor) => PreferenciaTema.values
+      .firstWhere((p) => p.name == valor, orElse: () => sistema);
+
   /// Modo de tema de Flutter que corresponde a la preferencia.
   ThemeMode get modo => switch (this) {
     PreferenciaTema.sistema => ThemeMode.system,
@@ -20,18 +35,26 @@ enum PreferenciaTema {
   };
 }
 
-/// Guarda la preferencia de tema mientras la app está abierta.
-///
-/// La persistencia en la base de datos llega con la tabla `ajustes`.
+/// Preferencia leída al arrancar, antes de pintar el primer fotograma.
+final preferenciaTemaInicialProvider = Provider<PreferenciaTema>(
+  (ref) => PreferenciaTema.sistema,
+);
+
+/// Preferencia de tema: arranca con la guardada y guarda cada cambio.
 class PreferenciaTemaControlador extends Notifier<PreferenciaTema> {
   @override
-  PreferenciaTema build() => PreferenciaTema.sistema;
+  PreferenciaTema build() => ref.read(preferenciaTemaInicialProvider);
 
-  /// Cambia el tema de la app.
+  /// Cambia el tema de la app y lo recuerda.
   ///
   /// Args:
   ///   preferencia: nuevo tema elegido.
-  void elegir(PreferenciaTema preferencia) => state = preferencia;
+  Future<void> elegir(PreferenciaTema preferencia) async {
+    state = preferencia;
+    await ref
+        .read(repositorioAjustesProvider)
+        .escribir(claveTema, preferencia.name);
+  }
 }
 
 /// Proveedor de la preferencia de tema.

@@ -44,6 +44,16 @@ jobs:
         run: |
           dart run coverage:test_with_coverage
           ../../tool/cobertura.sh coverage/lcov.info 90
+      - name: Código generado de drift al día
+        working-directory: packages/datos
+        run: |
+          dart run build_runner build --delete-conflicting-outputs
+          git diff --exit-code -- lib
+      - name: Pruebas de datos con cobertura
+        working-directory: packages/datos
+        run: |
+          dart run coverage:test_with_coverage
+          ../../tool/cobertura.sh coverage/lcov.info 90 '\.g\.dart$|tablas\.dart$'
       - name: Pruebas de la app
         working-directory: app
         run: flutter test

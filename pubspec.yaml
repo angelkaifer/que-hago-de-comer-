@@ -7,4 +7,5 @@ environment:
 
 workspace:
   - packages/nucleo
+  - packages/datos
   - app

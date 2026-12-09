@@ -1,8 +1,12 @@
+import 'package:datos/datos.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
+import 'package:que_hago_de_comer/ajustes/preferencia_tema.dart';
 import 'package:que_hago_de_comer/app.dart';
+import 'package:que_hago_de_comer/arranque.dart';
 import 'package:que_hago_de_comer/comun/reloj.dart';
 
 class _RelojFijo implements Reloj {
@@ -14,14 +18,26 @@ class _RelojFijo implements Reloj {
   DateTime ahora() => _ahora;
 }
 
-Future<void> _abrir(WidgetTester tester, DateTime ahora) async {
+/// Abre la app sobre una base en memoria ya sembrada.
+Future<BaseDatos> _abrir(
+  WidgetTester tester,
+  DateTime ahora, {
+  BaseDatos? base,
+}) async {
+  final db = base ?? BaseDatos(NativeDatabase.memory());
+  final dependencias = (await tester.runAsync(() => prepararArranque(db)))!;
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [relojProvider.overrideWithValue(_RelojFijo(ahora))],
+      overrides: [
+        ...dependencias,
+        relojProvider.overrideWithValue(_RelojFijo(ahora)),
+      ],
       child: const App(),
     ),
   );
   await tester.pumpAndSettle();
+  addTearDown(() => tester.runAsync(db.close));
+  return db;
 }
 
 Momento _momentoSeleccionado(WidgetTester tester) => tester
@@ -81,6 +97,19 @@ void main() {
     await tester.tap(find.text('Claro'));
     await tester.pumpAndSettle();
     expect(modo(), ThemeMode.light);
+  });
+
+  testWidgets('el tema elegido se recuerda al volver a abrir', (tester) async {
+    final db = BaseDatos(NativeDatabase.memory());
+    await tester.runAsync(
+      () => RepositorioAjustesSql(db).escribir(claveTema, 'oscuro'),
+    );
+    await _abrir(tester, DateTime(2026, 12, 11, 13), base: db);
+
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.dark,
+    );
   });
 
   testWidgets('Hoy no se desborda con letra al 200 % en un móvil pequeño', (
