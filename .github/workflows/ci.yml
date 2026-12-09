@@ -91,6 +91,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          # Reutiliza dependencias de Gradle entre ejecuciones: menos descargas
+          # y menos fallos por límites de Maven Central.
+          cache: gradle
+          cache-dependency-path: |
+            app/android/*.gradle*
+            app/android/gradle/wrapper/gradle-wrapper.properties
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
