@@ -5,5 +5,6 @@
 library;
 
 export 'src/base_datos.dart' show BaseDatos;
+export 'src/copia.dart';
 export 'src/repositorios.dart';
 export 'src/semilla/semilla.dart' show sembrar, versionSemilla;

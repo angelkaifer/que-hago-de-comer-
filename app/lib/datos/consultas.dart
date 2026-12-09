@@ -75,3 +75,20 @@ final diasEspecialesProvider = FutureProvider<List<DiaEspecial>>((ref) {
   final hoy = Dia.de(ref.watch(relojProvider).ahora());
   return ref.watch(repositorioComidasProvider).diasEspecialesDesde(hoy);
 });
+
+/// Vuelve a leer todos los datos tras restaurar una copia o borrarlo todo.
+///
+/// Args:
+///   ref: referencia de Riverpod de quien cambió los datos.
+void refrescarTodo(WidgetRef ref) {
+  ref
+    ..invalidate(comensalesProvider)
+    ..invalidate(comensalesTodosProvider)
+    ..invalidate(recetasProvider)
+    ..invalidate(recetaProvider)
+    ..invalidate(ingredientesBaseProvider)
+    ..invalidate(gustosRecetaProvider)
+    ..invalidate(gustosIngredienteProvider)
+    ..invalidate(historialProvider)
+    ..invalidate(diasEspecialesProvider);
+}

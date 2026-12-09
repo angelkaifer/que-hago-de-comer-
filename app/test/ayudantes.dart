@@ -54,8 +54,10 @@ Future<BaseDatos> abrir(
 
 /// Deja que terminen las consultas a la base y se repinte la pantalla.
 Future<void> asentar(WidgetTester tester) async {
-  for (var i = 0; i < 3; i++) {
-    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+  for (var i = 0; i < 6; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 5)),
+    );
     await tester.pumpAndSettle();
   }
 }
@@ -107,4 +109,15 @@ Future<void> escribir(WidgetTester tester, Finder campo, String texto) async {
   await buscar(tester, campo);
   await tester.enterText(campo, texto);
   await tester.pump();
+}
+
+/// Espera (hasta 5 s reales) a que aparezca [objetivo] tras trabajo largo.
+Future<void> esperarA(WidgetTester tester, Finder objetivo) async {
+  for (var i = 0; i < 100 && objetivo.evaluate().isEmpty; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 20)),
+    );
+    await tester.pump(const Duration(milliseconds: 20));
+  }
+  await tester.pumpAndSettle();
 }

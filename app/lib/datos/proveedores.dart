@@ -85,3 +85,8 @@ final importarRecetaProvider = Provider<ImportarReceta>(
     recetas: ref.watch(repositorioRecetasProvider),
   ),
 );
+
+/// Copia, restauración y borrado de todos los datos.
+final copiaDatosProvider = Provider<CopiaDatos>(
+  (ref) => CopiaDatos(ref.watch(baseDatosProvider)),
+);

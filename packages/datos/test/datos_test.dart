@@ -363,4 +363,70 @@ void main() {
     }
     expect(propuestas.map((p) => p.receta.grupo).toSet(), hasLength(3));
   });
+
+  group('copia', () {
+    test('exporta y restaura todo, también en otra base', () async {
+      await sembrar(db, _marcaFija);
+      final c = await comensales.guardar(
+        Comensal(id: 0, nombre: 'Ana', alergenos: {Alergeno.huevo}),
+      );
+      final receta = (await recetas.todas()).first;
+      await gustos.fijarPorReceta(c.id, receta.id, GustoReceta.leGusta);
+      await comidas.guardar(
+        Comida(
+          dia: Dia.parse('2026-12-08'),
+          momento: Momento.cena,
+          recetaId: receta.id,
+          comensales: {c.id},
+        ),
+      );
+      final json = await CopiaDatos(db).exportar(DateTime.utc(2026, 12, 9));
+      expect(json, contains('"formato": "que-hago-de-comer"'));
+
+      final otra = BaseDatos(NativeDatabase.memory());
+      addTearDown(otra.close);
+      await sembrar(otra, _marcaFija);
+      await CopiaDatos(otra).restaurar(json);
+      expect((await RepositorioComensalesSql(otra).todos()).single.alergenos, {
+        Alergeno.huevo,
+      });
+      expect(await RepositorioGustosSql(otra).porReceta(), {
+        (c.id, receta.id): GustoReceta.leGusta,
+      });
+      expect(await RepositorioComidasSql(otra).ultimaVezPorReceta(), {
+        receta.id: Dia.parse('2026-12-08'),
+      });
+      expect(await RepositorioRecetasSql(otra).todas(), hasLength(60));
+    });
+
+    test(
+      'rechaza ficheros ajenos, versiones nuevas y copias dañadas',
+      () async {
+        await sembrar(db, _marcaFija);
+        final copia = CopiaDatos(db);
+        for (final mala in [
+          'no es json',
+          '{"formato": "otra"}',
+          '{"formato": "que-hago-de-comer", "esquema": 99, "tablas": {}}',
+          '{"formato": "que-hago-de-comer", "esquema": 1, '
+              '"tablas": {"comensales": [{"no_existe": 1}]}}',
+        ]) {
+          await expectLater(
+            copia.restaurar(mala),
+            throwsA(isA<ErrorDominio>()),
+          );
+        }
+        expect(await recetas.todas(), hasLength(60));
+      },
+    );
+
+    test('borrar todo deja solo el recetario inicial', () async {
+      await sembrar(db, _marcaFija);
+      await comensales.guardar(Comensal(id: 0, nombre: 'Ana'));
+      await recetas.guardar(nueva('Mía'));
+      await CopiaDatos(db).borrarTodo(_marcaFija);
+      expect(await comensales.todos(), isEmpty);
+      expect(await recetas.todas(), hasLength(60));
+    });
+  });
 }
