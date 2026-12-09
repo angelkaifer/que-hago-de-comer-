@@ -26,7 +26,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Hoy permite marcar la comida como día especial cuando alguien sigue una dieta flexible.
 - Historial de los últimos 60 días agrupado por día.
 - Importar recetas por enlace (schema.org Recipe en JSON-LD): pegando el enlace o, en Android, compartiéndolo desde el navegador; se revisa en el formulario antes de guardar y no se duplican enlaces ya importados.
-- Ajustes: recordatorio diario a la hora elegida (notificación local), exportar y restaurar una copia en JSON, borrar todos los datos y licencias.
+- Ajustes: avisos automáticos de comida y cena con hora configurable, avisos diarios con nombre (p. ej. «Merienda 18:00»), exportar y restaurar una copia en JSON, borrar todos los datos y licencias.
 - Copia automática del sistema activada en Android (`allowBackup`).
 - Recetario: filtros también por tiempo máximo y por momento (comida o cena).
 - Ficha de receta: ingredientes ajustados a cuántos comen, con selector de raciones, y la pantalla no se apaga mientras está abierta.
