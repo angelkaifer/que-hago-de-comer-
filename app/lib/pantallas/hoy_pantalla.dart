@@ -4,11 +4,15 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
 
+import '../comun/cargando.dart';
 import '../comun/estado_vacio.dart';
 import '../comun/reloj.dart';
+import '../comun/textos_dominio.dart';
+import '../datos/consultas.dart';
+import '../hoy/peticion.dart';
 import '../l10n/app_localizations.dart';
 
-/// Pantalla principal: fecha, momento del día y propuestas.
+/// Pantalla principal: momento, quién come, tiempo y la semana.
 class HoyPantalla extends ConsumerWidget {
   /// Crea la pantalla Hoy.
   const HoyPantalla({super.key});
@@ -18,65 +22,179 @@ class HoyPantalla extends ConsumerWidget {
     final textos = Textos.of(context);
     final tema = Theme.of(context);
     final ahora = ref.watch(relojProvider).ahora();
-    final momento = Momento.para(ahora);
     final fecha = toBeginningOfSentenceCase(
       DateFormat("EEEE, d 'de' MMMM", 'es').format(ahora),
     );
     return Scaffold(
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        fecha,
-                        style: tema.textTheme.bodyMedium?.copyWith(
-                          color: tema.colorScheme.onSurfaceVariant,
+        child: Cargando(
+          valor: ref.watch(comensalesProvider),
+          datos: (comensales) => ListView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          fecha,
+                          style: tema.textTheme.bodyMedium?.copyWith(
+                            color: tema.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        textos.appTitulo,
-                        style: tema.textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                        const SizedBox(height: 4),
+                        Text(
+                          textos.appTitulo,
+                          style: tema.textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: textos.ajustes,
+                    onPressed: () => context.push('/ajustes'),
+                    icon: const Icon(Icons.settings_outlined),
+                  ),
+                ],
+              ),
+              if (comensales.isEmpty) ...[
+                const SizedBox(height: 32),
+                EstadoVacio(
+                  icono: Icons.restaurant_menu,
+                  texto: textos.hoyVacio,
+                ),
+                Center(
+                  child: FilledButton(
+                    onPressed: () => context.push('/bienvenida'),
+                    child: Text(textos.empezar),
                   ),
                 ),
-                IconButton(
-                  tooltip: textos.ajustes,
-                  onPressed: () => context.push('/ajustes'),
-                  icon: const Icon(Icons.settings_outlined),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            SegmentedButton<Momento>(
-              segments: [
-                ButtonSegment(
-                  value: Momento.comida,
-                  label: Text(textos.momentoComida),
-                ),
-                ButtonSegment(
-                  value: Momento.cena,
-                  label: Text(textos.momentoCena),
-                ),
-              ],
-              selected: {momento},
-              onSelectionChanged: (_) {},
-            ),
-            const SizedBox(height: 48),
-            EstadoVacio(icono: Icons.restaurant_menu, texto: textos.hoyVacio),
-          ],
+              ] else
+                _Formulario(comensales: comensales, ahora: ahora),
+            ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+class _Formulario extends ConsumerWidget {
+  const _Formulario({required this.comensales, required this.ahora});
+
+  final List<Comensal> comensales;
+  final DateTime ahora;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final textos = Textos.of(context);
+    final tema = Theme.of(context);
+    final peticion = ref.watch(peticionProvider);
+    final control = ref.read(peticionProvider.notifier);
+    final presentes = peticion.presentesEntre(comensales);
+    final conAlergias = comensales.where(
+      (c) => presentes.contains(c.id) && c.tieneAlergias,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 16),
+        SegmentedButton<Momento>(
+          segments: [
+            ButtonSegment(
+              value: Momento.comida,
+              label: Text(textos.momentoComida),
+            ),
+            ButtonSegment(value: Momento.cena, label: Text(textos.momentoCena)),
+          ],
+          selected: {peticion.momentoEn(ahora)},
+          onSelectionChanged: (s) => control.elegirMomento(s.single),
+        ),
+        TituloBloque(textos.quienCome),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final c in comensales)
+              FilterChip(
+                label: Text(c.nombre),
+                selected: presentes.contains(c.id),
+                onSelected: (_) => control.alternar(c.id, comensales),
+              ),
+          ],
+        ),
+        for (final c in conAlergias)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              textos.alergicoA(c.nombre, listaAlergenos(textos, c.alergenos)),
+              style: tema.textTheme.bodySmall?.copyWith(
+                color: tema.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        TituloBloque(textos.cuantoTiempo),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final m in opcionesMinutos)
+              ChoiceChip(
+                label: Text(m == null ? textos.sinLimite : textos.minutos(m)),
+                selected: peticion.minutos == m,
+                onSelected: (_) => control.elegirMinutos(m),
+              ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        FilledButton(
+          onPressed: presentes.isEmpty
+              ? null
+              : () => context.push('/hoy/propuestas'),
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
+          child: Text(textos.dameTresIdeas),
+        ),
+        if (presentes.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(textos.eligeAlguien, textAlign: TextAlign.center),
+          ),
+        const _Semana(),
+      ],
+    );
+  }
+}
+
+class _Semana extends ConsumerWidget {
+  const _Semana();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final textos = Textos.of(context);
+    final hoy = Dia.de(ref.watch(relojProvider).ahora());
+    final semana = ref.watch(semanaProvider).value ?? const [];
+    if (semana.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TituloBloque(textos.estaSemana),
+        for (final (:comida, :titulo) in semana)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(titulo),
+            subtitle: Text(
+              comida.momento == Momento.comida
+                  ? textos.huecoComida(nombreDia(textos, hoy, comida.dia))
+                  : textos.huecoCena(nombreDia(textos, hoy, comida.dia)),
+            ),
+            onTap: () => context.push('/receta/${comida.recetaId}'),
+          ),
+      ],
     );
   }
 }

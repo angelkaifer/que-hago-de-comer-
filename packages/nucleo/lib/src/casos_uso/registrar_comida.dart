@@ -37,9 +37,12 @@ class RegistrarComida {
   ///   recetaId: receta elegida.
   ///   presentes: ids de quienes comen.
   ///
+  /// Returns:
+  ///   La comida que había antes en ese hueco, o null; sirve para deshacer.
+  ///
   /// Throws:
   ///   ErrorDominio: si la receta no existe o no es segura para los presentes.
-  Future<void> call({
+  Future<Comida?> call({
     required Dia dia,
     required Momento momento,
     required int recetaId,
@@ -73,6 +76,7 @@ class RegistrarComida {
         );
       }
     }
+    final previa = await comidas.en(dia, momento);
     await comidas.guardar(
       Comida(
         dia: dia,
@@ -81,5 +85,24 @@ class RegistrarComida {
         comensales: presentes,
       ),
     );
+    return previa;
   }
+}
+
+/// Deshace el último apunte de un hueco y deja lo que había antes.
+class DeshacerComida {
+  /// Crea el caso de uso.
+  const DeshacerComida(this.comidas);
+
+  /// Historial.
+  final RepositorioComidas comidas;
+
+  /// Restaura el hueco.
+  ///
+  /// Args:
+  ///   dia: día de la comida.
+  ///   momento: comida o cena.
+  ///   previa: lo que devolvió [RegistrarComida]; null deja el hueco vacío.
+  Future<void> call(Dia dia, Momento momento, Comida? previa) =>
+      previa == null ? comidas.borrar(dia, momento) : comidas.guardar(previa);
 }

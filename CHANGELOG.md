@@ -16,4 +16,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Persistencia local SQLite con drift (paquete `datos`): 15 tablas con claves foráneas, restricciones e índices, repositorios que implementan los puertos del núcleo y volcado del esquema v1.
 - Recetario inicial de 60 platos caseros y catálogo de ingredientes base; las dietas de cada plato se deducen de sus alérgenos y de si lleva carne o cerdo.
 - La app abre la base al arrancar, siembra el recetario la primera vez y recuerda el tema elegido.
+- Primer uso: alta de quienes comen y sus alergias en dos pasos.
+- Hoy: momento, quién come (con aviso de alergias), tiempo disponible y lo comido esta semana.
+- Propuestas: tres platos con sus motivos, «Otras tres» sin repetir, «Hacemos esta» apunta la comida y abre la receta con opción de deshacer.
+- Ficha de receta con tiempo, raciones, alérgenos, ingredientes y pasos.
 - CI con formato, análisis estricto, pruebas, cobertura mínima del núcleo y de datos, comprobación del código generado y compilación Android e iOS.
