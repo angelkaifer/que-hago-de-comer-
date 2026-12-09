@@ -1,0 +1,107 @@
+import 'package:datos/datos.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nucleo/nucleo.dart';
+import 'package:que_hago_de_comer/app.dart';
+import 'package:que_hago_de_comer/arranque.dart';
+import 'package:que_hago_de_comer/comun/reloj.dart';
+
+/// Reloj de pruebas con hora fija.
+class RelojFijo implements Reloj {
+  const RelojFijo(this._ahora);
+
+  final DateTime _ahora;
+
+  @override
+  DateTime ahora() => _ahora;
+}
+
+/// Abre la app sobre una base en memoria ya sembrada.
+///
+/// [comensales] se dan de alta antes de pintar la app.
+Future<BaseDatos> abrir(
+  WidgetTester tester,
+  DateTime ahora, {
+  BaseDatos? base,
+  List<Comensal> comensales = const [],
+}) async {
+  final db = base ?? BaseDatos(NativeDatabase.memory());
+  final dependencias = (await tester.runAsync(() async {
+    final repo = RepositorioComensalesSql(db);
+    for (final c in comensales) {
+      await repo.guardar(c);
+    }
+    return prepararArranque(db);
+  }))!;
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        ...dependencias,
+        relojProvider.overrideWithValue(RelojFijo(ahora)),
+      ],
+      child: const App(),
+    ),
+  );
+  await asentar(tester);
+  addTearDown(() => tester.runAsync(db.close));
+  return db;
+}
+
+/// Deja que terminen las consultas a la base y se repinte la pantalla.
+Future<void> asentar(WidgetTester tester) async {
+  for (var i = 0; i < 3; i++) {
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+  }
+}
+
+/// Hace visible un elemento, lo pulsa y espera a la base.
+Future<void> tocar(WidgetTester tester, Finder objetivo) async {
+  await buscar(tester, objetivo);
+  await tester.ensureVisible(objetivo);
+  await tester.pumpAndSettle();
+  await tester.tap(objetivo);
+  await asentar(tester);
+}
+
+/// Dos comensales; Lucía es alérgica al gluten.
+final familia = [
+  Comensal(id: 0, nombre: 'Carmen'),
+  Comensal(id: 0, nombre: 'Lucía', alergenos: {Alergeno.gluten}),
+];
+
+/// Desplaza la lista vertical que haga falta hasta que aparezca [objetivo].
+Future<void> buscar(WidgetTester tester, Finder objetivo) async {
+  bool hay() {
+    try {
+      return objetivo.evaluate().isNotEmpty;
+    } on StateError {
+      return false;
+    }
+  }
+
+  final verticales = find.byWidgetPredicate(
+    (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+  );
+  for (final lista in verticales.evaluate().toList().reversed) {
+    for (var i = 0; i < 30 && !hay(); i++) {
+      final antes = (lista as StatefulElement).state as ScrollableState;
+      final posicion = antes.position.pixels;
+      antes.position.jumpTo(
+        (posicion + 200).clamp(0, antes.position.maxScrollExtent),
+      );
+      await tester.pump();
+      if (antes.position.pixels == posicion) break;
+    }
+    if (hay()) return;
+  }
+}
+
+/// Escribe en un campo, desplazándose hasta él si hace falta.
+Future<void> escribir(WidgetTester tester, Finder campo, String texto) async {
+  await buscar(tester, campo);
+  await tester.enterText(campo, texto);
+  await tester.pump();
+}

@@ -9,6 +9,7 @@ import '../comun/estado_vacio.dart';
 import '../comun/reloj.dart';
 import '../comun/textos_dominio.dart';
 import '../datos/consultas.dart';
+import '../datos/proveedores.dart';
 import '../hoy/peticion.dart';
 import '../l10n/app_localizations.dart';
 
@@ -138,6 +139,12 @@ class _Formulario extends ConsumerWidget {
               ),
             ),
           ),
+        if (comensales.any(
+          (c) =>
+              presentes.contains(c.id) &&
+              c.dietas.any((d) => d.flexibilidad == Flexibilidad.flexible),
+        ))
+          _DiaEspecial(momento: peticion.momentoEn(ahora)),
         TituloBloque(textos.cuantoTiempo),
         Wrap(
           spacing: 8,
@@ -170,6 +177,39 @@ class _Formulario extends ConsumerWidget {
   }
 }
 
+/// Interruptor para relajar las dietas flexibles en esta comida.
+class _DiaEspecial extends ConsumerWidget {
+  const _DiaEspecial({required this.momento});
+
+  final Momento momento;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final textos = Textos.of(context);
+    final hoy = Dia.de(ref.watch(relojProvider).ahora());
+    final especiales = ref.watch(diasEspecialesProvider).value ?? const [];
+    final marcado = especiales.any((e) => e.cubre(hoy, momento));
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(textos.diaEspecial),
+      subtitle: Text(textos.diaEspecialDetalle),
+      value: marcado,
+      onChanged: (si) async {
+        final comidas = ref.read(repositorioComidasProvider);
+        if (si) {
+          await comidas.guardarDiaEspecial(
+            DiaEspecial(dia: hoy, momento: momento),
+          );
+        } else {
+          await comidas.borrarDiaEspecial(hoy, momento);
+          await comidas.borrarDiaEspecial(hoy, null);
+        }
+        ref.invalidate(diasEspecialesProvider);
+      },
+    );
+  }
+}
+
 class _Semana extends ConsumerWidget {
   const _Semana();
 
@@ -177,7 +217,7 @@ class _Semana extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final textos = Textos.of(context);
     final hoy = Dia.de(ref.watch(relojProvider).ahora());
-    final semana = ref.watch(semanaProvider).value ?? const [];
+    final semana = ref.watch(historialProvider(7)).value ?? const [];
     if (semana.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

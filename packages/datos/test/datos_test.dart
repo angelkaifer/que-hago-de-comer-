@@ -309,6 +309,11 @@ void main() {
       final dias = await comidas.diasEspecialesDesde(Dia.parse('2026-12-20'));
       expect(dias, hasLength(2));
       expect(dias.where((d) => d.momento == null).single.motivo, 'B');
+      await comidas.borrarDiaEspecial(dia, Momento.cena);
+      expect(
+        await comidas.diasEspecialesDesde(Dia.parse('2026-12-20')),
+        hasLength(1),
+      );
       expect(
         await comidas.diasEspecialesDesde(Dia.parse('2026-12-25')),
         isEmpty,

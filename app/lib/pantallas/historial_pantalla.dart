@@ -1,0 +1,70 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nucleo/nucleo.dart';
+
+import '../comun/cargando.dart';
+import '../comun/estado_vacio.dart';
+import '../comun/reloj.dart';
+import '../comun/textos_dominio.dart';
+import '../datos/consultas.dart';
+import '../l10n/app_localizations.dart';
+
+/// Días que muestra el historial.
+const diasHistorial = 60;
+
+/// Lo comido en los últimos [diasHistorial] días, agrupado por día.
+class HistorialPantalla extends ConsumerWidget {
+  /// Crea la pantalla.
+  const HistorialPantalla({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final textos = Textos.of(context);
+    final hoy = Dia.de(ref.watch(relojProvider).ahora());
+    return Scaffold(
+      appBar: AppBar(title: Text(textos.historialTitulo)),
+      body: Cargando(
+        valor: ref.watch(historialProvider(diasHistorial)),
+        datos: (comidas) {
+          if (comidas.isEmpty) {
+            return EstadoVacio(
+              icono: Icons.history,
+              texto: textos.historialVacio,
+            );
+          }
+          final filas = <Widget>[];
+          Dia? anterior;
+          for (final (:comida, :titulo) in comidas) {
+            if (comida.dia != anterior) {
+              anterior = comida.dia;
+              final fecha = DateFormat("d 'de' MMMM", 'es').format(
+                DateTime(comida.dia.anio, comida.dia.mes, comida.dia.dia),
+              );
+              filas.add(
+                TituloBloque('${nombreDia(textos, hoy, comida.dia)}, $fecha'),
+              );
+            }
+            filas.add(
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(titulo),
+                subtitle: Text(
+                  comida.momento == Momento.comida
+                      ? textos.momentoComida
+                      : textos.momentoCena,
+                ),
+                onTap: () => context.push('/receta/${comida.recetaId}'),
+              ),
+            );
+          }
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            children: filas,
+          );
+        },
+      ),
+    );
+  }
+}

@@ -1,0 +1,96 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nucleo/nucleo.dart';
+
+import '../comun/cargando.dart';
+import '../datos/consultas.dart';
+import '../l10n/app_localizations.dart';
+
+/// Recetario: buscar, filtrar por tipo de plato y añadir recetas.
+class RecetarioPantalla extends ConsumerStatefulWidget {
+  /// Crea el recetario.
+  const RecetarioPantalla({super.key});
+
+  @override
+  ConsumerState<RecetarioPantalla> createState() => _RecetarioState();
+}
+
+class _RecetarioState extends ConsumerState<RecetarioPantalla> {
+  String _texto = '';
+  GrupoPlato? _grupo;
+
+  bool _encaja(Receta r) =>
+      (_grupo == null || r.grupo == _grupo) &&
+      normalizar(r.titulo).contains(normalizar(_texto));
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    return Scaffold(
+      appBar: AppBar(title: Text(textos.navRecetario)),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push('/recetario/nueva'),
+        icon: const Icon(Icons.add),
+        label: Text(textos.nuevaReceta),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: TextField(
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: textos.buscarReceta,
+              ),
+              onChanged: (t) => setState(() => _texto = t),
+            ),
+          ),
+          SizedBox(
+            height: 48,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              children: [
+                for (final g in [null, ...GrupoPlato.values])
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(g?.etiqueta ?? textos.todos),
+                      selected: _grupo == g,
+                      onSelected: (_) => setState(() => _grupo = g),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: Cargando(
+              valor: ref.watch(recetasProvider),
+              datos: (recetas) {
+                final visibles = recetas.where(_encaja).toList();
+                if (visibles.isEmpty) {
+                  return Center(child: Text(textos.sinResultados));
+                }
+                return ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 88),
+                  itemCount: visibles.length,
+                  itemBuilder: (context, i) {
+                    final r = visibles[i];
+                    return ListTile(
+                      title: Text(r.titulo),
+                      subtitle: Text(
+                        '${r.grupo.etiqueta} · ${textos.minutos(r.minutos)}',
+                      ),
+                      onTap: () => context.push('/receta/${r.id}'),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -129,6 +129,10 @@ class MemoriaComidas implements RepositorioComidas {
       datos.removeWhere((c) => c.dia == dia && c.momento == momento);
 
   @override
+  Future<void> borrarDiaEspecial(Dia dia, Momento? momento) async =>
+      especiales.removeWhere((e) => e.dia == dia && e.momento == momento);
+
+  @override
   Future<void> guardarDiaEspecial(DiaEspecial dia) async {
     especiales
       ..removeWhere((e) => e.dia == dia.dia && e.momento == dia.momento)

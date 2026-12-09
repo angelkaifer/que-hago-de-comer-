@@ -461,15 +461,20 @@ class RepositorioComidasSql implements RepositorioComidas {
   }
 
   @override
-  Future<void> guardarDiaEspecial(DiaEspecial dia) => _db.transaction(() async {
+  Future<void> borrarDiaEspecial(Dia dia, Momento? momento) {
     final mismo = _db.delete(_db.diasEspeciales)
-      ..where((d) => d.fecha.equals(dia.dia.iso));
-    if (dia.momento == null) {
+      ..where((d) => d.fecha.equals(dia.iso));
+    if (momento == null) {
       mismo.where((d) => d.momento.isNull());
     } else {
-      mismo.where((d) => d.momento.equalsValue(dia.momento));
+      mismo.where((d) => d.momento.equalsValue(momento));
     }
-    await mismo.go();
+    return mismo.go();
+  }
+
+  @override
+  Future<void> guardarDiaEspecial(DiaEspecial dia) => _db.transaction(() async {
+    await borrarDiaEspecial(dia.dia, dia.momento);
     await _db
         .into(_db.diasEspeciales)
         .insert(

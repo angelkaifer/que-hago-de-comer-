@@ -20,4 +20,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Hoy: momento, quién come (con aviso de alergias), tiempo disponible y lo comido esta semana.
 - Propuestas: tres platos con sus motivos, «Otras tres» sin repetir, «Hacemos esta» apunta la comida y abre la receta con opción de deshacer.
 - Ficha de receta con tiempo, raciones, alérgenos, ingredientes y pasos.
+- Recetario con búsqueda sin tildes y filtro por tipo de plato; alta, edición y archivo de recetas propias.
+- Valoración de cada receta por comensal («le gusta» / «no le gusta»).
+- Comensales: alergias, dietas estrictas o flexibles (libres los fines de semana si se marca), gustos opcionales por ingrediente y baja sin perder el historial.
+- Hoy permite marcar la comida como día especial cuando alguien sigue una dieta flexible.
+- Historial de los últimos 60 días agrupado por día.
 - CI con formato, análisis estricto, pruebas, cobertura mínima del núcleo y de datos, comprobación del código generado y compilación Android e iOS.

@@ -28,15 +28,44 @@ class RecetaPantalla extends ConsumerWidget {
   Future<void> _deshacer(BuildContext context, WidgetRef ref) async {
     final a = apunte!;
     await ref.read(deshacerComidaProvider).call(a.dia, a.momento, a.previa);
-    ref.invalidate(semanaProvider);
+    ref.invalidate(historialProvider);
     if (context.mounted) context.pop();
+  }
+
+  Future<void> _archivar(BuildContext context, WidgetRef ref) async {
+    final receta = await ref.read(recetaProvider(id).future);
+    if (receta == null) return;
+    await ref
+        .read(repositorioRecetasProvider)
+        .guardar(receta.copiar(archivada: true));
+    ref
+      ..invalidate(recetasProvider)
+      ..invalidate(recetaProvider(id));
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(Textos.of(context).recetaArchivada)));
+    context.pop();
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textos = Textos.of(context);
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(
+        actions: [
+          IconButton(
+            tooltip: textos.editarReceta,
+            onPressed: () => context.push('/receta/$id/editar'),
+            icon: const Icon(Icons.edit_outlined),
+          ),
+          IconButton(
+            tooltip: textos.archivar,
+            onPressed: () => _archivar(context, ref),
+            icon: const Icon(Icons.archive_outlined),
+          ),
+        ],
+      ),
       body: Cargando(
         valor: ref.watch(recetaProvider(id)),
         datos: (receta) => receta == null
@@ -72,13 +101,13 @@ class RecetaPantalla extends ConsumerWidget {
   }
 }
 
-class _Ficha extends StatelessWidget {
+class _Ficha extends ConsumerWidget {
   const _Ficha({required this.receta});
 
   final Receta receta;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final textos = Textos.of(context);
     final tema = Theme.of(context);
     return ListView(
@@ -127,6 +156,54 @@ class _Ficha extends StatelessWidget {
                   child: Text('${i + 1}.', style: tema.textTheme.titleSmall),
                 ),
                 Expanded(child: Text(p)),
+              ],
+            ),
+          ),
+        _Gustos(recetaId: receta.id),
+      ],
+    );
+  }
+}
+
+/// Opinión de cada comensal activo sobre la receta.
+class _Gustos extends ConsumerWidget {
+  const _Gustos({required this.recetaId});
+
+  final int recetaId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final textos = Textos.of(context);
+    final comensales = ref.watch(comensalesProvider).value ?? const [];
+    final gustos = ref.watch(gustosRecetaProvider).value ?? const {};
+    if (comensales.isEmpty) return const SizedBox.shrink();
+    Future<void> fijar(int comensalId, GustoReceta? gusto) async {
+      await ref.read(valorarProvider).receta(comensalId, recetaId, gusto);
+      ref.invalidate(gustosRecetaProvider);
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TituloBloque(textos.queOsParece),
+        for (final c in comensales)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                SizedBox(width: 96, child: Text(c.nombre)),
+                for (final (gusto, etiqueta) in [
+                  (GustoReceta.leGusta, textos.leGusta),
+                  (GustoReceta.noLeGusta, textos.noLeGusta),
+                ])
+                  ChoiceChip(
+                    label: Text(etiqueta),
+                    selected: gustos[(c.id, recetaId)] == gusto,
+                    onSelected: (si) => fijar(c.id, si ? gusto : null),
+                  ),
               ],
             ),
           ),

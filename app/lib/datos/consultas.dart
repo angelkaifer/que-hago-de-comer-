@@ -9,31 +9,69 @@ final comensalesProvider = FutureProvider<List<Comensal>>(
   (ref) => ref.watch(repositorioComensalesProvider).todos(),
 );
 
+/// Todos los comensales, también los que ya no comen en casa.
+final comensalesTodosProvider = FutureProvider<List<Comensal>>(
+  (ref) => ref.watch(repositorioComensalesProvider).todos(soloActivos: false),
+);
+
+/// Recetas no archivadas, por título.
+final recetasProvider = FutureProvider<List<Receta>>(
+  (ref) => ref.watch(repositorioRecetasProvider).todas(),
+);
+
 /// Una receta por id; null si no existe.
 final recetaProvider = FutureProvider.family<Receta?, int>(
   (ref, id) => ref.watch(repositorioRecetasProvider).porId(id),
 );
 
+/// Catálogo de ingredientes base, por nombre.
+final ingredientesBaseProvider = FutureProvider<List<IngredienteBase>>((
+  ref,
+) async {
+  final lista = await ref.watch(repositorioRecetasProvider).ingredientesBase();
+  return lista..sort((a, b) => a.nombre.compareTo(b.nombre));
+});
+
+/// Gustos por (comensal, receta).
+final gustosRecetaProvider = FutureProvider<Map<(int, int), GustoReceta>>(
+  (ref) => ref.watch(repositorioGustosProvider).porReceta(),
+);
+
+/// Gustos por (comensal, ingrediente base).
+final gustosIngredienteProvider =
+    FutureProvider<Map<(int, int), GustoIngrediente>>(
+      (ref) => ref.watch(repositorioGustosProvider).porIngrediente(),
+    );
+
 /// Comida apuntada en el historial, con el título de su receta.
 typedef ComidaConTitulo = ({Comida comida, String titulo});
 
-/// Comidas de los últimos siete días, de la más reciente a la más antigua.
-final semanaProvider = FutureProvider<List<ComidaConTitulo>>((ref) async {
+/// Comidas de los últimos [dias] días (hoy incluido), de la más reciente a la
+/// más antigua.
+final historialProvider = FutureProvider.family<List<ComidaConTitulo>, int>((
+  ref,
+  dias,
+) async {
   final hoy = Dia.de(ref.watch(relojProvider).ahora());
   final comidas = await ref
       .watch(repositorioComidasProvider)
-      .entre(hoy.sumar(-6), hoy);
-  final recetas = ref.watch(repositorioRecetasProvider);
-  final resultado = <ComidaConTitulo>[];
-  for (final c in comidas.reversed) {
-    final receta = await recetas.porId(c.recetaId);
-    resultado.add((comida: c, titulo: receta?.titulo ?? '—'));
-  }
-  return resultado;
+      .entre(hoy.sumar(1 - dias), hoy);
+  final recetas = await ref
+      .watch(repositorioRecetasProvider)
+      .todas(conArchivadas: true);
+  final titulos = {for (final r in recetas) r.id: r.titulo};
+  final ordenadas = [...comidas]
+    ..sort((a, b) {
+      final porDia = b.dia.compareTo(a.dia);
+      return porDia != 0 ? porDia : b.momento.index - a.momento.index;
+    });
+  return [
+    for (final c in ordenadas) (comida: c, titulo: titulos[c.recetaId] ?? '—'),
+  ];
 });
 
-/// Vuelve a leer lo que depende del historial tras apuntar o deshacer.
-///
-/// Args:
-///   ref: referencia de Riverpod del widget o proveedor que cambió datos.
-void refrescarHistorial(WidgetRef ref) => ref.invalidate(semanaProvider);
+/// Días especiales de hoy en adelante.
+final diasEspecialesProvider = FutureProvider<List<DiaEspecial>>((ref) {
+  final hoy = Dia.de(ref.watch(relojProvider).ahora());
+  return ref.watch(repositorioComidasProvider).diasEspecialesDesde(hoy);
+});
