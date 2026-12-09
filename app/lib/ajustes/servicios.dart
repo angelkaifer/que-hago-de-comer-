@@ -9,6 +9,8 @@ import 'package:share_plus/share_plus.dart';
 import 'package:timezone/data/latest.dart' as tz_datos;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'plan_avisos.dart';
+
 /// Ficheros de copia: compartir y elegir (Drive, correo, Archivos…).
 abstract interface class Archivos {
   /// Ofrece el fichero de copia con la hoja de compartir del sistema.
@@ -51,27 +53,24 @@ class ArchivosPlataforma implements Archivos {
   }
 }
 
-/// Recordatorio diario local, sin servidor.
+/// Avisos diarios locales, sin servidor.
 abstract interface class Avisos {
-  /// Programa el aviso diario a una hora.
-  ///
-  /// Args:
-  ///   hora: hora local (0-23).
-  ///   minuto: minuto (0-59).
-  ///   titulo: título del aviso.
-  ///   cuerpo: texto del aviso.
+  /// Pide permiso de notificaciones si aún no lo hay.
   ///
   /// Returns:
-  ///   false si el usuario no da permiso de notificaciones.
-  Future<bool> programarDiario(
-    int hora,
-    int minuto,
-    String titulo,
-    String cuerpo,
-  );
+  ///   false si el usuario no da permiso.
+  Future<bool> pedirPermiso();
 
-  /// Quita el aviso diario.
-  Future<void> cancelar();
+  /// Programa un aviso que suena cada día a la misma hora.
+  ///
+  /// Si ya había uno con el mismo id, lo sustituye.
+  ///
+  /// Args:
+  ///   aviso: id, hora y textos del aviso.
+  Future<void> programar(AvisoDiario aviso);
+
+  /// Quita todos los avisos programados por la app.
+  Future<void> cancelarTodos();
 }
 
 /// Implementación con flutter_local_notifications y la zona del móvil.
@@ -79,7 +78,6 @@ class AvisosLocales implements Avisos {
   /// Crea el servicio.
   AvisosLocales();
 
-  static const _id = 1;
   final _plugin = FlutterLocalNotificationsPlugin();
   bool _listo = false;
 
@@ -101,7 +99,9 @@ class AvisosLocales implements Avisos {
     _listo = true;
   }
 
-  Future<bool> _pedirPermiso() async {
+  @override
+  Future<bool> pedirPermiso() async {
+    await _preparar();
     final android = _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -120,47 +120,40 @@ class AvisosLocales implements Avisos {
   }
 
   @override
-  Future<bool> programarDiario(
-    int hora,
-    int minuto,
-    String titulo,
-    String cuerpo,
-  ) async {
+  Future<void> programar(AvisoDiario aviso) async {
     await _preparar();
-    if (!await _pedirPermiso()) return false;
     final ahora = tz.TZDateTime.now(tz.local);
     var cuando = tz.TZDateTime(
       tz.local,
       ahora.year,
       ahora.month,
       ahora.day,
-      hora,
-      minuto,
+      aviso.hora.hora,
+      aviso.hora.minuto,
     );
     if (!cuando.isAfter(ahora)) cuando = cuando.add(const Duration(days: 1));
     await _plugin.zonedSchedule(
-      id: _id,
-      title: titulo,
-      body: cuerpo,
+      id: aviso.id,
+      title: aviso.titulo,
+      body: aviso.cuerpo,
       scheduledDate: cuando,
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
-          'recordatorio_diario',
-          'Recordatorio diario',
-          channelDescription: 'Aviso para decidir qué cocinar',
+          'avisos_diarios',
+          'Avisos diarios',
+          channelDescription: 'Avisos de comida, cena y los que programes',
         ),
         iOS: DarwinNotificationDetails(),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.time,
     );
-    return true;
   }
 
   @override
-  Future<void> cancelar() async {
+  Future<void> cancelarTodos() async {
     await _preparar();
-    await _plugin.cancel(id: _id);
+    await _plugin.cancelAll();
   }
 }
 

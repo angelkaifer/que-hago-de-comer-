@@ -4,8 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
 
+import '../ajustes/avisos.dart';
 import '../ajustes/preferencia_tema.dart';
-import '../ajustes/recordatorio.dart';
 import '../ajustes/servicios.dart';
 import '../ajustes/variedad.dart';
 import '../comun/cargando.dart';
@@ -13,8 +13,9 @@ import '../comun/reloj.dart';
 import '../datos/consultas.dart';
 import '../datos/proveedores.dart';
 import '../l10n/app_localizations.dart';
+import 'avisos_seccion.dart';
 
-/// Ajustes: apariencia, recordatorio, copia de datos y licencia.
+/// Ajustes: apariencia, avisos, variedad, copia de datos y licencia.
 class AjustesPantalla extends ConsumerWidget {
   /// Crea la pantalla de ajustes.
   const AjustesPantalla({super.key});
@@ -48,20 +49,6 @@ class AjustesPantalla extends ConsumerWidget {
     return si ?? false;
   }
 
-  Future<void> _elegirHora(BuildContext context, WidgetRef ref) async {
-    final textos = Textos.of(context);
-    final actual = ref.read(recordatorioProvider).value;
-    final hora = await showTimePicker(
-      context: context,
-      initialTime: actual ?? const TimeOfDay(hour: 11, minute: 0),
-    );
-    if (hora == null) return;
-    final ok = await ref
-        .read(recordatorioProvider.notifier)
-        .activar(hora, textos.recordatorioTitulo, textos.recordatorioCuerpo);
-    if (!ok && context.mounted) _avisar(context, textos.sinPermisoAvisos);
-  }
-
   Future<void> _exportar(WidgetRef ref) async {
     final ahora = ref.read(relojProvider).ahora();
     final json = await ref.read(copiaDatosProvider).exportar(ahora);
@@ -87,7 +74,7 @@ class AjustesPantalla extends ConsumerWidget {
       if (context.mounted) _avisar(context, e.mensaje);
       return;
     }
-    await _trasCambiarTodo(ref, textos);
+    await _trasCambiarTodo(ref);
     if (context.mounted) _avisar(context, textos.copiaRestaurada);
   }
 
@@ -97,33 +84,25 @@ class AjustesPantalla extends ConsumerWidget {
       return;
     }
     await ref.read(copiaDatosProvider).borrarTodo();
-    await _trasCambiarTodo(ref, textos);
+    await _trasCambiarTodo(ref);
     if (context.mounted) _avisar(context, textos.datosBorrados);
   }
 
-  /// Relee datos, tema y recordatorio tras sustituirlos.
-  Future<void> _trasCambiarTodo(WidgetRef ref, Textos textos) async {
+  /// Relee datos, tema y avisos tras sustituirlos.
+  Future<void> _trasCambiarTodo(WidgetRef ref) async {
     refrescarTodo(ref);
     ref.invalidate(variedadProvider);
     final tema = await ref.read(repositorioAjustesProvider).leer(claveTema);
     await ref
         .read(preferenciaTemaProvider.notifier)
         .elegir(PreferenciaTema.desde(tema));
-    await ref.read(avisosProvider).cancelar();
-    ref.invalidate(recordatorioProvider);
-    final hora = await ref.read(recordatorioProvider.future);
-    if (hora != null) {
-      await ref
-          .read(recordatorioProvider.notifier)
-          .activar(hora, textos.recordatorioTitulo, textos.recordatorioCuerpo);
-    }
+    await ref.read(planAvisosProvider.notifier).recargar();
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textos = Textos.of(context);
     final preferencia = ref.watch(preferenciaTemaProvider);
-    final recordatorio = ref.watch(recordatorioProvider).value;
     return Scaffold(
       appBar: AppBar(title: Text(textos.ajustes)),
       body: ListView(
@@ -161,26 +140,7 @@ class AjustesPantalla extends ConsumerWidget {
             ),
           ),
           TituloBloque(textos.avisos),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(textos.recordatorio),
-            subtitle: Text(
-              recordatorio == null
-                  ? textos.recordatorioApagado
-                  : '${recordatorio.format(context)} · ${textos.recordatorioDetalle}',
-            ),
-            value: recordatorio != null,
-            onChanged: (si) => si
-                ? _elegirHora(context, ref)
-                : ref.read(recordatorioProvider.notifier).desactivar(),
-          ),
-          if (recordatorio != null)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.schedule),
-              title: Text(recordatorio.format(context)),
-              onTap: () => _elegirHora(context, ref),
-            ),
+          const AvisosSeccion(),
           const _Variedad(),
           TituloBloque(textos.tusDatos),
           Text(textos.tusDatosDetalle),
