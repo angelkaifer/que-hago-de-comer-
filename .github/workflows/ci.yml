@@ -1,0 +1,110 @@
+# Integración continua: cada PR y cada push a main pasan formato, análisis y pruebas, y compilan
+# la app para Android (Linux) e iOS sin firmar (macOS). El trabajo de macOS solo corre si cambia
+# código de la app o de los paquetes, para no gastar minutos.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  FLUTTER_VERSION: "3.50.2"
+
+jobs:
+  calidad:
+    name: Formato, análisis y pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Dependencias del workspace
+        run: flutter pub get
+      - name: Formato
+        run: dart format --output=none --set-exit-if-changed .
+      - name: Análisis estricto
+        run: flutter analyze --fatal-infos
+      - name: Pruebas del núcleo con cobertura
+        working-directory: packages/nucleo
+        run: |
+          dart run coverage:test_with_coverage
+          ../../tool/cobertura.sh coverage/lcov.info 90
+      - name: Pruebas de la app
+        working-directory: app
+        run: flutter test
+
+  cambios:
+    name: ¿Cambia código móvil?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      movil: ${{ steps.filtro.outputs.movil }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@v3
+        id: filtro
+        with:
+          filters: |
+            movil:
+              - 'app/**'
+              - 'packages/**'
+              - 'pubspec.*'
+              - '.github/workflows/ci.yml'
+
+  android:
+    name: Compilar Android
+    needs: calidad
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: APK de depuración
+        working-directory: app
+        run: flutter build apk --debug
+
+  ios:
+    name: Compilar iOS (sin firmar)
+    needs: [calidad, cambios]
+    if: needs.cambios.outputs.movil == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: App de iOS sin firma
+        working-directory: app
+        run: flutter build ios --debug --no-codesign

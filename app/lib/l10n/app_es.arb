@@ -1,0 +1,20 @@
+{
+  "@@locale": "es",
+  "appTitulo": "¿Qué hago de comer?",
+  "navHoy": "Hoy",
+  "navRecetario": "Recetario",
+  "navComensales": "Comensales",
+  "navHistorial": "Historial",
+  "momentoComida": "Comida",
+  "momentoCena": "Cena",
+  "hoyVacio": "Cuando añadas a quienes comen en casa, aquí verás tres ideas para hoy.",
+  "recetarioVacio": "Aquí estarán tus recetas: las que trae la app, las tuyas y las que importes.",
+  "comensalesVacio": "Añade a las personas para las que cocinas, con sus alergias, dietas y gustos.",
+  "historialVacio": "Lo que vayáis comiendo aparecerá aquí, día a día.",
+  "ajustes": "Ajustes",
+  "apariencia": "Apariencia",
+  "temaSistema": "Igual que el móvil",
+  "temaSistemaDetalle": "Cambia solo cuando cambias el tema del sistema",
+  "temaOscuro": "Oscuro",
+  "temaClaro": "Claro"
+}
