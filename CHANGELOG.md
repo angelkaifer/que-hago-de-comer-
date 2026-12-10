@@ -34,6 +34,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Recetas con foto (cámara o galería), nota de la casa, temporada y etiquetas con sugerencias de las ya usadas; «Hacer una versión» crea una receta enlazada a la original.
 - Las recetas importadas guardan la foto de la fuente (imagen de la web o foto del PDF) cuando se puede obtener; si no, se guardan sin foto.
 - La copia en JSON incluye las fotos propias; al arrancar se recogen las fotos que ya no usa ninguna receta.
+- Recetario con tarjetas: foto, última vez que se hizo, a quién gusta y a quién no, quién no puede comerla (alergia o dieta estricta) y qué falta en casa. Búsqueda por nombre o por varios ingredientes («calabacín, huevo»), filtros rápidos combinables (aptas para todos, gustan a todos, hace tiempo, rápidas, con lo que hay) y orden.
 - Despensa probable: se marca una vez lo que siempre hay; la compra se apunta escrita o dictada, o leyendo el ticket con la cámara; una pregunta al día sobre el ingrediente que más recetas desbloquea; lo cocinado pasa a «puede que quede» y cada ingrediente pierde certeza según lo que suele durar.
 - Ajustes: avisos automáticos de comida y cena con hora configurable, avisos diarios con nombre (p. ej. «Merienda 18:00»), exportar y restaurar una copia en JSON, borrar todos los datos y licencias.
 - Copia automática del sistema activada en Android (`allowBackup`).

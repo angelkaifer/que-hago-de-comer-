@@ -158,4 +158,32 @@ void main() {
       hasLength(1),
     );
   });
+
+  testWidgets('recetario: ingredientes, filtros rápidos y avisos', (
+    tester,
+  ) async {
+    await abrir(tester, hoy, comensales: familia);
+    await tocar(tester, find.text('Recetario'));
+    expect(find.textContaining('Nunca hecha'), findsWidgets);
+
+    await tester.enterText(find.byType(TextField), 'calabacín, huevo');
+    await asentar(tester);
+    expect(find.text('Tortilla de calabacín'), findsOneWidget);
+    expect(find.text('Crema de calabacín'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'macarrones');
+    await asentar(tester);
+    expect(find.textContaining('Lucía:'), findsWidgets);
+    await tocar(tester, find.widgetWithText(FilterChip, 'Aptas para todos'));
+    expect(find.text('Macarrones con tomate'), findsNothing);
+
+    await tocar(tester, find.widgetWithText(FilterChip, 'Aptas para todos'));
+    await tester.enterText(find.byType(TextField), 'lentejas');
+    await asentar(tester);
+    expect(find.text('Lentejas estofadas'), findsOneWidget);
+    await tocar(tester, find.widgetWithText(FilterChip, 'Rápidas'));
+    expect(find.text('Lentejas estofadas'), findsNothing);
+    // Sin despensa no se ofrece «Con lo que hay».
+    expect(find.widgetWithText(FilterChip, 'Con lo que hay'), findsNothing);
+  });
 }

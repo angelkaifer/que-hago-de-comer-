@@ -44,3 +44,4 @@ export 'src/motor/propuesta.dart';
 export 'src/puertos/cliente_web.dart';
 export 'src/puertos/reloj.dart';
 export 'src/puertos/repositorios.dart';
+export 'src/recetario/recetario.dart';

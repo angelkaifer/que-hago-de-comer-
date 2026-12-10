@@ -135,7 +135,6 @@
   "deshacer": "Deshacer",
   "recetaNoExiste": "Esta receta ya no existe.",
   "y": "y",
-  "buscarReceta": "Buscar receta",
   "todos": "Todas",
   "nuevaReceta": "Nueva receta",
   "editarReceta": "Editar receta",
@@ -535,5 +534,54 @@
   "despensaHay": "Seguro que hay",
   "despensaQuiza": "Puede que quede",
   "despensaFalta": "Se acabó o hace mucho",
-  "despensaComoFunciona": "La app no ve tu nevera: calcula lo que probablemente queda según lo que compras, lo que cocinas y lo que dura cada cosa. Toca un ingrediente para corregirlo."
+  "despensaComoFunciona": "La app no ve tu nevera: calcula lo que probablemente queda según lo que compras, lo que cocinas y lo que dura cada cosa. Toca un ingrediente para corregirlo.",
+  "ordenar": "Ordenar",
+  "nuncaHecha": "Nunca hecha",
+  "hoyHecha": "Hecha hoy",
+  "haceDias": "{n, plural, =1{Hace 1 día} other{Hace {n} días}}",
+  "@haceDias": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "gustaA": "Gusta a {nombres}",
+  "@gustaA": {
+    "placeholders": {
+      "nombres": {
+        "type": "String"
+      }
+    }
+  },
+  "noGustaA": "No gusta a {nombres}",
+  "@noGustaA": {
+    "placeholders": {
+      "nombres": {
+        "type": "String"
+      }
+    }
+  },
+  "teFalta": "Te falta: {lista}",
+  "@teFalta": {
+    "placeholders": {
+      "lista": {
+        "type": "String"
+      }
+    }
+  },
+  "tienesTodo": "Tienes todo",
+  "noApta": "{nombre}: {motivo}",
+  "@noApta": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      },
+      "motivo": {
+        "type": "String"
+      }
+    }
+  },
+  "dietaNoCumple": "dieta",
+  "buscarRecetaIngredientes": "Buscar por nombre o ingredientes (calabacín, huevo)"
 }
