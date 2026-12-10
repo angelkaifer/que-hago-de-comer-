@@ -47,7 +47,16 @@ class Receta {
     List<LineaIngrediente> ingredientes = const [],
     List<String> pasos = const [],
     this.archivada = false,
+    String? nota,
+    this.foto,
+    this.temporada = Temporada.todoElAno,
+    Set<String> etiquetas = const {},
+    this.versionDe,
   }) : titulo = textoObligatorio(titulo, 'El título'),
+       nota = (nota ?? '').trim().isEmpty ? null : nota!.trim(),
+       etiquetas = Set.unmodifiable(
+         etiquetas.map((e) => e.trim()).where((e) => e.isNotEmpty),
+       ),
        alergenos = Set.unmodifiable(alergenos),
        dietasQueCumple = Set.unmodifiable(dietasQueCumple),
        ingredientes = List.unmodifiable(ingredientes),
@@ -104,6 +113,21 @@ class Receta {
   /// Oculta y fuera de las propuestas.
   final bool archivada;
 
+  /// Nota de la casa («A Lucía, la cebolla triturada»).
+  final String? nota;
+
+  /// Nombre del fichero de la foto en la carpeta de fotos de la app.
+  final String? foto;
+
+  /// Temporada en la que apetece.
+  final Temporada temporada;
+
+  /// Etiquetas propias (Tupper, Domingo…).
+  final Set<String> etiquetas;
+
+  /// Receta de la que esta es una versión.
+  final int? versionDe;
+
   /// Ingredientes base reconocidos en la receta.
   Set<int> get bases =>
       ingredientes.map((i) => i.baseId).whereType<int>().toSet();
@@ -115,24 +139,93 @@ class Receta {
   /// Copia con cambios.
   Receta copiar({
     int? id,
+    String? titulo,
     bool? alergenosRevisados,
     Set<Alergeno>? alergenos,
     bool? archivada,
+    List<LineaIngrediente>? ingredientes,
+    String? foto,
+    bool sinFoto = false,
+    String? nota,
+    Temporada? temporada,
+    Set<String>? etiquetas,
+    int? versionDe,
+    OrigenReceta? origen,
   }) => Receta(
     id: id ?? this.id,
+    titulo: titulo ?? this.titulo,
+    grupo: grupo,
+    minutos: minutos,
+    raciones: raciones,
+    aptaComida: aptaComida,
+    aptaCena: aptaCena,
+    origen: origen ?? this.origen,
+    urlOrigen: urlOrigen,
+    alergenos: alergenos ?? this.alergenos,
+    alergenosRevisados: alergenosRevisados ?? this.alergenosRevisados,
+    dietasQueCumple: dietasQueCumple,
+    ingredientes: ingredientes ?? this.ingredientes,
+    pasos: pasos,
+    archivada: archivada ?? this.archivada,
+    nota: nota ?? this.nota,
+    foto: sinFoto ? null : foto ?? this.foto,
+    temporada: temporada ?? this.temporada,
+    etiquetas: etiquetas ?? this.etiquetas,
+    versionDe: versionDe ?? this.versionDe,
+  );
+
+  /// Crea una versión nueva de esta receta («Lentejas rápidas»), sin id,
+  /// sin enlace de origen y sin gustos: cada versión aprende los suyos.
+  ///
+  /// Args:
+  ///   titulo: título de la versión.
+  ///
+  /// Returns:
+  ///   La receta nueva, que apunta a esta en [versionDe].
+  Receta version(String titulo) => Receta(
+    id: 0,
     titulo: titulo,
     grupo: grupo,
     minutos: minutos,
     raciones: raciones,
     aptaComida: aptaComida,
     aptaCena: aptaCena,
-    origen: origen,
-    urlOrigen: urlOrigen,
-    alergenos: alergenos ?? this.alergenos,
-    alergenosRevisados: alergenosRevisados ?? this.alergenosRevisados,
+    alergenos: alergenos,
+    alergenosRevisados: alergenosRevisados,
     dietasQueCumple: dietasQueCumple,
     ingredientes: ingredientes,
     pasos: pasos,
-    archivada: archivada ?? this.archivada,
+    nota: nota,
+    foto: foto,
+    temporada: temporada,
+    etiquetas: etiquetas,
+    versionDe: versionDe ?? id,
   );
+}
+
+/// Temporada en la que apetece una receta.
+enum Temporada {
+  /// Cualquier época.
+  todoElAno('Todo el año'),
+
+  /// Primavera y verano.
+  calor('Primavera-verano'),
+
+  /// Otoño e invierno.
+  frio('Otoño-invierno');
+
+  const Temporada(this.etiqueta);
+
+  /// Texto para mostrar.
+  final String etiqueta;
+
+  /// Temporada de una fecha en España: calor de abril a septiembre.
+  ///
+  /// Args:
+  ///   mes: mes de 1 a 12.
+  ///
+  /// Returns:
+  ///   [calor] o [frio].
+  static Temporada delMes(int mes) =>
+      mes >= 4 && mes <= 9 ? Temporada.calor : Temporada.frio;
 }

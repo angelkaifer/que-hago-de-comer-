@@ -1,5 +1,6 @@
 import '../dominio/comensal.dart';
 import '../dominio/comida.dart';
+import '../dominio/despensa.dart';
 import '../dominio/dia.dart';
 import '../dominio/dieta.dart';
 import '../dominio/gusto.dart';
@@ -86,4 +87,22 @@ abstract interface class RepositorioComidas {
   ///   dia: día marcado.
   ///   momento: comida o cena concreta, o null para el día entero.
   Future<void> borrarDiaEspecial(Dia dia, Momento? momento);
+}
+
+/// Despensa de la casa.
+abstract interface class RepositorioDespensa {
+  /// Todo lo guardado, un artículo por ingrediente base.
+  Future<List<ArticuloDespensa>> todo();
+
+  /// Guarda o reemplaza artículos.
+  ///
+  /// Args:
+  ///   articulos: artículos a guardar.
+  Future<void> fijar(Iterable<ArticuloDespensa> articulos);
+
+  /// Olvida lo que se sabe de un ingrediente.
+  ///
+  /// Args:
+  ///   baseId: ingrediente base.
+  Future<void> olvidar(int baseId);
 }

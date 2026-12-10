@@ -97,7 +97,13 @@ void main() {
     await abrir(tester, DateTime(2026, 12, 11, 13), comensales: familia);
 
     await tocar(tester, find.text('Recetario'));
-    expect(find.text('Buscar receta'), findsOneWidget);
+    expect(
+      find.text('Buscar por nombre o ingredientes (calabacín, huevo)'),
+      findsOneWidget,
+    );
+
+    await tocar(tester, find.text('Despensa'));
+    expect(find.text('¿Qué hay siempre en tu cocina?'), findsOneWidget);
 
     await tocar(tester, find.text('Comensales'));
     expect(find.text('Lucía'), findsOneWidget);

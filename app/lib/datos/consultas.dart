@@ -90,5 +90,45 @@ void refrescarTodo(WidgetRef ref) {
     ..invalidate(gustosRecetaProvider)
     ..invalidate(gustosIngredienteProvider)
     ..invalidate(historialProvider)
-    ..invalidate(diasEspecialesProvider);
+    ..invalidate(diasEspecialesProvider)
+    ..invalidate(etiquetasProvider)
+    ..invalidate(despensaProvider);
 }
+
+/// Etiquetas en uso, por orden alfabético.
+final etiquetasProvider = FutureProvider<List<String>>(
+  (ref) => ref.watch(repositorioRecetasProvider).etiquetas(),
+);
+
+/// Lo que probablemente hay hoy en casa.
+final despensaProvider = FutureProvider<EstadoDespensaHoy>(
+  (ref) => ref
+      .watch(gestionarDespensaProvider)
+      .hoy(Dia.de(ref.watch(relojProvider).ahora())),
+);
+
+/// Última vez que se comió cada receta.
+///
+/// Depende del historial para recalcularse cuando se apunta o borra una
+/// comida, sin tener que invalidarlo en cada sitio.
+final ultimaVezProvider = FutureProvider<Map<int, Dia>>((ref) async {
+  await ref.watch(historialProvider(1).future);
+  return ref.watch(repositorioComidasProvider).ultimaVezPorReceta();
+});
+
+/// Fichas del recetario: cada receta con gustos, alergias, última vez y
+/// despensa.
+final fichasRecetarioProvider = FutureProvider<List<FichaRecetario>>((
+  ref,
+) async {
+  final despensa = await ref.watch(despensaProvider.future);
+  return fichasRecetario(
+    recetas: await ref.watch(recetasProvider.future),
+    comensales: await ref.watch(comensalesProvider.future),
+    gustos: await ref.watch(gustosRecetaProvider.future),
+    ultimaVez: await ref.watch(ultimaVezProvider.future),
+    despensa: despensa.probable,
+    catalogo: despensa.catalogo.values,
+    hoy: Dia.de(ref.watch(relojProvider).ahora()),
+  );
+});

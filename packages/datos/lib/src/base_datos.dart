@@ -26,6 +26,9 @@ part 'base_datos.g.dart';
     Comidas,
     ComidaComensales,
     Ajustes,
+    Etiquetas,
+    RecetaEtiquetas,
+    Despensa,
   ],
 )
 class BaseDatos extends _$BaseDatos {
@@ -33,7 +36,7 @@ class BaseDatos extends _$BaseDatos {
   BaseDatos(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -45,6 +48,19 @@ class BaseDatos extends _$BaseDatos {
       await customStatement(
         'CREATE INDEX idx_ingredientes_base ON ingredientes (base_id)',
       );
+    },
+    onUpgrade: (m, desde, hasta) async {
+      if (desde < 2) {
+        // Ficha de receta (nota, foto, temporada, versiones), etiquetas y
+        // despensa.
+        await m.addColumn(recetas, recetas.nota);
+        await m.addColumn(recetas, recetas.foto);
+        await m.addColumn(recetas, recetas.temporada);
+        await m.addColumn(recetas, recetas.versionDe);
+        await m.createTable(etiquetas);
+        await m.createTable(recetaEtiquetas);
+        await m.createTable(despensa);
+      }
     },
     beforeOpen: (detalles) async {
       await customStatement('PRAGMA foreign_keys = ON');

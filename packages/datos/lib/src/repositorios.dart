@@ -147,6 +147,12 @@ class RepositorioRecetasSql implements RepositorioRecetas {
               ..where((p) => p.recetaId.isIn(ids))
               ..orderBy([(p) => OrderingTerm(expression: p.orden)]))
             .get();
+    final etiquetas = await (_db.select(_db.recetaEtiquetas).join([
+      innerJoin(
+        _db.etiquetas,
+        _db.etiquetas.id.equalsExp(_db.recetaEtiquetas.etiquetaId),
+      ),
+    ])..where(_db.recetaEtiquetas.recetaId.isIn(ids))).get();
     return [
       for (final f in filas)
         Receta(
@@ -161,6 +167,15 @@ class RepositorioRecetasSql implements RepositorioRecetas {
           urlOrigen: f.urlOrigen,
           alergenosRevisados: f.alergenosRevisados,
           archivada: f.archivada,
+          nota: f.nota,
+          foto: f.foto,
+          temporada: f.temporada,
+          versionDe: f.versionDe,
+          etiquetas: {
+            for (final e in etiquetas)
+              if (e.readTable(_db.recetaEtiquetas).recetaId == f.id)
+                e.readTable(_db.etiquetas).nombre,
+          },
           alergenos: {
             for (final a in alergenos)
               if (a.recetaId == f.id) a.alergeno,
@@ -196,6 +211,10 @@ class RepositorioRecetasSql implements RepositorioRecetas {
       urlOrigen: Value(receta.urlOrigen),
       alergenosRevisados: Value(receta.alergenosRevisados),
       archivada: Value(receta.archivada),
+      nota: Value(receta.nota),
+      foto: Value(receta.foto),
+      temporada: Value(receta.temporada),
+      versionDe: Value(receta.versionDe),
       actualizadaEn: Value(marca),
     );
     final int id;
@@ -213,13 +232,30 @@ class RepositorioRecetasSql implements RepositorioRecetas {
         'receta_dietas',
         'ingredientes',
         'pasos',
+        'receta_etiquetas',
       ]) {
         await _db.customStatement('DELETE FROM $tabla WHERE receta_id = ?', [
           id,
         ]);
       }
     }
+    final idsEtiqueta = <int>[];
+    for (final nombre in receta.etiquetas) {
+      final existente = await (_db.select(
+        _db.etiquetas,
+      )..where((e) => e.nombre.equals(nombre))).getSingleOrNull();
+      idsEtiqueta.add(
+        existente?.id ??
+            await _db
+                .into(_db.etiquetas)
+                .insert(EtiquetasCompanion.insert(nombre: nombre)),
+      );
+    }
     await _db.batch((b) {
+      b.insertAll(_db.recetaEtiquetas, [
+        for (final e in idsEtiqueta)
+          RecetaEtiquetasCompanion.insert(recetaId: id, etiquetaId: e),
+      ]);
       b.insertAll(_db.recetaAlergenos, [
         for (final a in receta.alergenos)
           RecetaAlergenosCompanion.insert(recetaId: id, alergeno: a),
@@ -244,6 +280,21 @@ class RepositorioRecetasSql implements RepositorioRecetas {
     });
     return (await porId(id))!;
   });
+
+  /// Nombres de las etiquetas en uso, en orden alfabético.
+  ///
+  /// Returns:
+  ///   Las etiquetas que tiene alguna receta; las huérfanas se borran.
+  Future<List<String>> etiquetas() async {
+    await _db.customStatement(
+      'DELETE FROM etiquetas WHERE id NOT IN '
+      '(SELECT etiqueta_id FROM receta_etiquetas)',
+    );
+    final filas = await (_db.select(
+      _db.etiquetas,
+    )..orderBy([(e) => OrderingTerm(expression: e.nombre)])).get();
+    return [for (final f in filas) f.nombre];
+  }
 
   @override
   Future<List<IngredienteBase>> ingredientesBase() async {
@@ -519,4 +570,42 @@ class RepositorioAjustesSql {
       .insertOnConflictUpdate(
         AjustesCompanion.insert(clave: clave, valor: valor),
       );
+}
+
+/// Despensa en SQLite.
+class RepositorioDespensaSql implements RepositorioDespensa {
+  /// Crea el repositorio.
+  RepositorioDespensaSql(this._db);
+
+  final BaseDatos _db;
+
+  @override
+  Future<List<ArticuloDespensa>> todo() async => [
+    for (final f in await _db.select(_db.despensa).get())
+      ArticuloDespensa(
+        baseId: f.baseId,
+        estado: f.estado,
+        fecha: Dia.parse(f.fecha),
+        fuente: f.fuente,
+        confianza: f.confianza,
+      ),
+  ];
+
+  @override
+  Future<void> fijar(Iterable<ArticuloDespensa> articulos) => _db.batch((b) {
+    b.insertAllOnConflictUpdate(_db.despensa, [
+      for (final a in articulos)
+        DespensaCompanion.insert(
+          baseId: Value(a.baseId),
+          estado: a.estado,
+          fecha: a.fecha.toString(),
+          fuente: a.fuente,
+          confianza: a.confianza,
+        ),
+    ]);
+  });
+
+  @override
+  Future<void> olvidar(int baseId) =>
+      (_db.delete(_db.despensa)..where((d) => d.baseId.equals(baseId))).go();
 }

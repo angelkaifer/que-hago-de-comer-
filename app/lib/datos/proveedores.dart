@@ -88,12 +88,25 @@ final importarRecetaProvider = Provider<ImportarReceta>(
   ),
 );
 
-/// Copia, restauración y borrado de todos los datos.
 /// Lector de recetas en documentos (PDF, fotos, texto, webs sin schema.org).
 final leerDocumentoProvider = Provider<LeerDocumento>(
   (ref) => LeerDocumento(ref.watch(repositorioRecetasProvider)),
 );
 
+/// Copia, restauración y borrado de todos los datos.
 final copiaDatosProvider = Provider<CopiaDatos>(
   (ref) => CopiaDatos(ref.watch(baseDatosProvider)),
+);
+
+/// Despensa: lo que probablemente hay en casa.
+final repositorioDespensaProvider = Provider<RepositorioDespensaSql>(
+  (ref) => RepositorioDespensaSql(ref.watch(baseDatosProvider)),
+);
+
+/// Caso de uso: saber qué hay en casa sin escanearla.
+final gestionarDespensaProvider = Provider<GestionarDespensa>(
+  (ref) => GestionarDespensa(
+    despensa: ref.watch(repositorioDespensaProvider),
+    recetas: ref.watch(repositorioRecetasProvider),
+  ),
 );

@@ -1,4 +1,5 @@
 import 'package:datos/datos.dart';
+import 'package:datos/src/semilla/fotos.dart';
 import 'package:datos/src/semilla/recetas.dart';
 import 'package:datos/src/semilla/semilla.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -52,12 +53,12 @@ void main() {
   );
 
   group('semilla', () {
-    test('siembra 60 recetas una sola vez', () async {
+    test('siembra el recetario inicial una sola vez', () async {
       expect(await sembrar(db, _marcaFija), isTrue);
       expect(await sembrar(db, _marcaFija), isFalse);
       final todas = await recetas.todas();
       expect(todas, hasLength(recetasSemilla.length));
-      expect(todas.length, 60);
+      expect(todas.length, greaterThanOrEqualTo(120));
       expect(todas.every((r) => r.origen == OrigenReceta.semilla), isTrue);
     });
 
@@ -108,11 +109,94 @@ void main() {
           for (final a in s.alergenos) Alergeno.values.byName(a),
         }, s.carne);
         if (!dietas.contains(TipoDieta.vegetariana)) continue;
-        final texto = s.ingredientes.join(' ').toLowerCase();
+        final texto = ' ${s.ingredientes.join(' ').toLowerCase()}';
         for (final p in prohibidas) {
-          expect(texto.contains(p), isFalse, reason: '${s.titulo}: $p');
+          // Por palabras: «repollo» no lleva pollo.
+          expect(texto.contains(' $p'), isFalse, reason: '${s.titulo}: $p');
         }
       }
+    });
+
+    test(
+      'los alérgenos declarados cubren los que delatan los ingredientes',
+      () {
+        for (final s in recetasSemilla) {
+          final declarados = {
+            for (final a in s.alergenos) Alergeno.values.byName(a),
+          };
+          expect(
+            sugerirAlergenos(s.ingredientes).difference(declarados),
+            isEmpty,
+            reason: s.titulo,
+          );
+        }
+      },
+    );
+
+    test('títulos únicos y temporada de los platos claros', () async {
+      final titulos = {for (final s in recetasSemilla) s.titulo};
+      expect(titulos, hasLength(recetasSemilla.length));
+      await sembrar(db, _marcaFija);
+      final todas = await recetas.todas();
+      Temporada de(String t) =>
+          todas.firstWhere((r) => r.titulo == t).temporada;
+      expect(de('Gazpacho andaluz'), Temporada.calor);
+      expect(de('Cocido madrileño'), Temporada.frio);
+      expect(de('Tortilla de patatas'), Temporada.todoElAno);
+    });
+
+    test(
+      'pone al día una base con la semilla anterior sin pisar nada',
+      () async {
+        await sembrar(db, _marcaFija);
+        // Simula una base de la versión 1: sin la segunda tanda, con un plato
+        // de serie editado y otro archivado.
+        final todas = await recetas.todas();
+        final escalivada = todas.firstWhere((r) => r.titulo == 'Escalivada');
+        await db.customStatement('DELETE FROM recetas WHERE id = ?', [
+          escalivada.id,
+        ]);
+        final gazpacho = todas.firstWhere(
+          (r) => r.titulo == 'Gazpacho andaluz',
+        );
+        await recetas.guardar(
+          gazpacho.copiar(temporada: Temporada.todoElAno, nota: 'Sin pepino'),
+        );
+        final lentejas = todas.firstWhere(
+          (r) => r.titulo == 'Lentejas estofadas',
+        );
+        await recetas.guardar(lentejas.copiar(archivada: true));
+        await db.customStatement(
+          "UPDATE ajustes SET valor = '1' WHERE clave = 'version_semilla'",
+        );
+
+        expect(await sembrar(db, _marcaFija), isTrue);
+        expect(await sembrar(db, _marcaFija), isFalse);
+        final despues = await recetas.todas(conArchivadas: true);
+        expect(despues, hasLength(recetasSemilla.length));
+        expect(despues.where((r) => r.titulo == 'Escalivada'), hasLength(1));
+        final g = despues.firstWhere((r) => r.titulo == 'Gazpacho andaluz');
+        expect(g.nota, 'Sin pepino');
+        expect(g.temporada, Temporada.calor);
+        expect(
+          despues.firstWhere((r) => r.titulo == 'Lentejas estofadas').archivada,
+          isTrue,
+        );
+      },
+    );
+
+    test('clave de la foto de una receta de serie', () {
+      expect(claveFoto('Lentejas estofadas'), 'lentejas-estofadas');
+      expect(
+        claveFoto('Salmón a la plancha, con ensalada'),
+        'salmon-a-la-plancha-con-ensalada',
+      );
+      expect(
+        claveFoto('Albóndigas en salsa (caseras)'),
+        'albondigas-en-salsa-caseras',
+      );
+      expect(claveFoto('Lasaña'), 'lasana');
+      expect(fotoSemilla('Plato que no existe'), isNull);
     });
 
     test('deduce dietas de alérgenos y carne', () {
@@ -399,7 +483,10 @@ void main() {
       expect(await RepositorioComidasSql(otra).ultimaVezPorReceta(), {
         receta.id: Dia.parse('2026-12-08'),
       });
-      expect(await RepositorioRecetasSql(otra).todas(), hasLength(60));
+      expect(
+        await RepositorioRecetasSql(otra).todas(),
+        hasLength(recetasSemilla.length),
+      );
     });
 
     test(
@@ -419,7 +506,7 @@ void main() {
             throwsA(isA<ErrorDominio>()),
           );
         }
-        expect(await recetas.todas(), hasLength(60));
+        expect(await recetas.todas(), hasLength(recetasSemilla.length));
       },
     );
 
@@ -429,7 +516,7 @@ void main() {
       await recetas.guardar(nueva('Mía'));
       await CopiaDatos(db).borrarTodo(_marcaFija);
       expect(await comensales.todos(), isEmpty);
-      expect(await recetas.todas(), hasLength(60));
+      expect(await recetas.todas(), hasLength(recetasSemilla.length));
     });
   });
 }

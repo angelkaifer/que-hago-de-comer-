@@ -71,6 +71,23 @@ class Recetas extends Table {
   TextColumn get urlOrigen => text().nullable().unique()();
   BoolColumn get alergenosRevisados => boolean()();
   BoolColumn get archivada => boolean().withDefault(const Constant(false))();
+
+  /// Nota de la casa (esquema 2).
+  TextColumn get nota => text().nullable()();
+
+  /// Fichero de la foto en la carpeta de fotos de la app (esquema 2).
+  TextColumn get foto => text().nullable()();
+
+  /// Temporada en la que apetece (esquema 2).
+  TextColumn get temporada =>
+      textEnum<Temporada>().withDefault(Constant(Temporada.todoElAno.name))();
+
+  /// Receta de la que esta es una versión (esquema 2).
+  IntColumn get versionDe => integer().nullable().references(
+    Recetas,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
   TextColumn get creadaEn => text()();
   TextColumn get actualizadaEn => text()();
 
@@ -201,4 +218,46 @@ class Ajustes extends Table {
 
   @override
   Set<Column<Object>> get primaryKey => {clave};
+}
+
+/// Etiquetas propias de las recetas (esquema 2).
+@DataClassName('FilaEtiqueta')
+class Etiquetas extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get nombre => text().withLength(min: 1, max: 24).unique()();
+}
+
+/// Etiquetas de cada receta (esquema 2).
+class RecetaEtiquetas extends Table {
+  IntColumn get recetaId =>
+      integer().references(Recetas, #id, onDelete: KeyAction.cascade)();
+  IntColumn get etiquetaId =>
+      integer().references(Etiquetas, #id, onDelete: KeyAction.cascade)();
+
+  @override
+  Set<Column<Object>> get primaryKey => {recetaId, etiquetaId};
+}
+
+/// Despensa probable de la casa: un dato por ingrediente base (esquema 2).
+@DataClassName('FilaDespensa')
+class Despensa extends Table {
+  IntColumn get baseId => integer().references(
+    IngredientesBase,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  TextColumn get estado => textEnum<EstadoDespensa>()();
+
+  /// Día del dato, AAAA-MM-DD.
+  TextColumn get fecha => text()();
+  TextColumn get fuente => textEnum<FuenteDespensa>()();
+  RealColumn get confianza => real()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {baseId};
+
+  @override
+  List<String> get customConstraints => [
+    'CHECK (confianza >= 0 AND confianza <= 1)',
+  ];
 }

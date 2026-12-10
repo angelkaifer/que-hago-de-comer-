@@ -1,6 +1,7 @@
 import '../dominio/alergeno.dart';
 import '../dominio/dieta.dart';
 import '../dominio/ingrediente.dart';
+import '../dominio/receta.dart';
 
 /// Palabras que delatan cada alérgeno en una línea de ingrediente.
 ///
@@ -160,6 +161,8 @@ const _excepciones = <Alergeno, List<String>>{
     'mantequilla vegana',
   ],
   Alergeno.cacahuete: ['manitas'],
+  // La nuez moscada es una especia, no un fruto de cáscara.
+  Alergeno.frutosCascara: ['nuez moscada'],
 };
 
 const _carne = [
@@ -299,4 +302,64 @@ Set<TipoDieta> sugerirDietas(
     if (!alergenos.contains(Alergeno.gluten)) TipoDieta.sinGluten,
     if (!alergenos.contains(Alergeno.lacteos)) TipoDieta.sinLactosa,
   };
+}
+
+const _deCalor = [
+  'gazpacho',
+  'salmorejo',
+  'ajoblanco',
+  'ensalada',
+  'pipirrana',
+  'esqueixada',
+  'sandia',
+  'melon',
+  'helado',
+  'granizado',
+  'sopa fria',
+  'crema fria',
+  'vichyssoise',
+  'tartar',
+  'ceviche',
+  'poke',
+];
+
+const _deFrio = [
+  'cocido',
+  'fabada',
+  'potaje',
+  'puchero',
+  'olla',
+  'estofad',
+  'guiso',
+  'caldo',
+  'sopa castellana',
+  'sopa de ajo',
+  'crema de calabaza',
+  'castaña',
+  'callos',
+  'lacon',
+  'caldereta',
+  'marmitako',
+  'garbanzos con',
+  'alubias con',
+  'judias con',
+];
+
+/// Temporada en la que apetece un plato, por su título y sus ingredientes.
+///
+/// Solo se sugiere cuando es clara (gazpacho → calor; cocido → frío); lo
+/// demás es de todo el año.
+///
+/// Args:
+///   titulo: título de la receta.
+///   ingredientes: líneas de ingredientes.
+///
+/// Returns:
+///   La temporada sugerida.
+Temporada temporadaSugerida(String titulo, Iterable<String> ingredientes) {
+  final t = ' ${normalizar(titulo)}';
+  bool hay(String clave) => t.contains(' $clave');
+  if (_deCalor.any(hay)) return Temporada.calor;
+  if (_deFrio.any(hay)) return Temporada.frio;
+  return Temporada.todoElAno;
 }

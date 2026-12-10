@@ -6,6 +6,7 @@ import 'package:nucleo/nucleo.dart';
 import '../datos/consultas.dart';
 import '../datos/proveedores.dart';
 import '../l10n/app_localizations.dart';
+import '../recetas/fotos.dart';
 
 /// Revisión en lote de las recetas encontradas al importar.
 ///
@@ -52,11 +53,21 @@ class _RevisarState extends ConsumerState<ImportarRevisarPantalla> {
   Future<void> _guardar() async {
     setState(() => _guardando = true);
     final guardar = ref.read(guardarRecetaProvider);
+    final fotos = ref.read(almacenFotosProvider);
     final guardadas = <Receta>[];
     for (final i in _marcadas.toList()..sort()) {
-      guardadas.add(await guardar(_recetas[i]));
+      var receta = _recetas[i];
+      final fuente = widget.encontradas[i].foto;
+      // La foto de la fuente solo si al corregir no se eligió otra; si no se
+      // puede descargar o leer, la receta se guarda sin foto.
+      if (receta.foto == null && fuente != null) {
+        receta = receta.copiar(foto: await fotos.importar(fuente));
+      }
+      guardadas.add(await guardar(receta));
     }
-    ref.invalidate(recetasProvider);
+    ref
+      ..invalidate(recetasProvider)
+      ..invalidate(etiquetasProvider);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -133,6 +144,11 @@ class _RevisarState extends ConsumerState<ImportarRevisarPantalla> {
                               spacing: 6,
                               runSpacing: 6,
                               children: [
+                                if (e.foto != null || _recetas[i].foto != null)
+                                  _Etiqueta(
+                                    textos.revisarConFoto,
+                                    color: tema.colorScheme.secondaryContainer,
+                                  ),
                                 if (_corregidas.contains(i))
                                   _Etiqueta(
                                     textos.revisarCorregida,

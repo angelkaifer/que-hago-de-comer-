@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
 
@@ -7,6 +8,7 @@ import '../comun/cargando.dart';
 import '../datos/consultas.dart';
 import '../datos/proveedores.dart';
 import '../l10n/app_localizations.dart';
+import '../recetas/fotos.dart';
 
 /// Alta o edición de una receta.
 ///
@@ -84,11 +86,25 @@ class _FormularioState extends ConsumerState<_Formulario> {
   late bool _cena = widget.inicial?.aptaCena ?? true;
   late final Set<Alergeno> _alergenos = {...?widget.inicial?.alergenos};
   late final Set<TipoDieta> _dietas = {...?widget.inicial?.dietasQueCumple};
+  late final _nota = TextEditingController(text: widget.inicial?.nota);
+  late final _etiquetas = TextEditingController(
+    text: widget.inicial?.etiquetas.join(', '),
+  );
+  late Temporada _temporada = widget.inicial?.temporada ?? Temporada.todoElAno;
+  late String? _foto = widget.inicial?.foto;
   String? _error;
 
   @override
   void dispose() {
-    for (final c in [_titulo, _minutos, _raciones, _ingredientes, _pasos]) {
+    for (final c in [
+      _titulo,
+      _minutos,
+      _raciones,
+      _ingredientes,
+      _pasos,
+      _nota,
+      _etiquetas,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -102,6 +118,27 @@ class _FormularioState extends ConsumerState<_Formulario> {
 
   String? _obligatorio(String? valor, Textos textos) =>
       (valor ?? '').trim().isEmpty ? textos.campoObligatorio : null;
+
+  Set<String> get _etiquetasEscritas => {
+    for (final e in _etiquetas.text.split(','))
+      if (e.trim().isNotEmpty) e.trim(),
+  };
+
+  void _anadirEtiqueta(String etiqueta) {
+    final todas = {..._etiquetasEscritas, etiqueta};
+    setState(() => _etiquetas.text = todas.join(', '));
+  }
+
+  Future<void> _elegirFoto(ImageSource fuente) async {
+    final elegida = await ImagePicker().pickImage(
+      source: fuente,
+      maxWidth: 1600,
+      imageQuality: 85,
+    );
+    if (elegida == null) return;
+    final foto = await ref.read(almacenFotosProvider).importar(elegida.path);
+    if (foto != null && mounted) setState(() => _foto = foto);
+  }
 
   String? _positivo(String? valor, Textos textos) =>
       (int.tryParse(valor ?? '') ?? 0) > 0 ? null : textos.numeroPositivo;
@@ -126,6 +163,12 @@ class _FormularioState extends ConsumerState<_Formulario> {
           for (final l in _lineas(_ingredientes)) LineaIngrediente(texto: l),
         ],
         pasos: _lineas(_pasos),
+        nota: _nota.text,
+        foto: _foto,
+        temporada: _temporada,
+        etiquetas: _etiquetasEscritas,
+        versionDe: base?.versionDe,
+        archivada: base?.archivada ?? false,
       );
       if (widget.devolver) {
         context.pop(receta);
@@ -134,6 +177,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
       final guardada = await ref.read(guardarRecetaProvider).call(receta);
       ref
         ..invalidate(recetasProvider)
+        ..invalidate(etiquetasProvider)
         ..invalidate(recetaProvider(guardada.id));
       if (!mounted) return;
       if (base == null || base.id == 0) {
@@ -194,6 +238,12 @@ class _FormularioState extends ConsumerState<_Formulario> {
                   child: Text(textos.revisaAlergenos),
                 ),
               ),
+            _Foto(
+              foto: _foto,
+              elegir: _elegirFoto,
+              quitar: () => setState(() => _foto = null),
+            ),
+            const SizedBox(height: 16),
             TextFormField(
               controller: _titulo,
               textCapitalization: TextCapitalization.sentences,
@@ -264,9 +314,97 @@ class _FormularioState extends ConsumerState<_Formulario> {
               maxLines: null,
               decoration: InputDecoration(labelText: textos.pasosCampo),
             ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _nota,
+              minLines: 2,
+              maxLines: null,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(
+                labelText: textos.notaCampo,
+                helperText: textos.notaAyuda,
+              ),
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<Temporada>(
+              initialValue: _temporada,
+              decoration: InputDecoration(labelText: textos.temporadaCampo),
+              items: [
+                for (final t in Temporada.values)
+                  DropdownMenuItem(value: t, child: Text(t.etiqueta)),
+              ],
+              onChanged: (t) => setState(() => _temporada = t ?? _temporada),
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _etiquetas,
+              decoration: InputDecoration(
+                labelText: textos.etiquetasCampo,
+                helperText: textos.etiquetasAyuda,
+              ),
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final e
+                    in ref.watch(etiquetasProvider).value ?? const <String>[])
+                  if (!_etiquetasEscritas.contains(e))
+                    ActionChip(
+                      avatar: const Icon(Icons.add, size: 16),
+                      label: Text(e),
+                      onPressed: () => _anadirEtiqueta(e),
+                    ),
+              ],
+            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Foto de la receta con los botones para cambiarla o quitarla.
+class _Foto extends StatelessWidget {
+  const _Foto({required this.foto, required this.elegir, required this.quitar});
+
+  final String? foto;
+  final Future<void> Function(ImageSource) elegir;
+  final VoidCallback quitar;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FotoReceta(foto, alto: 180),
+        Wrap(
+          spacing: 8,
+          children: [
+            TextButton.icon(
+              onPressed: () => elegir(ImageSource.camera),
+              icon: const Icon(Icons.photo_camera_outlined),
+              label: Text(textos.fotoHacer),
+            ),
+            TextButton.icon(
+              onPressed: () => elegir(ImageSource.gallery),
+              icon: const Icon(Icons.photo_library_outlined),
+              label: Text(
+                foto == null ? textos.fotoElegir : textos.fotoCambiar,
+              ),
+            ),
+            if (foto != null)
+              TextButton.icon(
+                onPressed: quitar,
+                icon: const Icon(Icons.hide_image_outlined),
+                label: Text(textos.fotoQuitar),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

@@ -1,0 +1,110 @@
+import 'package:datos/datos.dart';
+import 'package:drift/drift.dart' show driftRuntimeOptions;
+import 'package:drift/native.dart';
+import 'package:drift_dev/api/migrations_native.dart';
+import 'package:nucleo/nucleo.dart';
+import 'package:test/test.dart';
+
+import 'drift/schema.dart';
+
+String _marca() => '2026-12-10T10:00:00.000Z';
+
+void main() {
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+
+  group('migración', () {
+    late SchemaVerifier verificador;
+    setUpAll(() => verificador = SchemaVerifier(GeneratedHelper()));
+
+    test('de la versión 1 a la 2 conserva las recetas', () async {
+      final esquema = await verificador.schemaAt(1);
+      esquema.rawDatabase.execute(
+        'INSERT INTO recetas (titulo, grupo, apta_comida, apta_cena, minutos, '
+        'raciones, origen, alergenos_revisados, archivada, creada_en, '
+        "actualizada_en) VALUES ('Lentejas', 'legumbre', 1, 0, 50, 4, "
+        "'propia', 1, 0, 'x', 'x')",
+      );
+      final db = BaseDatos(esquema.newConnection());
+      await verificador.migrateAndValidate(db, 2);
+      final r = (await RepositorioRecetasSql(db, _marca).todas()).single;
+      expect(r.titulo, 'Lentejas');
+      expect(r.temporada, Temporada.todoElAno);
+      expect(r.nota, isNull);
+      expect(r.etiquetas, isEmpty);
+      expect(await RepositorioDespensaSql(db).todo(), isEmpty);
+      await db.close();
+    });
+  });
+
+  group('esquema 2', () {
+    late BaseDatos db;
+    late RepositorioRecetasSql recetas;
+    setUp(() {
+      db = BaseDatos(NativeDatabase.memory());
+      recetas = RepositorioRecetasSql(db, _marca);
+    });
+    tearDown(() => db.close());
+
+    test('nota, foto, temporada, etiquetas y versiones', () async {
+      final base = await recetas.guardar(
+        Receta(
+          id: 0,
+          titulo: 'Lentejas de la abuela',
+          grupo: GrupoPlato.legumbre,
+          minutos: 60,
+          raciones: 4,
+          nota: '  A Lucía, la zanahoria triturada.  ',
+          foto: 'abc.jpg',
+          temporada: Temporada.frio,
+          etiquetas: {'Tupper', ' Domingo ', ''},
+        ),
+      );
+      expect(base.nota, 'A Lucía, la zanahoria triturada.');
+      expect(base.foto, 'abc.jpg');
+      expect(base.temporada, Temporada.frio);
+      expect(base.etiquetas, {'Tupper', 'Domingo'});
+      final rapida = await recetas.guardar(base.version('Lentejas rápidas'));
+      expect(rapida.versionDe, base.id);
+      expect(rapida.etiquetas, {'Tupper', 'Domingo'});
+      expect(rapida.foto, 'abc.jpg');
+      expect(rapida.version('Otra').versionDe, base.id);
+      await recetas.guardar(base.copiar(etiquetas: {'Tupper'}, sinFoto: true));
+      final cambiada = (await recetas.porId(base.id))!;
+      expect(cambiada.etiquetas, {'Tupper'});
+      expect(cambiada.foto, isNull);
+      expect(await recetas.etiquetas(), ['Domingo', 'Tupper']);
+      await recetas.guardar(rapida.copiar(etiquetas: {}));
+      expect(await recetas.etiquetas(), ['Tupper']);
+    });
+
+    test('despensa: fijar, reemplazar y olvidar', () async {
+      await sembrar(db, _marca);
+      final base = (await recetas.ingredientesBase()).first.id;
+      final despensa = RepositorioDespensaSql(db);
+      final hoy = Dia(2026, 12, 10);
+      await despensa.fijar([
+        ArticuloDespensa(
+          baseId: base,
+          estado: EstadoDespensa.tengo,
+          fecha: hoy,
+          fuente: FuenteDespensa.ticket,
+        ),
+      ]);
+      await despensa.fijar([
+        ArticuloDespensa(
+          baseId: base,
+          estado: EstadoDespensa.siempre,
+          fecha: hoy,
+          fuente: FuenteDespensa.arranque,
+        ),
+      ]);
+      final a = (await despensa.todo()).single;
+      expect(a.estado, EstadoDespensa.siempre);
+      expect(a.fuente, FuenteDespensa.arranque);
+      expect(a.fecha, hoy);
+      expect(a.confianza, 0.95);
+      await despensa.olvidar(base);
+      expect(await despensa.todo(), isEmpty);
+    });
+  });
+}
