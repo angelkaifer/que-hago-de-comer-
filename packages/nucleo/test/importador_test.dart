@@ -108,8 +108,69 @@ void main() {
       expect(a.ingredientes, hasLength(6));
       expect(a.ingredientes.last, startsWith('Salsa:'));
       expect(a.pasos, hasLength(4));
-      expect(a.notas, contains('Ya me dirás qué tal!!'));
+      // Los saludos y despedidas no pasan a la nota de la casa.
+      expect(a.notas, isEmpty);
       expect(r.descartado, 1);
+    });
+
+    test('un blog con migas, presentación, truco y comentarios', () {
+      final r = _leer('blog.txt');
+      final p = r.recetas.single;
+      expect(p.titulo, 'Pollo al chilindrón');
+      expect(p.raciones, 4);
+      expect(p.minutos, 70);
+      expect(p.ingredientes, hasLength(9));
+      expect(p.ingredientes.last, startsWith('Aceite de oliva virgen extra'));
+      expect(p.pasos, hasLength(4));
+      expect(p.notas, [
+        'Si la salsa queda muy líquida, destapa los últimos 10 minutos.',
+      ]);
+      expect(p.pasos.join(), isNot(contains('María')));
+      final receta = p.aReceta(const []);
+      expect(receta.nota, startsWith('Si la salsa'));
+      expect(receta.temporada, Temporada.todoElAno);
+    });
+
+    test('una foto de libro leída con OCR', () {
+      final b = _leer('ocr_libro.txt').recetas.single;
+      expect(b.titulo, 'Berenjenas rellenas de carne');
+      expect(b.ingredientes, containsAll(['1 cebolla', '1 diente de ajo']));
+      expect(b.pasos, hasLength(4));
+      expect(b.pasos.first, endsWith('ásalas 25 minutos a 180 °C.'));
+      expect(b.pasos.first, contains('por la mitad a lo largo'));
+      expect(b.pasos.join(), isNot(contains('COCINA DE TEMPORADA')));
+    });
+
+    test('ingredientes en una sola línea y pasos en un párrafo', () {
+      final b = _leer('en_linea.txt').recetas.single;
+      expect(b.ingredientes, [
+        '1 yogur natural',
+        '3 huevos',
+        '2 medidas de harina',
+        '1 medida y media de azúcar',
+        '1 medida de aceite',
+        '1 sobre de levadura',
+      ]);
+      expect(b.pasos, hasLength(4));
+      expect(b.pasos.last, 'Hornea 35 minutos a 180 grados.');
+    });
+
+    test('ingredientes por apartados («Para la masa:»)', () {
+      final e = _leer('subsecciones.txt').recetas.single;
+      expect(e.titulo, 'Empanada gallega de atún');
+      expect(e.ingredientes.first, 'Para la masa:');
+      expect(e.ingredientes, contains('Para el relleno:'));
+      expect(e.ingredientes, hasLength(12));
+      expect(e.pasos, hasLength(4));
+    });
+
+    test('temporada sugerida por el título', () {
+      expect(temporadaSugerida('Gazpacho andaluz', const []), Temporada.calor);
+      expect(temporadaSugerida('Cocido madrileño', const []), Temporada.frio);
+      expect(
+        temporadaSugerida('Pollo con cebolla', const []),
+        Temporada.todoElAno,
+      );
     });
 
     test('una libreta sin cabeceras ni puntos', () {

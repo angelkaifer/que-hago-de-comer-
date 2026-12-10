@@ -57,7 +57,9 @@ class LineaAnalizada {
     final texto = crudo
         .replaceFirst(_numeroPaso, '')
         .replaceFirst(_vineta, '')
-        .trim();
+        .trim()
+        // El OCR lee a menudo el «1» inicial como «l», «I» o «|».
+        .replaceFirst(RegExp(r'^[lI|](?=\s+[a-záéíóúñ])'), '1');
     final n = normalizar(texto);
     final numero = numerado == null ? null : int.tryParse(numerado.group(1)!);
     return LineaAnalizada._(
@@ -101,7 +103,7 @@ class LineaAnalizada {
       palabras >= 1 &&
       palabras <= 10 &&
       texto.length <= 70 &&
-      !RegExp(r'[.,;]$').hasMatch(texto) &&
+      !RegExp(r'[.,;:]$').hasMatch(texto) &&
       RegExp(r'^[A-ZÁÉÍÓÚÑ¡¿"«0-9]').hasMatch(texto) &&
       !(empiezaConVerbo(norm) && palabras >= 3);
 }
@@ -292,6 +294,33 @@ const _verbos = [
   'acompaña',
   'echa ',
   'echar',
+  'parte',
+  'parti',
+  'vacia',
+  'vacie',
+  'haz ',
+  'hazl',
+  'calent',
+  'espes',
+  'aliña',
+  'alin',
+  'bañ',
+  'envuelv',
+  'hidrat',
+  'sumerg',
+  'tuest',
+  'ase ',
+  'congel',
+  'descongel',
+  'desmold',
+  'sella',
+  'tritura',
+  'licua',
+  'se hornea',
+  'se frie',
+  'se sofrie',
+  'se bate',
+  'se incorpora',
 ];
 
 /// Indica si un texto normalizado contiene un verbo típico de una receta.
@@ -407,8 +436,36 @@ bool pareceIngrediente(String texto, String norm) {
   return false;
 }
 
+/// Restos de una web o un libro que no son receta: migas de pan, autor,
+/// botones de compartir, comentarios…
+final _ruidoWeb = RegExp(
+  r'(^(inicio|home|portada)\s*[»>/|])|»|(^publicad[oa]\b)|(^por\s+\S+\s*\|)|'
+  r'(\b\d+\s+comentarios?$)|(^deja (un|tu) comentario)|(^comentarios?$)|'
+  r'(compartel|compartir|comparte\b|suscrib|newsletter|siguenos|'
+  r'te ha gustado|valora (esta|la) receta|imprimir receta|guardar receta|'
+  r'^leer mas$|^ver receta$|publicidad|cookies)|(^\S+ dice:)',
+);
+
+/// Marcas tras las que una web ya no sigue con la receta.
+final finDeContenido = RegExp(
+  r'^(recetas relacionadas|tambien te (puede|pueden) (interesar|gustar)|'
+  r'te puede interesar|otras recetas|mas recetas|deja (un|tu) comentario)\b|'
+  r'^comentarios?$',
+);
+
 TipoLinea _tipo(String texto, String n, {required bool numerado}) {
   if (texto.isEmpty) return TipoLinea.vacia;
+  final mayusculas =
+      RegExp('[A-ZÑ]').hasMatch(texto) && texto == texto.toUpperCase();
+  if (_ruidoWeb.hasMatch(n) ||
+      finDeContenido.hasMatch(n) ||
+      // Cabecera o pie de libro con el número de página: «54 COCINA FÁCIL».
+      (mayusculas &&
+          RegExp(r'^(\d{1,3}\s+[a-zñ][a-zñ ]{3,}|[a-zñ][a-zñ ]{3,}\s+\d{1,3})$')
+              .hasMatch(n) &&
+          racionesEn(n) == null)) {
+    return TipoLinea.ruido;
+  }
   if (RegExp(r'^(pagina|pag\.?|p\.)?\s*\d{1,4}$').hasMatch(n) ||
       RegExp(r'^https?://\S+$').hasMatch(n) ||
       RegExp(r'^[-–—_=*·.\s]+$').hasMatch(n) ||
@@ -430,8 +487,10 @@ TipoLinea _tipo(String texto, String n, {required bool numerado}) {
   }
   if (numerado && palabras >= 3) return TipoLinea.paso;
   // Una línea toda en mayúsculas es un rótulo, no una instrucción.
-  if (RegExp('[A-ZÑ]').hasMatch(texto) && texto == texto.toUpperCase()) {
-    return TipoLinea.texto;
+  if (mayusculas) return TipoLinea.texto;
+  // «Para la masa:», «Para el relleno:»: apartado de la lista.
+  if (RegExp(r'^para (el|la|los|las|un|una)\s+[a-zñ ]{2,30}:$').hasMatch(n)) {
+    return TipoLinea.ingrediente;
   }
   if (pareceIngrediente(texto, n)) return TipoLinea.ingrediente;
   if (tieneVerboCocina(n) && palabras >= 6) return TipoLinea.paso;

@@ -119,6 +119,9 @@ class RecetaLeida {
           LineaIngrediente(texto: i, baseId: reconocerIngrediente(i, catalogo)),
       ],
       pasos: pasos,
+      // Trucos y comentarios del autor pasan a la nota de la casa.
+      nota: notas.join('\n'),
+      temporada: temporadaSugerida(titulo, ingredientes),
     );
   }
 }
@@ -164,6 +167,7 @@ ResultadoLectura leerRecetas(
     for (final l in documento.enOrdenDeLectura()) LineaAnalizada.de(l),
   ];
   _marcarRepetidas(lineas, documento.paginas);
+  _cortarFinDeContenido(lineas);
   _reconocerConCatalogo(lineas, catalogo);
   final grande = _umbralGrande(lineas);
   final nucleos = _nucleos(lineas);
@@ -267,6 +271,30 @@ void _marcarRepetidas(List<LineaAnalizada> lineas, int paginas) {
   }
 }
 
+/// Tras «Recetas relacionadas», «Deja un comentario»… lo que sigue es
+/// ruido hasta que empiece otra lista de ingredientes.
+void _cortarFinDeContenido(List<LineaAnalizada> lineas) {
+  var cortando = false;
+  for (final l in lineas) {
+    if (finDeContenido.hasMatch(l.norm)) {
+      cortando = true;
+    } else if (l.tipo == TipoLinea.cabeceraIngredientes) {
+      cortando = false;
+    }
+    if (cortando && l.tipo != TipoLinea.vacia) l.tipo = TipoLinea.ruido;
+  }
+}
+
+/// Texto corto sin verbo ni punto final dentro de una lista de
+/// ingredientes: «Aceite de oliva virgen extra, sal y pimienta», «Harina
+/// para rebozar».
+bool _textoDeLista(LineaAnalizada l) =>
+    // «Para servir:», «Decoración:»: apartado dentro de la lista.
+    (l.texto.endsWith(':') && l.palabras <= 5) ||
+    (l.palabras <= 12 &&
+        !RegExp(r'[.!?]$').hasMatch(l.texto) &&
+        !empiezaConVerbo(l.norm));
+
 /// Una línea corta que nombra un ingrediente del catálogo («Sal»,
 /// «Perejil fresco») cuenta como ingrediente.
 void _reconocerConCatalogo(
@@ -342,9 +370,8 @@ int _finNucleo(List<LineaAnalizada> lineas, int i) {
         vacias = 0;
       case TipoLinea.vacia:
         if (++vacias > 2) return j;
-      case TipoLinea.texto
-          when l.palabras <= 7 && !RegExp(r'[.!?]$').hasMatch(l.texto):
-        // «Para la salsa:», «Perejil fresco», «Sal y pimienta».
+      case TipoLinea.texto when _textoDeLista(l):
+        // «Perejil fresco», «Aceite de oliva virgen extra, sal y pimienta».
         vacias = 0;
       default:
         return j;
@@ -382,16 +409,48 @@ int? _buscarTitulo(
     }
   }
   var vistas = 0;
-  for (var j = nucleo - 1; j >= limite && vistas < 8; j--) {
+  for (var j = nucleo - 1; j >= limite && vistas < 10; j--) {
     final l = lineas[j];
     if (l.tipo == TipoLinea.vacia || l.tipo == TipoLinea.ruido) continue;
     vistas++;
-    if (l.pareceTitulo) return j;
-    if (l.tipo == TipoLinea.paso || l.tipo == TipoLinea.ingrediente) {
+    if (l.pareceTitulo) {
+      // «BERENJENAS RELLENAS» / «DE CARNE»: el título sigue arriba.
+      var inicio = j;
+      while (inicio - 1 >= limite &&
+          _continuaTitulo(lineas[inicio - 1], lineas[inicio]) &&
+          j - inicio < 2) {
+        inicio--;
+      }
+      return inicio;
+    }
+    // Una instrucción o un ingrediente son de la receta anterior; la prosa
+    // (presentación de un blog, anécdotas) se salta.
+    if (l.tipo == TipoLinea.ingrediente ||
+        (l.tipo == TipoLinea.paso &&
+            (l.numero != null || empiezaConVerbo(l.norm)))) {
       return null;
     }
   }
   return null;
+}
+
+final _empiezaConector = RegExp(
+  r'^(de|del|con|al|a la|a las|y|en|sin|para|a lo)\b',
+);
+
+/// Indica si [siguiente] continúa el título que empieza en [anterior]:
+/// dos rótulos en mayúsculas o una segunda línea que empieza por «de»,
+/// «con», «al»…
+bool _continuaTitulo(LineaAnalizada anterior, LineaAnalizada siguiente) {
+  if (anterior.tipo != TipoLinea.texto || siguiente.tipo != TipoLinea.texto) {
+    return false;
+  }
+  bool mayus(LineaAnalizada l) =>
+      RegExp('[A-ZÑ]').hasMatch(l.texto) && l.texto == l.texto.toUpperCase();
+  return anterior.pareceTitulo &&
+      siguiente.palabras <= 6 &&
+      ((mayus(anterior) && mayus(siguiente)) ||
+          _empiezaConector.hasMatch(siguiente.norm));
 }
 
 enum _Seccion { cabecera, ingredientes, pasos, notas }
@@ -407,8 +466,11 @@ RecetaLeida _extraer(
   int? raciones;
   final tiempos = <String, int>{};
   var seccion = _Seccion.cabecera;
+  final lineasTitulo = titulo == null
+      ? const <LineaAnalizada>[]
+      : _lineasTitulo(trozo, titulo);
   for (final l in trozo) {
-    if (identical(l, titulo) ||
+    if (lineasTitulo.any((t) => identical(t, l)) ||
         (titulo != null &&
             l.linea.alto != null &&
             l.linea.alto == titulo.linea.alto &&
@@ -428,6 +490,12 @@ RecetaLeida _extraer(
         seccion = _Seccion.ingredientes;
         final resto = l.texto.split(':').skip(1).join(':').trim();
         if (resto.isNotEmpty) raciones ??= racionesEn(normalizar(resto));
+        // «Ingredientes: 1 yogur, 3 huevos, 2 medidas de harina…».
+        for (final item in _listaEnLinea(resto)) {
+          ingredientes.add(
+            LineaAnalizada.de(Linea(item, pagina: l.linea.pagina)),
+          );
+        }
       case TipoLinea.cabeceraPasos:
         seccion = _Seccion.pasos;
         final m = minutosEn(l.norm);
@@ -471,8 +539,7 @@ RecetaLeida _extraer(
         switch (seccion) {
           case _Seccion.cabecera:
             notas.add(l.texto);
-          case _Seccion.ingredientes
-              when l.palabras <= 7 && !RegExp(r'[.!?]$').hasMatch(l.texto):
+          case _Seccion.ingredientes when _textoDeLista(l):
             ingredientes.add(l);
           case _Seccion.ingredientes || _Seccion.pasos:
             seccion = _Seccion.pasos;
@@ -504,7 +571,7 @@ RecetaLeida _extraer(
         .linea
         .pagina,
   );
-  final textoTitulo = titulo == null ? null : _tituloCompleto(trozo, titulo);
+  final textoTitulo = titulo == null ? null : _tituloCompleto(lineasTitulo);
   final dudas = [
     if (textoTitulo == null) 'Sin título',
     if (listaPasos.isEmpty) 'Sin pasos',
@@ -515,7 +582,10 @@ RecetaLeida _extraer(
     titulo: textoTitulo ?? 'Receta sin título',
     ingredientes: listaIngredientes,
     pasos: listaPasos,
-    notas: _unirParrafos(notas).map(_mayuscula).toList(),
+    notas: [
+      for (final n in _unirParrafos(notas))
+        if (!_charla.hasMatch(normalizar(n))) _mayuscula(n),
+    ],
     raciones: raciones,
     minutos: minutos,
     confianza: _confianza(
@@ -533,17 +603,50 @@ RecetaLeida _extraer(
   );
 }
 
-String _tituloCompleto(List<LineaAnalizada> trozo, LineaAnalizada titulo) {
+/// Líneas que forman el título: la primera y las que la continúan (mismo
+/// tamaño de letra o, sin tamaños, rótulo partido en dos líneas).
+List<LineaAnalizada> _lineasTitulo(
+  List<LineaAnalizada> trozo,
+  LineaAnalizada titulo,
+) {
   final alto = titulo.linea.alto;
-  if (alto == null) return _capitalizar(titulo.texto);
   final i = trozo.indexOf(titulo);
-  final partes = [titulo.texto];
-  for (var j = i + 1; j < trozo.length; j++) {
+  final partes = [titulo];
+  for (var j = i + 1; j < trozo.length && partes.length < 3; j++) {
     final l = trozo[j];
-    if (l.linea.alto != alto || l.tipo != TipoLinea.texto) break;
-    partes.add(l.texto);
+    final sigue = alto != null
+        ? l.linea.alto == alto && l.tipo == TipoLinea.texto
+        : _continuaTitulo(partes.last, l);
+    if (!sigue) break;
+    partes.add(l);
   }
-  return _capitalizar(partes.join(' '));
+  return partes;
+}
+
+/// Coletillas de blog que sobran en un título: «Pollo al chilindrón, la
+/// receta de mi abuela» → «Pollo al chilindrón».
+final _coletilla = RegExp(
+  r'\s*(?:[,:|]|\s[-–—]\s)\s*(?:la |una |mi |nuestra )?'
+  r'(?:receta|mi abuela|mi madre|facil|casera|tradicional|paso a paso|'
+  r'la mejor|de siempre|en \d+ min|rapida|sencilla|thermomix|truco|'
+  r'como hacer|deliciosa|espectacular)\b.*$',
+);
+
+/// Saludos y llamadas del autor de un blog, que no aportan a la receta.
+final _charla = RegExp(
+  r'(^¡?hola\b|\bos (traigo|dejo|enseño|ensen|cuento|presento)\b|ya vereis|'
+  r'no olvideis|espero que (os|te) guste|dejadme|contadme|\bsuscrib|'
+  r'ya me (dira|direis)s?)',
+);
+
+String _tituloCompleto(List<LineaAnalizada> partes) {
+  final texto = _capitalizar(partes.map((l) => l.texto).join(' '));
+  final corte = _coletilla.firstMatch(normalizar(texto));
+  // normalizar conserva las posiciones (solo cambia tildes y mayúsculas).
+  if (corte != null && corte.start >= 3) {
+    return texto.substring(0, corte.start).trim();
+  }
+  return texto;
 }
 
 /// «LENTEJAS CON CHORIZO» → «Lentejas con chorizo».
@@ -558,6 +661,34 @@ final _conector = RegExp(
   r'(\b(de|del|y|o|con|en|a|al|para|la|el|los|las|sin|u)|[,\-–])$',
   caseSensitive: false,
 );
+
+/// Ingredientes escritos seguidos en una línea, separados por comas.
+///
+/// Solo si hay al menos dos elementos y alguno lleva cantidad; el último se
+/// separa por «y» si lo que sigue empieza por una cantidad.
+List<String> _listaEnLinea(String texto) {
+  final partes = texto
+      .replaceAll(RegExp(r'[.;]\s*$'), '')
+      .split(RegExp(r',\s*'))
+      .map((p) => p.trim())
+      .where((p) => p.isNotEmpty)
+      .toList();
+  if (partes.length < 2) return const [];
+  final y = RegExp(
+    r'^(.+?)\s+y\s+((?:\d|un |una |unos |unas |medio |media ).+)$',
+  ).firstMatch(partes.last);
+  if (y != null) {
+    partes
+      ..removeLast()
+      ..addAll([y.group(1)!, y.group(2)!]);
+  }
+  final conCantidad = partes.where(
+    (p) =>
+        RegExp(r'^[\d½¼¾⅓⅔]|^(un|una|unos|unas|medio|media)\s')
+            .hasMatch(normalizar(p)),
+  );
+  return conCantidad.isEmpty ? const [] : partes;
+}
 
 List<String> _unirIngredientes(List<LineaAnalizada> ls) {
   final salida = <String>[];
@@ -604,8 +735,26 @@ List<String> _unirPasos(List<LineaAnalizada?> ls) {
   }
   return [
     for (final p in salida)
-      if (p.trim().isNotEmpty) _mayuscula(p.trim()),
+      if (p.trim().isNotEmpty) ..._partirParrafo(_mayuscula(p.trim())),
   ];
+}
+
+/// Un párrafo largo con varias instrucciones («Bate los huevos. Añade el
+/// yogur. Hornea 35 minutos.») se parte en un paso por frase que empieza
+/// con un verbo de cocina.
+List<String> _partirParrafo(String p) {
+  if (p.length < 100) return [p];
+  final frases = p.split(RegExp(r'(?<=[.!])\s+(?=[A-ZÁÉÍÓÚÑ¡¿])'));
+  if (frases.length < 3) return [p];
+  final pasos = <String>[];
+  for (final f in frases) {
+    if (pasos.isEmpty || empiezaConVerbo(normalizar(f))) {
+      pasos.add(f);
+    } else {
+      pasos.last = '${pasos.last} $f';
+    }
+  }
+  return pasos;
 }
 
 String _mayuscula(String t) => t[0].toUpperCase() + t.substring(1);
