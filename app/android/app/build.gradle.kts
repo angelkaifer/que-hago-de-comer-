@@ -32,11 +32,22 @@ android {
         versionName = flutter.versionName
     }
 
+    lint {
+        // El lint de la compilación release analiza también los plugins y
+        // falla en image_picker_android con el JDK 17 de la CI (usa
+        // List.removeLast de Java 21). El lint completo sigue disponible con
+        // `./gradlew lint`.
+        checkReleaseBuilds = false
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            // Firma con la clave de depuración hasta tener la de Google Play.
             signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 }

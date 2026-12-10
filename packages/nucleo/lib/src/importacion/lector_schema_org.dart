@@ -34,6 +34,44 @@ Receta? leerRecetaSchemaOrg(String html, Uri url) {
   return null;
 }
 
+/// Devuelve la foto que declara la receta schema.org de una página.
+///
+/// Acepta `image` como texto, lista o objeto `ImageObject`; si no hay,
+/// usa la imagen de la página para redes sociales (`og:image`).
+///
+/// Args:
+///   html: código de la página.
+///
+/// Returns:
+///   La URL de la foto, o null.
+String? fotoDePagina(String html) {
+  final bloques = RegExp(
+    r'''<script[^>]*type=["']application/ld\+json["'][^>]*>([\s\S]*?)</script>''',
+    caseSensitive: false,
+  ).allMatches(html);
+  for (final bloque in bloques) {
+    try {
+      final receta = _buscarReceta(jsonDecode(bloque.group(1)!.trim()));
+      final foto = _url(receta?['image']);
+      if (foto != null) return foto;
+    } on FormatException {
+      continue;
+    }
+  }
+  final og = RegExp(
+    r'''<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']''',
+    caseSensitive: false,
+  ).firstMatch(html);
+  return og?.group(1);
+}
+
+String? _url(Object? valor) => switch (valor) {
+  final String s when s.startsWith('http') => s,
+  final List<Object?> l when l.isNotEmpty => _url(l.first),
+  final Map<String, Object?> m => _url(m['url'] ?? m['contentUrl']),
+  _ => null,
+};
+
 Map<String, Object?>? _buscarReceta(Object? nodo) {
   if (nodo is List) {
     for (final n in nodo) {
@@ -158,7 +196,7 @@ const _pistasGrupo = <GrupoPlato, List<String>>{
     'macarron',
     'espagueti',
     'spaghetti',
-    'lasana',
+    'lasaña',
     'fideo',
     'fideua',
     'tallarin',

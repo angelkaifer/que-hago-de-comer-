@@ -287,11 +287,11 @@
       }
     }
   },
-  "importarTitulo": "Importar receta",
-  "importarDetalle": "Pega el enlace de una receta de cualquier web. Si la página la publica en el formato estándar (schema.org), la leo y podrás revisarla antes de guardarla.",
-  "importarAndroid": "En Android también puedes compartir el enlace desde el navegador con «¿Qué hago de comer?».",
-  "enlace": "Enlace",
-  "importar": "Importar",
+  "importarTitulo": "Importar recetas",
+  "importarDetalle": "Pega un enlace o el texto de una o varias recetas, o elige un PDF, unas fotos o un fichero. Separo cada receta, la ordeno como las demás y te la enseño antes de guardarla.",
+  "importarAndroid": "En Android también puedes compartir con «¿Qué hago de comer?» un enlace, un PDF o una foto desde otra app.",
+  "enlace": "Enlace o texto",
+  "importar": "Leer",
   "yaImportada": "Ya tenías esta receta.",
   "revisaAlergenos": "Revisa los alérgenos: las webs no los indican de forma fiable.",
   "avisos": "Avisos",
@@ -403,5 +403,53 @@
   "sinFecha": "Sin fecha",
   "quitarFecha": "Quitar fecha",
   "borrarEntrada": "Borrar del historial",
-  "entradaBorrada": "Comida borrada del historial."
+  "entradaBorrada": "Comida borrada del historial.",
+  "importarFichero": "PDF o fichero",
+  "importarCamara": "Hacer foto",
+  "importarGaleria": "Fotos",
+  "importarLeyendo": "Leyendo…",
+  "importarNada": "No encuentro ninguna receta. Prueba con otra foto más nítida o pega el texto.",
+  "importarVacio": "Pega un enlace o un texto, o elige un fichero.",
+  "revisarTitulo": "{n, plural, =1{1 receta encontrada} other{{n} recetas encontradas}}",
+  "@revisarTitulo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "revisarDetalle": "Marca las que quieras guardar. Toca una para corregirla. Los alérgenos son una sugerencia: revísalos.",
+  "revisarResumen": "{ingredientes} ingredientes · {pasos} pasos · {minutos} min",
+  "@revisarResumen": {
+    "placeholders": {
+      "ingredientes": {
+        "type": "int"
+      },
+      "pasos": {
+        "type": "int"
+      },
+      "minutos": {
+        "type": "int"
+      }
+    }
+  },
+  "revisarGuardar": "{n, plural, =0{Elige alguna receta} =1{Guardar 1 receta} other{Guardar {n} recetas}}",
+  "@revisarGuardar": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "revisarGuardadas": "{n, plural, =1{Receta guardada} other{{n} recetas guardadas}}",
+  "@revisarGuardadas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "revisarDudosa": "Revisar",
+  "revisarLista": "Lista",
+  "revisarCorregida": "Corregida"
 }

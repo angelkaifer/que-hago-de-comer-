@@ -17,7 +17,14 @@ class RecetaFormularioPantalla extends ConsumerWidget {
   /// Args:
   ///   id: receta a editar, o null para una nueva.
   ///   borrador: datos iniciales de una receta nueva (p. ej. importada).
-  const RecetaFormularioPantalla({this.id, this.borrador, super.key});
+  ///   devolver: en vez de guardar, cierra la pantalla devolviendo la
+  ///     receta corregida (revisión de una importación en lote).
+  const RecetaFormularioPantalla({
+    this.id,
+    this.borrador,
+    this.devolver = false,
+    super.key,
+  });
 
   /// Receta a editar.
   final int? id;
@@ -25,12 +32,15 @@ class RecetaFormularioPantalla extends ConsumerWidget {
   /// Receta sin guardar con la que rellenar el formulario.
   final Receta? borrador;
 
+  /// Devuelve la receta en lugar de guardarla.
+  final bool devolver;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textos = Textos.of(context);
     final titulo = id == null ? textos.nuevaReceta : textos.editarReceta;
     if (id == null) {
-      return _Formulario(titulo: titulo, inicial: borrador);
+      return _Formulario(titulo: titulo, inicial: borrador, devolver: devolver);
     }
     return Cargando(
       valor: ref.watch(recetaProvider(id!)),
@@ -40,10 +50,15 @@ class RecetaFormularioPantalla extends ConsumerWidget {
 }
 
 class _Formulario extends ConsumerStatefulWidget {
-  const _Formulario({required this.titulo, this.inicial});
+  const _Formulario({
+    required this.titulo,
+    this.inicial,
+    this.devolver = false,
+  });
 
   final String titulo;
   final Receta? inicial;
+  final bool devolver;
 
   @override
   ConsumerState<_Formulario> createState() => _FormularioState();
@@ -112,6 +127,10 @@ class _FormularioState extends ConsumerState<_Formulario> {
         ],
         pasos: _lineas(_pasos),
       );
+      if (widget.devolver) {
+        context.pop(receta);
+        return;
+      }
       final guardada = await ref.read(guardarRecetaProvider).call(receta);
       ref
         ..invalidate(recetasProvider)

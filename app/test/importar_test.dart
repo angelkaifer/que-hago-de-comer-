@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:datos/datos.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
 import 'package:que_hago_de_comer/datos/proveedores.dart';
 import 'package:que_hago_de_comer/importar/cliente_web_http.dart';
+import 'package:que_hago_de_comer/importar/lector_entradas.dart';
 
 import 'ayudantes.dart';
 
@@ -71,17 +75,20 @@ void main() {
       extra: [clienteWebProvider.overrideWithValue(_WebFija())],
     );
     await tocar(tester, find.text('Recetario'));
-    await tocar(tester, find.byTooltip('Importar receta'));
+    await tocar(tester, find.byTooltip('Importar recetas'));
     await tester.enterText(
       find.byType(TextField),
       'Mira https://recetas.example.org/pollo',
     );
-    await tocar(tester, find.text('Importar'));
-
+    await tocar(tester, find.text('Leer'));
+    expect(find.text('1 receta encontrada'), findsOneWidget);
+    expect(find.text('Lista'), findsOneWidget);
+    await tocar(tester, find.text('Pollo al limón de prueba'));
     expect(find.text('Nueva receta'), findsOneWidget);
     expect(find.textContaining('Revisa los alérgenos'), findsOneWidget);
-    expect(find.text('Pollo al limón de prueba'), findsOneWidget);
     await tocar(tester, find.text('Guardar'));
+    expect(find.text('Corregida'), findsOneWidget);
+    await tocar(tester, find.text('Guardar 1 receta'));
     await verPasos(tester);
     expect(find.text('Asa el pollo con limón.'), findsOneWidget);
 
@@ -94,12 +101,92 @@ void main() {
     expect(guardada.alergenosRevisados, isTrue);
 
     await tocar(tester, find.byType(BackButton));
-    await tocar(tester, find.byTooltip('Importar receta'));
+    await tocar(tester, find.byTooltip('Importar recetas'));
     await tester.enterText(
       find.byType(TextField),
       'https://recetas.example.org/pollo',
     );
-    await tocar(tester, find.text('Importar'));
+    await tocar(tester, find.text('Leer'));
     expect(find.text('Ya tenías esta receta.'), findsOneWidget);
   });
+
+  testWidgets('separa varias recetas pegadas y las guarda de una vez', (
+    tester,
+  ) async {
+    final db = await abrir(
+      tester,
+      DateTime(2026, 12, 11, 13),
+      comensales: familia,
+    );
+    await tocar(tester, find.text('Recetario'));
+    await tocar(tester, find.byTooltip('Importar recetas'));
+    await tocar(tester, find.text('Leer'));
+    expect(
+      find.text('Pega un enlace o un texto, o elige un fichero.'),
+      findsOneWidget,
+    );
+    await tester.enterText(find.byType(TextField), _dos);
+    await tocar(tester, find.text('Leer'));
+    expect(find.text('2 recetas encontradas'), findsOneWidget);
+    expect(find.text('Gazpacho de prueba'), findsOneWidget);
+    expect(find.text('Raciones no indicadas'), findsOneWidget);
+    // Se desmarca la primera y solo se guarda la segunda.
+    await tocar(tester, find.byType(Checkbox).first);
+    await tocar(tester, find.text('Guardar 1 receta'));
+    final todas = (await tester.runAsync(
+      () => RepositorioRecetasSql(db).todas(),
+    ))!;
+    final nueva = todas.singleWhere((r) => r.titulo == 'Huevos de prueba');
+    expect(nueva.alergenosRevisados, isFalse);
+    expect(nueva.alergenos, contains(Alergeno.huevo));
+    expect(todas.where((r) => r.titulo == 'Gazpacho de prueba'), isEmpty);
+  });
+
+  testWidgets('lee un fichero compartido y avisa si no hay recetas', (
+    tester,
+  ) async {
+    await abrir(
+      tester,
+      DateTime(2026, 12, 11, 13),
+      comensales: familia,
+      extra: [lectorEntradasProvider.overrideWithValue(_LectorFalso())],
+    );
+    final router = GoRouter.of(tester.element(find.byType(Scaffold).first));
+    unawaited(router.push('/importar', extra: 'archivo:/tmp/libro.pdf'));
+    await asentar(tester);
+    expect(find.text('1 receta encontrada'), findsOneWidget);
+    expect(find.text('Lentejas del PDF'), findsOneWidget);
+    await tocar(tester, find.byType(BackButton));
+    unawaited(
+      router.push('/importar', extra: 'archivo:/tmp/a.jpg\n/tmp/b.jpg'),
+    );
+    await asentar(tester);
+    expect(find.textContaining('No encuentro ninguna receta'), findsOneWidget);
+  });
+}
+
+const _dos = '''
+Gazpacho de prueba
+1 kg de tomates
+1 pepino
+Tritura todo con aceite y sal y enfría.
+
+Huevos de prueba
+Para 2 personas
+4 huevos
+1 cebolla
+Fríe la cebolla y cuaja los huevos encima 5 minutos.
+''';
+
+class _LectorFalso implements LectorEntradas {
+  @override
+  Future<Documento> fichero(String ruta) async => Documento.deTexto('''
+Lentejas del PDF
+300 g de lentejas
+1 cebolla
+Cuece las lentejas con la cebolla 40 minutos.''');
+
+  @override
+  Future<Documento> fotos(List<String> rutas) async =>
+      Documento.deTexto('Una foto del perro');
 }

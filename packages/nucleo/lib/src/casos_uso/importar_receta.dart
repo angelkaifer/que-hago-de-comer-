@@ -1,8 +1,10 @@
 import '../dominio/error_dominio.dart';
 import '../dominio/receta.dart';
+import '../importacion/html.dart';
 import '../importacion/lector_schema_org.dart';
 import '../puertos/cliente_web.dart';
 import '../puertos/repositorios.dart';
+import 'leer_documento.dart';
 
 /// Resultado de importar: receta ya guardada o borrador para revisar.
 sealed class Importacion {
@@ -21,13 +23,36 @@ final class YaImportada extends Importacion {
 /// Receta leída de la página, sin guardar.
 final class Borrador extends Importacion {
   /// Crea el resultado.
-  const Borrador(this.receta);
+  ///
+  /// Args:
+  ///   receta: borrador con id 0 y alérgenos sin revisar.
+  ///   foto: URL de la foto de la receta, si la página la declara.
+  const Borrador(this.receta, {this.foto});
 
   /// Borrador con id 0 y alérgenos sin revisar.
   final Receta receta;
+
+  /// URL de la foto, si la hay.
+  final String? foto;
 }
 
-/// Importa una receta desde un enlace (schema.org Recipe).
+/// La página trae varias recetas (por ejemplo, un menú o un recopilatorio).
+final class Varias extends Importacion {
+  /// Crea el resultado.
+  ///
+  /// Args:
+  ///   recetas: recetas encontradas, para revisar en lote.
+  const Varias(this.recetas);
+
+  /// Recetas encontradas.
+  final List<RecetaEncontrada> recetas;
+}
+
+/// Importa recetas desde un enlace.
+///
+/// Primero busca los datos estructurados (schema.org Recipe), que es lo que
+/// publican la mayoría de webs de recetas. Si no los hay, lee el texto de la
+/// página con el mismo lector que los PDF y las fotos.
 class ImportarReceta {
   /// Crea el caso de uso.
   const ImportarReceta({required this.web, required this.recetas});
@@ -56,11 +81,12 @@ class ImportarReceta {
   ///   texto: enlace o texto que lo contiene.
   ///
   /// Returns:
-  ///   [YaImportada] si el enlace ya existe, o un [Borrador] para revisar.
+  ///   [YaImportada] si el enlace ya existe, un [Borrador] si la página trae
+  ///   una receta, o [Varias] si trae más de una.
   ///
   /// Throws:
   ///   ErrorDominio: si no hay enlace, no se puede descargar o la página no
-  ///   declara ninguna receta.
+  ///   tiene ninguna receta.
   Future<Importacion> call(String texto) async {
     final url = enlaceEn(texto);
     if (url == null) throw const ErrorDominio('No encuentro ningún enlace.');
@@ -74,13 +100,20 @@ class ImportarReceta {
         'No he podido abrir la página. Revisa la conexión y el enlace.',
       );
     }
+    final foto = fotoDePagina(html);
     final receta = leerRecetaSchemaOrg(html, url);
-    if (receta == null) {
-      throw const ErrorDominio(
-        'Esta página no trae la receta en un formato que pueda leer. '
-        'Puedes copiarla a mano en «Nueva receta».',
-      );
-    }
-    return Borrador(receta);
+    if (receta != null) return Borrador(receta, foto: foto);
+    final encontradas = await LeerDocumento(recetas)(
+      documentoDeHtml(html, origen: url.toString()),
+      url: url.toString(),
+    );
+    return switch (encontradas) {
+      [] => throw const ErrorDominio(
+        'No encuentro ninguna receta en esta página. '
+        'Puedes copiar el texto y pegarlo en «Importar».',
+      ),
+      [final unica] => Borrador(unica.receta, foto: foto),
+      _ => Varias(encontradas),
+    };
   }
 }

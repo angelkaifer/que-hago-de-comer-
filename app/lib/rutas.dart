@@ -1,5 +1,5 @@
 import 'package:go_router/go_router.dart';
-import 'package:nucleo/nucleo.dart' show Receta;
+import 'package:nucleo/nucleo.dart' show Receta, RecetaEncontrada;
 
 import 'hoy/apunte.dart';
 import 'pantallas/ajustes_pantalla.dart';
@@ -9,6 +9,7 @@ import 'pantallas/comensales_pantalla.dart';
 import 'pantallas/historial_pantalla.dart';
 import 'pantallas/hoy_pantalla.dart';
 import 'pantallas/importar_pantalla.dart';
+import 'pantallas/importar_revisar_pantalla.dart';
 import 'pantallas/marco_principal.dart';
 import 'pantallas/modo_cocina_pantalla.dart';
 import 'pantallas/propuestas_pantalla.dart';
@@ -102,6 +103,21 @@ GoRouter crearRutas() => GoRouter(
       builder: (context, state) => ImportarPantalla(
         texto: state.extra is String ? state.extra! as String : null,
       ),
+      routes: [
+        GoRoute(
+          path: 'revisar',
+          builder: (context, state) => ImportarRevisarPantalla(
+            encontradas: state.extra! as List<RecetaEncontrada>,
+          ),
+        ),
+        GoRoute(
+          path: 'editar',
+          builder: (context, state) => RecetaFormularioPantalla(
+            borrador: state.extra! as Receta,
+            devolver: true,
+          ),
+        ),
+      ],
     ),
     GoRoute(
       path: '/bienvenida',

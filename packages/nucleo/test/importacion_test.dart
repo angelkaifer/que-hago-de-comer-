@@ -194,7 +194,11 @@ void main() {
       await expectLater(
         importar(_WebFalsa('<p>nada</p>'), '$url'),
         throwsA(
-          isA<ErrorDominio>().having((e) => e.mensaje, 'm', contains('a mano')),
+          isA<ErrorDominio>().having(
+            (e) => e.mensaje,
+            'm',
+            contains('ninguna receta'),
+          ),
         ),
       );
     });
