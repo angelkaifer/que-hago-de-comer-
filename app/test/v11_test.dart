@@ -61,6 +61,7 @@ void main() {
     await asentar(tester);
     await tocar(tester, find.text('Lentejas estofadas'));
 
+    await buscar(tester, find.text('2 raciones'));
     expect(find.text('2 raciones'), findsOneWidget);
     await buscar(tester, find.text('lentejas'));
     expect(find.text('200 g'), findsOneWidget);
