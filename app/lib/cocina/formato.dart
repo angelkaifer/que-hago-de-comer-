@@ -30,3 +30,16 @@ String reloj(Duration d) {
   final ms = '${dos(d.inMinutes % 60)}:${dos(d.inSeconds % 60)}';
   return h > 0 ? '$h:$ms' : ms;
 }
+
+/// Duración para decir en voz alta: «12 minutos», «menos de un minuto».
+///
+/// Args:
+///   d: tiempo restante.
+///
+/// Returns:
+///   El texto hablado.
+String hablado(Duration d) {
+  final m = (d.inSeconds / 60).ceil();
+  if (d.inSeconds < 60) return 'menos de un minuto';
+  return m == 1 ? '1 minuto' : '$m minutos';
+}

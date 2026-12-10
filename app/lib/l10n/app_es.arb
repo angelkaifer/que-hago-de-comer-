@@ -915,5 +915,185 @@
         "type": "String"
       }
     }
+  },
+  "antesDeEmpezar": "Antes de empezar",
+  "tiempoTotal": "{n, plural, =1{1 minuto} other{Unos {n} minutos}}",
+  "@tiempoTotal": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "tiempoConPlan": "Unos {total} min; {activo} con las manos ocupadas",
+  "@tiempoConPlan": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      },
+      "activo": {
+        "type": "int"
+      }
+    }
+  },
+  "ahorroPlan": "Con el plan ahorras {n} min: te diré qué adelantar en las esperas.",
+  "@ahorroPlan": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "empiezaALas": "Para comer a las {objetivo}, empieza a las {empezar}.",
+  "@empiezaALas": {
+    "placeholders": {
+      "objetivo": {
+        "type": "String"
+      },
+      "empezar": {
+        "type": "String"
+      }
+    }
+  },
+  "siEmpiezasAhora": "Si empiezas ahora, estará hacia las {hora}.",
+  "@siEmpiezasAhora": {
+    "placeholders": {
+      "hora": {
+        "type": "String"
+      }
+    }
+  },
+  "cambiarHora": "Cambiar hora",
+  "antesDeHoy": "Antes de hoy",
+  "teAvisare": "Te avisaré",
+  "avisoEnMinuto": "{texto} (minuto {minuto})",
+  "@avisoEnMinuto": {
+    "placeholders": {
+      "texto": {
+        "type": "String"
+      },
+      "minuto": {
+        "type": "int"
+      }
+    }
+  },
+  "tenAMano": "Ten a mano",
+  "ingredientesPara": "{n, plural, =1{Ingredientes para 1 ración} other{Ingredientes para {n} raciones}}",
+  "@ingredientesPara": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "seguridad": "Seguridad",
+  "pasoN": "Paso {n}",
+  "@pasoN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "temporizadorListo": "¡Listo: {nombre}!",
+  "@temporizadorListo": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "temporizadorListoCuerpo": "Ha terminado un temporizador del modo cocina.",
+  "quitarTemporizador": "Quitar temporizador",
+  "tareaActiva": "Manos a la obra",
+  "tareaVigilada": "Junto al fuego: no te alejes",
+  "tareaEspera": "Espera: {n} min libres",
+  "@tareaEspera": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "aprovechaEspera": "Aprovecha la espera: {texto}",
+  "@aprovechaEspera": {
+    "placeholders": {
+      "texto": {
+        "type": "String"
+      }
+    }
+  },
+  "recogeMientras": "Recoge y friega lo que has usado.",
+  "despues": "Después: {texto}",
+  "@despues": {
+    "placeholders": {
+      "texto": {
+        "type": "String"
+      }
+    }
+  },
+  "ordenVoz": "Dar una orden con la voz",
+  "escuchando": "Escuchando…",
+  "vozSinPermiso": "Sin permiso de micrófono no puedo escucharte.",
+  "vozNoDisponible": "Tu móvil no reconoce voz en español sin conexión. Descarga el idioma en los ajustes de voz del sistema.",
+  "vozSilencio": "No te he oído. Pulsa el micrófono y di, por ejemplo, «siguiente».",
+  "vozNoEntendida": "No he entendido «{frase}». Di «ayuda» para oír las órdenes.",
+  "@vozNoEntendida": {
+    "placeholders": {
+      "frase": {
+        "type": "String"
+      }
+    }
+  },
+  "vozAyuda": "Puedes decir: siguiente, atrás, repite, cuánto queda, pon diez minutos, pausa, cuánto aceite, o qué hago mientras.",
+  "quedaReloj": "{nombre}: quedan {tiempo}",
+  "@quedaReloj": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      },
+      "tiempo": {
+        "type": "String"
+      }
+    }
+  },
+  "sinTemporizadores": "No hay temporizadores en marcha.",
+  "temporizadorPuesto": "{n, plural, =1{Temporizador de 1 minuto en marcha.} other{Temporizador de {n} minutos en marcha.}}",
+  "@temporizadorPuesto": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "noLoVeo": "No veo {ingrediente} en esta receta.",
+  "@noLoVeo": {
+    "placeholders": {
+      "ingrediente": {
+        "type": "String"
+      }
+    }
+  },
+  "nadaMientras": "Ahora no hay nada que adelantar.",
+  "comoHaSalido": "¿Algo que cambiar la próxima vez?",
+  "notaMenosSal": "Menos sal",
+  "notaMasSal": "Más sal",
+  "notaMasTiempo": "Necesita más tiempo",
+  "notaMenosTiempo": "Necesita menos tiempo",
+  "puedeFaltar": "Puede que te falte: {lista}.",
+  "@puedeFaltar": {
+    "placeholders": {
+      "lista": {
+        "type": "String"
+      }
+    }
+  },
+  "mientrasEspera": "Mientras tanto: {texto}",
+  "@mientrasEspera": {
+    "placeholders": {
+      "texto": {
+        "type": "String"
+      }
+    }
   }
 }

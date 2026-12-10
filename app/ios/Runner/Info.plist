@@ -74,5 +74,9 @@
 	<string>Para hacer una foto a una receta de un libro o una libreta e importarla.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Para elegir fotos de recetas e importarlas.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Para darle órdenes con la voz mientras cocina, solo cuando pulsa el micrófono.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Para entender sus órdenes de voz en el modo cocina; se reconocen en el propio móvil.</string>
 </dict>
 </plist>
