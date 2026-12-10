@@ -18,6 +18,8 @@ import '../hoy/apunte.dart';
 import '../hoy/peticion.dart';
 import '../l10n/app_localizations.dart';
 import '../recetas/fotos.dart';
+import '../recetas/nivel.dart';
+import '../recetas/paso_guiado_vista.dart';
 import '../tema/paleta.dart';
 import 'modo_cocina_pantalla.dart';
 
@@ -47,6 +49,7 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
   late Apunte? _apunte = widget.apunte;
   int? _raciones;
   bool _verPasos = false;
+  NivelCocina? _nivel;
   final Set<int> _tachados = {};
 
   @override
@@ -86,10 +89,14 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
     }
   }
 
-  Future<void> _empezar(int raciones) async {
+  Future<void> _empezar(int raciones, NivelCocina nivel) async {
     final apunte = await context.push<Apunte>(
       '/receta/${widget.id}/cocinar',
-      extra: DatosCocina(raciones: raciones, yaApuntada: _apunte != null),
+      extra: DatosCocina(
+        raciones: raciones,
+        yaApuntada: _apunte != null,
+        nivel: nivel,
+      ),
     );
     if (apunte != null && mounted) setState(() => _apunte = apunte);
   }
@@ -120,6 +127,7 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
     final momento = ref
         .watch(peticionProvider)
         .momentoEn(ref.watch(relojProvider).ahora());
+    final NivelCocina nivel = _nivel ?? ref.watch(nivelCocinaProvider);
     return Scaffold(
       appBar: AppBar(
         backgroundColor: colores.superficie,
@@ -188,6 +196,8 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
                           _Pasos(
                             receta: receta,
                             factor: raciones / receta.raciones,
+                            nivel: nivel,
+                            cambiarNivel: (n) => setState(() => _nivel = n),
                           )
                         else ...[
                           _Raciones(
@@ -229,7 +239,7 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
                       ),
                       onPressed: receta.pasos.isEmpty
                           ? null
-                          : () => _empezar(raciones),
+                          : () => _empezar(raciones, nivel),
                       icon: const Icon(Icons.play_arrow_rounded),
                       label: Text(textos.empezarCocinar),
                     ),
@@ -595,25 +605,34 @@ class _Ingredientes extends StatelessWidget {
   }
 }
 
-/// Pasos numerados con su temporizador y sus ingredientes.
-class _Pasos extends StatelessWidget {
-  const _Pasos({required this.receta, required this.factor});
+/// Pasos por nivel, con temporizador, cantidades y detalles.
+class _Pasos extends ConsumerWidget {
+  const _Pasos({
+    required this.receta,
+    required this.factor,
+    required this.nivel,
+    required this.cambiarNivel,
+  });
 
   final Receta receta;
   final double factor;
+  final NivelCocina nivel;
+  final ValueChanged<NivelCocina> cambiarNivel;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final textos = Textos.of(context);
     final tema = Theme.of(context);
     final colores = Paleta.de(context);
-    if (receta.pasos.isEmpty) {
+    final pasos = pasosAMostrar(receta, nivel, ref.watch(alergiasMesaProvider));
+    if (pasos.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 16),
         child: Text(textos.sinPasos),
       );
     }
     final lineas = [for (final l in receta.ingredientes) l.texto];
+    final guion = receta.guion;
     Widget chip(String texto, {IconData? icono, bool oscuro = false}) =>
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -638,10 +657,75 @@ class _Pasos extends StatelessWidget {
             ],
           ),
         );
+    var numero = 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (i, paso) in receta.pasos.indexed)
+        if (guion != null) ...[
+          _QuienCocina(nivel: nivel),
+          const SizedBox(height: 8),
+          SegmentedButton<NivelCocina>(
+            showSelectedIcon: false,
+            segments: [
+              for (final n in NivelCocina.values)
+                ButtonSegment(value: n, label: Text(n.etiqueta)),
+            ],
+            selected: {nivel},
+            onSelectionChanged: (s) => cambiarNivel(s.single),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            nivel.descripcion,
+            style: tema.textTheme.bodySmall?.copyWith(
+              color: colores.textoSecundario,
+            ),
+          ),
+          if (guion.clave case final o?) ...[
+            const SizedBox(height: 12),
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '${textos.claveDelPlato} ',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: colores.acento,
+                    ),
+                  ),
+                  TextSpan(text: o),
+                ],
+              ),
+            ),
+          ],
+          if (guion.utensilios case final u?
+              when nivel != NivelCocina.recordatorio) ...[
+            const SizedBox(height: 6),
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '${textos.utensilios} ',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  TextSpan(text: u),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+        ],
+        for (final paso in pasos) ...[
+          if (paso.fase case final f?)
+            Padding(
+              padding: const EdgeInsets.only(top: 12, bottom: 2),
+              child: Text(
+                f.toUpperCase(),
+                style: tema.textTheme.labelLarge?.copyWith(
+                  color: colores.acento,
+                  letterSpacing: 0.6,
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(
@@ -651,7 +735,7 @@ class _Pasos extends StatelessWidget {
                   radius: 16,
                   backgroundColor: colores.superficie,
                   child: Text(
-                    '${i + 1}',
+                    '${++numero}',
                     style: tema.textTheme.titleSmall?.copyWith(
                       color: colores.acento,
                     ),
@@ -663,32 +747,89 @@ class _Pasos extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 4),
-                      Text(paso, style: tema.textTheme.bodyLarge),
+                      Text(paso.texto, style: tema.textTheme.bodyLarge),
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 6,
                         runSpacing: 6,
                         children: [
-                          if (duracionEnPaso(paso) case final d?)
+                          if (duracionDe(paso) case final d?)
                             chip(
                               duracionCorta(d),
                               icono: Icons.timer_outlined,
                               oscuro: true,
                             ),
-                          for (final j in ingredientesDelPaso(paso, lineas))
-                            chip(escalarIngrediente(lineas[j], factor)),
+                          for (final c in cantidadesDe(paso, lineas, factor))
+                            chip(c),
                         ],
                       ),
+                      DetallesPaso(paso),
                     ],
                   ),
                 ),
               ],
             ),
           ),
+        ],
+        const SizedBox(height: 8),
         Text(
           textos.temporizadorAyuda,
           style: tema.textTheme.bodySmall?.copyWith(
             color: colores.textoSecundario,
+          ),
+        ),
+        if (guion != null)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => context.push('/glosario'),
+              icon: const Icon(Icons.menu_book_outlined),
+              label: Text(textos.glosario),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Quién cocina hoy; al cambiarlo, cambia el nivel por defecto.
+class _QuienCocina extends ConsumerWidget {
+  const _QuienCocina({required this.nivel});
+
+  final NivelCocina nivel;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final textos = Textos.of(context);
+    final comensales = ref.watch(comensalesProvider).value ?? const [];
+    final quien = ref.watch(quienCocinaProvider);
+    if (comensales.isEmpty) return const SizedBox.shrink();
+    return Row(
+      children: [
+        const Icon(Icons.soup_kitchen_outlined, size: 18),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            quien == null ? textos.quienCocina : textos.cocina(quien.nombre),
+          ),
+        ),
+        PopupMenuButton<int>(
+          tooltip: textos.quienCocina,
+          onSelected: (id) => ref.read(cocineroProvider.notifier).elegir(id),
+          itemBuilder: (context) => [
+            for (final c in comensales)
+              PopupMenuItem(
+                value: c.id,
+                child: Text(
+                  c.nivelCocina == null
+                      ? c.nombre
+                      : '${c.nombre} · ${c.nivelCocina!.etiqueta}',
+                ),
+              ),
+          ],
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Text(textos.cambiar),
           ),
         ),
       ],

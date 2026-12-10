@@ -61,10 +61,14 @@ void main() {
     await abrirLentejas(tester);
     await tocar(tester, find.text('Empezar a cocinar'));
 
-    expect(find.text('PASO 1 DE 3'), findsOneWidget);
+    // Lucía es alérgica al gluten: primero, el paso de higiene.
+    expect(find.text('PASO 1 DE 4'), findsOneWidget);
+    expect(find.textContaining('Hay alergia a gluten'), findsOneWidget);
+    expect(find.textContaining('No reutilices aceite'), findsOneWidget);
+    await tocar(tester, find.text('Siguiente'));
     expect(find.text('Anterior'), findsOneWidget);
     await tocar(tester, find.byTooltip('Leer el paso en voz alta'));
-    expect(voz.leidos.single, startsWith('Paso 1 de 3. Sofríe la cebolla'));
+    expect(voz.leidos.single, startsWith('Paso 2 de 4. Sofríe la cebolla'));
 
     await tocar(tester, find.text('Siguiente'));
     expect(find.text('En este paso'), findsOneWidget);
@@ -78,13 +82,13 @@ void main() {
     expect(find.text('Pausar'), findsOneWidget);
 
     await tocar(tester, find.text('Anterior'));
-    final chip = find.textContaining('Paso 3: 39:5');
+    final chip = find.textContaining('Paso 4: 39:5');
     expect(chip, findsOneWidget);
     await tocar(tester, chip);
-    expect(find.text('PASO 3 DE 3'), findsOneWidget);
+    expect(find.text('PASO 4 DE 4'), findsOneWidget);
 
     await tester.pump(const Duration(minutes: 40));
-    expect(find.text('¡Tiempo! Paso 3'), findsOneWidget);
+    expect(find.text('¡Tiempo! Paso 4'), findsOneWidget);
     expect(find.text('Iniciar'), findsOneWidget);
 
     await tocar(tester, find.text('Terminar'));

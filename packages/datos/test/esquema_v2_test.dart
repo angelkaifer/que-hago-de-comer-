@@ -25,7 +25,7 @@ void main() {
         "'propia', 1, 0, 'x', 'x')",
       );
       final db = BaseDatos(esquema.newConnection());
-      await verificador.migrateAndValidate(db, 3);
+      await verificador.migrateAndValidate(db, 4);
       final r = (await RepositorioRecetasSql(db, _marca).todas()).single;
       expect(r.titulo, 'Lentejas');
       expect(r.temporada, Temporada.todoElAno);
@@ -36,7 +36,7 @@ void main() {
     });
   });
 
-  test('de la versión 2 a la 3 añade las facetas vacías', () async {
+  test('de la versión 2 a la actual añade las facetas vacías', () async {
     final verificador = SchemaVerifier(GeneratedHelper());
     final esquema = await verificador.schemaAt(2);
     esquema.rawDatabase.execute(
@@ -46,7 +46,7 @@ void main() {
       "4, 'propia', 1, 0, 'frio', 'x', 'x')",
     );
     final db = BaseDatos(esquema.newConnection());
-    await verificador.migrateAndValidate(db, 3);
+    await verificador.migrateAndValidate(db, 4);
     final r = (await RepositorioRecetasSql(db, _marca).todas()).single;
     expect(r.temporada, Temporada.frio);
     expect(r.estilo, isNull);
@@ -61,6 +61,43 @@ void main() {
     expect(
       (g.estilo, g.tecnica, g.formato),
       (Estilo.cuchara, Tecnica.guisado, Formato.unico),
+    );
+    await db.close();
+  });
+
+  test('de la versión 3 a la 4: guion y nivel de cocina', () async {
+    final verificador = SchemaVerifier(GeneratedHelper());
+    final esquema = await verificador.schemaAt(3);
+    esquema.rawDatabase
+      ..execute(
+        "INSERT INTO comensales (nombre, activo, creado_en) VALUES ('Ana', 1, 'x')",
+      )
+      ..execute(
+        'INSERT INTO recetas (titulo, grupo, apta_comida, apta_cena, minutos, '
+        'raciones, origen, alergenos_revisados, archivada, temporada, '
+        "creada_en, actualizada_en) VALUES ('Lentejas', 'legumbre', 1, 0, 50, "
+        "4, 'propia', 1, 0, 'frio', 'x', 'x')",
+      );
+    final db = BaseDatos(esquema.newConnection());
+    await verificador.migrateAndValidate(db, 4);
+    final recetas = RepositorioRecetasSql(db, _marca);
+    final r = (await recetas.todas()).single;
+    expect(r.guion, isNull);
+    final guion = GuionReceta.desdeTexto(
+      '{"f":[{"n":"Guisar","d":"40 min","r":"Todo a la olla.",'
+      '"p":[{"a":"Guisa a fuego suave.","m":40}]}]}',
+    );
+    await recetas.guardar(r.copiar(guion: guion, pasos: guion.pasosPlanos));
+    final g = (await recetas.todas()).single;
+    expect(g.guion?.aTexto(), guion.aTexto());
+    expect(g.pasos, ['Guisa a fuego suave. (40 min)']);
+    final comensales = RepositorioComensalesSql(db, _marca);
+    final ana = (await comensales.todos()).single;
+    expect(ana.nivelCocina, isNull);
+    await comensales.guardar(ana.copiar(nivelCocina: NivelCocina.pasoAPaso));
+    expect(
+      (await comensales.todos()).single.nivelCocina,
+      NivelCocina.pasoAPaso,
     );
     await db.close();
   });

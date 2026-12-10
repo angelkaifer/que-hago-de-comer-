@@ -4,11 +4,12 @@ import '../base_datos.dart';
 import '../repositorios.dart';
 import 'facetas.dart';
 import 'fotos.dart';
+import 'guiones.dart';
 import 'ingredientes.dart';
 import 'recetas.dart';
 
 /// Versión del recetario inicial; súbela al cambiar la semilla.
-const versionSemilla = 4;
+const versionSemilla = 5;
 
 const _claveVersion = 'version_semilla';
 
@@ -65,7 +66,7 @@ Future<bool> sembrar(BaseDatos db, [MarcaTiempo? marca]) async {
       if (ya == null) {
         await recetas.guardar(nueva);
       } else if (ya.origen == OrigenReceta.semilla) {
-        final puesta = ponerAlDia(ya, nueva);
+        final puesta = ponerAlDia(ya, nueva, corta: s);
         if (!identical(puesta, ya)) await recetas.guardar(puesta);
       }
     }
@@ -84,7 +85,10 @@ Future<bool> sembrar(BaseDatos db, [MarcaTiempo? marca]) async {
 /// Pone al día una receta de serie con la versión actual de la semilla.
 ///
 /// Completa la foto, la temporada y las facetas (estilo, técnica y
-/// formato) si faltan y añade los alérgenos que la
+/// formato) si faltan. Si la receta sigue como la versión corta de la
+/// semilla (mismos ingredientes y pasos) y ahora hay guion por fases, la
+/// cambia por la versión escrita por niveles; si el usuario la editó, la
+/// respeta. Añade los alérgenos que la
 /// semilla declara y la receta no tiene, sin quitar ninguno: un alérgeno de
 /// menos puede poner en riesgo a un comensal. Las dietas que esos alérgenos
 /// rompen se retiran; las que el usuario quitó no vuelven.
@@ -92,10 +96,12 @@ Future<bool> sembrar(BaseDatos db, [MarcaTiempo? marca]) async {
 /// Args:
 ///   ya: receta de serie guardada en la base.
 ///   nueva: la misma receta según la semilla actual.
+///   corta: la receta de la semilla sin guion, para saber si el usuario
+///     tocó los ingredientes o los pasos.
 ///
 /// Returns:
 ///   La receta puesta al día, o [ya] tal cual si no había nada que cambiar.
-Receta ponerAlDia(Receta ya, Receta nueva) {
+Receta ponerAlDia(Receta ya, Receta nueva, {SemillaReceta? corta}) {
   final faltan = nueva.alergenos.difference(ya.alergenos);
   final sinFoto = ya.foto == null && nueva.foto != null;
   final sinTemporada =
@@ -105,9 +111,21 @@ Receta ponerAlDia(Receta ya, Receta nueva) {
       ya.estilo == null && nueva.estilo != null ||
       ya.tecnica == null && nueva.tecnica != null ||
       ya.formato == null && nueva.formato != null;
-  if (faltan.isEmpty && !sinFoto && !sinTemporada && !sinFacetas) return ya;
+  final aGuion =
+      ya.guion == null &&
+      nueva.guion != null &&
+      corta != null &&
+      _iguales(ya.pasos, corta.pasos) &&
+      _iguales([for (final l in ya.ingredientes) l.texto], corta.ingredientes);
+  if (faltan.isEmpty && !sinFoto && !sinTemporada && !sinFacetas && !aGuion) {
+    return ya;
+  }
   final alergenos = {...ya.alergenos, ...faltan};
   return ya.copiar(
+    guion: aGuion ? nueva.guion : null,
+    pasos: aGuion ? nueva.pasos : null,
+    ingredientes: aGuion ? nueva.ingredientes : null,
+    minutos: aGuion ? nueva.minutos : null,
     foto: ya.foto ?? nueva.foto,
     temporada: sinTemporada ? nueva.temporada : ya.temporada,
     alergenos: alergenos,
@@ -121,9 +139,15 @@ Receta ponerAlDia(Receta ya, Receta nueva) {
   );
 }
 
+bool _iguales(List<String> a, List<String> b) =>
+    a.length == b.length &&
+    [for (var i = 0; i < a.length; i++) a[i] == b[i]].every((x) => x);
+
 /// Convierte una receta de la semilla en una receta del dominio.
 ///
-/// Las dietas se deducen de los alérgenos y de si lleva carne o cerdo.
+/// Las dietas se deducen de los alérgenos y de si lleva carne o cerdo. Si
+/// hay guion por fases, sus ingredientes, pasos y tiempo sustituyen a los
+/// de la versión corta.
 ///
 /// Args:
 ///   s: receta de la semilla.
@@ -134,7 +158,14 @@ Receta ponerAlDia(Receta ya, Receta nueva) {
 ///
 /// Throws:
 ///   ArgumentError: si un grupo, alérgeno o momento no existe.
-Receta recetaDeSemilla(SemillaReceta s, List<IngredienteBase> catalogo) {
+Receta recetaDeSemilla(
+  SemillaReceta s,
+  List<IngredienteBase> catalogo, {
+  bool conGuion = true,
+}) {
+  final g = conGuion ? guionesSemilla[s.titulo] : null;
+  final guion = g?.aGuion();
+  final lineas = g?.ingredientes ?? s.ingredientes;
   final alergenos = {for (final a in s.alergenos) Alergeno.values.byName(a)};
   if (!const {'cc', 'c', 'n'}.contains(s.momentos)) {
     throw ArgumentError.value(s.momentos, 'momentos');
@@ -146,7 +177,7 @@ Receta recetaDeSemilla(SemillaReceta s, List<IngredienteBase> catalogo) {
     id: 0,
     titulo: s.titulo,
     grupo: GrupoPlato.values.byName(s.grupo),
-    minutos: s.minutos,
+    minutos: g?.minutos ?? s.minutos,
     raciones: s.raciones,
     aptaComida: s.momentos != 'n',
     aptaCena: s.momentos != 'c',
@@ -154,13 +185,14 @@ Receta recetaDeSemilla(SemillaReceta s, List<IngredienteBase> catalogo) {
     alergenos: alergenos,
     dietasQueCumple: dietasDeducidas(alergenos, s.carne),
     ingredientes: [
-      for (final texto in s.ingredientes)
+      for (final texto in lineas)
         LineaIngrediente(
           texto: texto,
           baseId: reconocerIngrediente(texto, catalogo),
         ),
     ],
-    pasos: s.pasos,
+    pasos: guion?.pasosPlanos ?? s.pasos,
+    guion: guion,
     temporada: temporadaSugerida(s.titulo, s.ingredientes),
     foto: fotoSemilla(s.titulo),
     estilo: facetasSemilla[s.titulo]?.$1,

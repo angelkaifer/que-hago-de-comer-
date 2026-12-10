@@ -30,6 +30,7 @@ class RepositorioComensalesSql implements RepositorioComensales {
           id: f.id,
           nombre: f.nombre,
           activo: f.activo,
+          nivelCocina: f.nivelCocina,
           alergenos: {
             for (final a in alergias)
               if (a.comensalId == f.id) a.alergeno,
@@ -58,6 +59,7 @@ class RepositorioComensalesSql implements RepositorioComensales {
                 ComensalesCompanion.insert(
                   nombre: comensal.nombre,
                   activo: Value(comensal.activo),
+                  nivelCocina: Value(comensal.nivelCocina),
                   creadoEn: _marca(),
                 ),
               )
@@ -67,6 +69,7 @@ class RepositorioComensalesSql implements RepositorioComensales {
         ComensalesCompanion(
           nombre: Value(comensal.nombre),
           activo: Value(comensal.activo),
+          nivelCocina: Value(comensal.nivelCocina),
         ),
       );
     }
@@ -174,6 +177,7 @@ class RepositorioRecetasSql implements RepositorioRecetas {
           estilo: f.estilo,
           tecnica: f.tecnica,
           formato: f.formato,
+          guion: f.guion == null ? null : GuionReceta.desdeTexto(f.guion!),
           etiquetas: {
             for (final e in etiquetas)
               if (e.readTable(_db.recetaEtiquetas).recetaId == f.id)
@@ -221,6 +225,7 @@ class RepositorioRecetasSql implements RepositorioRecetas {
       estilo: Value(receta.estilo),
       tecnica: Value(receta.tecnica),
       formato: Value(receta.formato),
+      guion: Value(receta.guion?.aTexto()),
       actualizadaEn: Value(marca),
     );
     final int id;

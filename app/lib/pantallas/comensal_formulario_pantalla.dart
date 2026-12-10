@@ -43,6 +43,7 @@ class _Formulario extends ConsumerStatefulWidget {
 class _FormularioState extends ConsumerState<_Formulario> {
   late final _nombre = TextEditingController(text: widget.inicial?.nombre);
   late bool _activo = widget.inicial?.activo ?? true;
+  late NivelCocina? _nivel = widget.inicial?.nivelCocina;
   late final Set<Alergeno> _alergenos = {...?widget.inicial?.alergenos};
   late final Map<TipoDieta, Dieta> _dietas = {
     for (final d in widget.inicial?.dietas ?? const <Dieta>[]) d.tipo: d,
@@ -63,6 +64,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
         alergenos: _alergenos,
         dietas: _dietas.values.toList(),
         activo: _activo,
+        nivelCocina: _nivel,
       );
       await ref.read(guardarComensalProvider).call(comensal);
       ref
@@ -110,6 +112,20 @@ class _FormularioState extends ConsumerState<_Formulario> {
             subtitle: Text(textos.activoDetalle),
             value: _activo,
             onChanged: (v) => setState(() => _activo = v),
+          ),
+          const SizedBox(height: 8),
+          DropdownButtonFormField<NivelCocina?>(
+            initialValue: _nivel,
+            decoration: InputDecoration(
+              labelText: textos.nivelCocina,
+              helperText: textos.nivelCocinaAyuda,
+            ),
+            items: [
+              DropdownMenuItem(value: null, child: Text(textos.noCocina)),
+              for (final n in NivelCocina.values)
+                DropdownMenuItem(value: n, child: Text(n.etiqueta)),
+            ],
+            onChanged: (v) => setState(() => _nivel = v),
           ),
           TituloBloque(textos.alergias),
           Wrap(

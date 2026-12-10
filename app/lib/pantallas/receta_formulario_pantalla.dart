@@ -167,6 +167,14 @@ class _FormularioState extends ConsumerState<_Formulario> {
   Future<void> _guardar() async {
     if (!_clave.currentState!.validate()) return;
     final base = widget.inicial;
+    final lineas = _lineas(_ingredientes);
+    // El guion por fases solo sigue valiendo si no se tocaron ni los pasos ni
+    // los ingredientes; si no, la receta pasa a ser la del usuario.
+    final mismoGuion =
+        base?.guion != null &&
+        _pasos.join('\n') == base!.pasos.join('\n') &&
+        lineas.join('\n') ==
+            [for (final l in base.ingredientes) l.texto].join('\n');
     try {
       final receta = Receta(
         id: base?.id ?? 0,
@@ -180,10 +188,9 @@ class _FormularioState extends ConsumerState<_Formulario> {
         urlOrigen: base?.urlOrigen,
         alergenos: _alergenos,
         dietasQueCumple: _dietas,
-        ingredientes: [
-          for (final l in _lineas(_ingredientes)) LineaIngrediente(texto: l),
-        ],
+        ingredientes: [for (final l in lineas) LineaIngrediente(texto: l)],
         pasos: _pasos,
+        guion: mismoGuion ? base.guion : null,
         nota: _nota.text,
         foto: _foto,
         temporada: _temporada,

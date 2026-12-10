@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
 
@@ -174,6 +175,12 @@ class AjustesPantalla extends ConsumerWidget {
             onTap: () => _borrar(context, ref),
           ),
           TituloBloque(textos.acercaDe),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.menu_book_outlined),
+            title: Text(textos.glosario),
+            onTap: () => context.push('/glosario'),
+          ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(textos.licencias),
