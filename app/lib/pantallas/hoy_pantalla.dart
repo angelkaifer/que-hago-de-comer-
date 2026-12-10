@@ -4,12 +4,14 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
 
+import '../ajustes/modo_sencillo.dart';
 import '../comun/cargando.dart';
 import '../comun/estado_vacio.dart';
 import '../comun/reloj.dart';
 import '../comun/textos_dominio.dart';
 import '../datos/consultas.dart';
 import '../datos/proveedores.dart';
+import '../despensa/invitacion.dart';
 import '../hoy/peticion.dart';
 import '../l10n/app_localizations.dart';
 import '../restos/restos_vistas.dart';
@@ -80,6 +82,7 @@ class HoyPantalla extends ConsumerWidget {
               ] else ...[
                 const TarjetaQueTal(),
                 const RestosDeHoy(),
+                const InvitacionDespensa(),
                 _Formulario(comensales: comensales, ahora: ahora),
               ],
             ],
@@ -103,6 +106,7 @@ class _Formulario extends ConsumerWidget {
     final peticion = ref.watch(peticionProvider);
     final control = ref.read(peticionProvider.notifier);
     final presentes = ref.watch(presentesProvider);
+    final sencillo = ref.watch(modoSencilloProvider).value ?? false;
     final conAlergias = comensales.where(
       (c) => presentes.contains(c.id) && c.tieneAlergias,
     );
@@ -144,25 +148,28 @@ class _Formulario extends ConsumerWidget {
               ),
             ),
           ),
-        if (comensales.any(
-          (c) =>
-              presentes.contains(c.id) &&
-              c.dietas.any((d) => d.flexibilidad == Flexibilidad.flexible),
-        ))
+        if (!sencillo &&
+            comensales.any(
+              (c) =>
+                  presentes.contains(c.id) &&
+                  c.dietas.any((d) => d.flexibilidad == Flexibilidad.flexible),
+            ))
           _DiaEspecial(momento: peticion.momentoEn(ahora)),
-        TituloBloque(textos.cuantoTiempo),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final m in opcionesMinutos)
-              ChoiceChip(
-                label: Text(m == null ? textos.sinLimite : textos.minutos(m)),
-                selected: peticion.minutos == m,
-                onSelected: (_) => control.elegirMinutos(m),
-              ),
-          ],
-        ),
+        if (!sencillo) ...[
+          TituloBloque(textos.cuantoTiempo),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final m in opcionesMinutos)
+                ChoiceChip(
+                  label: Text(m == null ? textos.sinLimite : textos.minutos(m)),
+                  selected: peticion.minutos == m,
+                  onSelected: (_) => control.elegirMinutos(m),
+                ),
+            ],
+          ),
+        ],
         const SizedBox(height: 24),
         FilledButton(
           onPressed: presentes.isEmpty

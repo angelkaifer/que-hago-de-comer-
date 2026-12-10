@@ -1,5 +1,6 @@
 import '../dominio/comensal.dart';
 import '../dominio/comida.dart';
+import '../dominio/compras.dart';
 import '../dominio/despensa.dart';
 import '../dominio/dia.dart';
 import '../dominio/dieta.dart';
@@ -144,4 +145,46 @@ abstract interface class RepositorioRestos {
   /// Returns:
   ///   De la respuesta más antigua a la más reciente.
   Future<List<bool>> sobrasDe(int recetaId);
+}
+
+/// Gasto, correcciones de tickets y lista de la compra.
+abstract interface class RepositorioCompras {
+  /// Todos los gastos apuntados.
+  Future<List<Gasto>> gastos();
+
+  /// Apunta gastos nuevos.
+  ///
+  /// Args:
+  ///   gastos: compras o mermas.
+  Future<void> anotarGastos(Iterable<Gasto> gastos);
+
+  /// Correcciones de tickets anteriores, por [claveTicket].
+  Future<Map<String, Aprendido>> aprendido();
+
+  /// Recuerda cómo clasificó la casa una línea de ticket.
+  ///
+  /// Args:
+  ///   clave: [claveTicket] de la línea.
+  ///   destino: si cuenta como gasto.
+  ///   categoria: partida.
+  Future<void> aprender(
+    String clave,
+    DestinoLinea destino,
+    CategoriaGasto categoria,
+  );
+
+  /// La lista de la compra.
+  Future<List<ArticuloLista>> lista();
+
+  /// Guarda un artículo nuevo o cambiado.
+  ///
+  /// Args:
+  ///   articulo: artículo.
+  Future<void> guardarArticulo(ArticuloLista articulo);
+
+  /// Borra un artículo.
+  ///
+  /// Args:
+  ///   id: artículo.
+  Future<void> borrarArticulo(int id);
 }

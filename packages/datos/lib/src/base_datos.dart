@@ -25,6 +25,9 @@ part 'base_datos.g.dart';
     GustosIngrediente,
     Restos,
     Sobras,
+    Gastos,
+    TicketAprendido,
+    ListaCompra,
     Comidas,
     ComidaComensales,
     Ajustes,
@@ -38,7 +41,7 @@ class BaseDatos extends _$BaseDatos {
   BaseDatos(super.e);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -78,6 +81,12 @@ class BaseDatos extends _$BaseDatos {
         // Restos: lo que sobra, con su plazo, y respuestas a «¿ha sobrado?».
         await m.createTable(restos);
         await m.createTable(sobras);
+      }
+      if (desde < 6) {
+        // Compras: gasto por partida, correcciones de tickets y lista.
+        await m.createTable(gastos);
+        await m.createTable(ticketAprendido);
+        await m.createTable(listaCompra);
       }
     },
     beforeOpen: (detalles) async {

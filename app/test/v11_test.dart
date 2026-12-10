@@ -93,6 +93,8 @@ void main() {
     final db = await abrir(tester, hoy);
     await tocar(tester, find.byTooltip('Ajustes'));
     await buscar(tester, find.byType(Slider).first);
+    await tester.ensureVisible(find.byType(Slider).first);
+    await tester.pumpAndSettle();
     await tester.drag(find.byType(Slider).first, const Offset(200, 0));
     await asentar(tester);
 

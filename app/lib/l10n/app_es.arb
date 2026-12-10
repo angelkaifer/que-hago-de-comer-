@@ -779,5 +779,114 @@
         "type": "int"
       }
     }
-  }
+  },
+  "catFrutaVerdura": "Fruta y verdura",
+  "catPan": "Pan y bollería",
+  "catCarne": "Carne y charcutería",
+  "catPescado": "Pescado",
+  "catLacteosHuevos": "Lácteos y huevos",
+  "catDespensa": "Despensa",
+  "catCongelados": "Congelados",
+  "catBebidas": "Bebidas",
+  "catMenaje": "Menaje de cocina",
+  "catOtros": "Otros",
+  "drogueriaNoCuenta": "Droguería (no cuenta)",
+  "noEsProducto": "No es un producto",
+  "revisarTicket": "Revisar ticket",
+  "revisarTicketAyuda": "Revisa el precio y la sección de cada línea. Lo que corrijas lo recordaremos en el próximo ticket. La droguería no cuenta como gasto.",
+  "ticketVacio": "No hemos encontrado productos en el ticket.",
+  "totalGasto": "Gasto de comer: {total}",
+  "@totalGasto": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "guardarCompra": "Guardar compra",
+  "ticketGuardado": "Compra guardada: {total}.",
+  "@ticketGuardado": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "precio": "Precio",
+  "gastoTitulo": "Gasto",
+  "mesAnterior": "Mes anterior",
+  "mesSiguiente": "Mes siguiente",
+  "gastoMas": "{porcentaje} % más que el mes anterior",
+  "@gastoMas": {
+    "placeholders": {
+      "porcentaje": {
+        "type": "int"
+      }
+    }
+  },
+  "gastoMenos": "{porcentaje} % menos que el mes anterior",
+  "@gastoMenos": {
+    "placeholders": {
+      "porcentaje": {
+        "type": "int"
+      }
+    }
+  },
+  "gastoVacio": "Aún no hay tickets este mes. Al leer uno, verás aquí cuánto gastáis en comer y en qué.",
+  "mermasMes": "Se estropeó comida por unos {total}.",
+  "@mermasMes": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "gastoAyuda": "Sale de los tickets: comida y menaje de cocina, sin droguería. Estos datos no salen de tu móvil.",
+  "listaCompra": "Lista de la compra",
+  "listaAnadirAyuda": "Añadir: leche, tomates…",
+  "anadirLoQueSeAcabo": "Añadir lo que se acabó",
+  "anadidosALista": "{n, plural, =0{No había nada nuevo que añadir.} =1{Añadido 1 artículo a la lista.} other{Añadidos {n} artículos a la lista.}}",
+  "@anadidosALista": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "listaVacia": "La lista está vacía.",
+  "compraTerminada": "{n, plural, =1{1 artículo apuntado en la despensa.} other{{n} artículos apuntados en la despensa.}}",
+  "@compraTerminada": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "terminarCompra": "Terminar compra",
+  "seEstropeo": "Se estropeó",
+  "estropeado": "{nombre}: apuntado como estropeado ({total}).",
+  "@estropeado": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "estropeadoSinPrecio": "{nombre}: apuntado como estropeado.",
+  "@estropeadoSinPrecio": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "anadirFaltaALista": "Añadir lo que falta a la lista",
+  "modoSencillo": "Modo sencillo",
+  "modoSencilloDetalle": "Letra más grande y menos opciones en Hoy.",
+  "invitacionDespensa": "¿Te ayudo con la despensa?",
+  "invitacionDespensaDetalle": "Sabré qué tienes en casa, qué falta comprar y cuánto gastáis. Sin contar nada: se aprende al comprar y cocinar.",
+  "vamos": "Vamos"
 }

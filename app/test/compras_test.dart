@@ -1,0 +1,193 @@
+import 'dart:async';
+
+import 'package:datos/datos.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nucleo/nucleo.dart';
+
+import 'ayudantes.dart';
+
+void main() {
+  final hoy = DateTime(2026, 12, 11, 13);
+
+  Future<void> irA(WidgetTester tester, String ruta, {Object? extra}) async {
+    unawaited(
+      GoRouter.of(tester.element(find.byType(Scaffold).first))
+          .push(ruta, extra: extra),
+    );
+    await asentar(tester);
+  }
+
+  testWidgets('el ticket se revisa, cuenta el gasto y aprende', (tester) async {
+    final db = await abrir(tester, hoy, comensales: familia);
+    await tocar(tester, find.text('Despensa'));
+    await irA(
+      tester,
+      '/despensa/ticket',
+      extra:
+          'LECHE ENT 1L 0,95\nPECHUGA POLLO 4,50\nDETERGENTE 3,20\nTOTAL 8,65',
+    );
+    expect(find.text('LECHE ENT 1L'), findsOneWidget);
+    expect(find.text('TOTAL'), findsNothing);
+    expect(find.text('Droguería (no cuenta)'), findsOneWidget);
+    expect(find.text('Gasto de comer: 5,45 €'), findsOneWidget);
+
+    // La pechuga se pasa a congelados y la casa lo recuerda.
+    await tocar(tester, find.text('Carne y charcutería'));
+    await tocar(tester, find.text('Congelados').last);
+    await tocar(tester, find.text('Guardar compra'));
+    await esperarA(tester, find.text('Compra guardada: 5,45 €.'));
+
+    final (gastos, aprendido, despensa) = (await tester.runAsync(
+      () async => (
+        await RepositorioComprasSql(db).gastos(),
+        await RepositorioComprasSql(db).aprendido(),
+        await RepositorioDespensaSql(db).todo(),
+      ),
+    ))!;
+    expect(gastos.map((g) => g.importe), [0.95, 4.5]);
+    expect(gastos.last.categoria, CategoriaGasto.congelados);
+    expect(
+      aprendido[claveTicket('PECHUGA POLLO')]?.categoria,
+      CategoriaGasto.congelados,
+    );
+    expect(despensa, isNotEmpty);
+
+    await tocar(tester, find.text('Gasto'));
+    expect(find.text('Diciembre 2026'), findsOneWidget);
+    expect(find.text('5,45 €'), findsOneWidget);
+    expect(find.text('Congelados'), findsOneWidget);
+    await tocar(tester, find.byTooltip('Mes anterior'));
+    expect(find.text('Noviembre 2026'), findsOneWidget);
+    expect(find.textContaining('Aún no hay tickets'), findsOneWidget);
+  });
+
+  testWidgets('lo que se estropea cuenta como merma a su último precio', (
+    tester,
+  ) async {
+    final db = await abrir(tester, hoy, comensales: familia);
+    await tocar(tester, find.text('Despensa'));
+    await irA(tester, '/despensa/ticket', extra: 'LECHE ENT 1L 0,95');
+    await tocar(tester, find.text('Guardar compra'));
+    await tocar(tester, find.text('leche'));
+    await tocar(tester, find.text('Se estropeó'));
+    await esperarA(tester, find.textContaining('apuntado como estropeado'));
+    expect(
+      find.text('leche: apuntado como estropeado (0,95 €).'),
+      findsOneWidget,
+    );
+    final gastos = (await tester.runAsync(
+      () => RepositorioComprasSql(db).gastos(),
+    ))!;
+    expect(gastos.last.tipo, TipoGasto.merma);
+  });
+
+  testWidgets('la lista se ordena por secciones y la compra entra en casa', (
+    tester,
+  ) async {
+    final db = await abrir(tester, hoy, comensales: familia);
+    await tocar(tester, find.text('Despensa'));
+    await tocar(tester, find.text('Lista de la compra'));
+    expect(find.text('La lista está vacía.'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'servilletas, leche');
+    await tocar(tester, find.byTooltip('Añadir'));
+    expect(find.text('Lácteos y huevos'), findsOneWidget);
+    expect(find.text('Menaje de cocina'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('leche')).dy,
+      lessThan(tester.getTopLeft(find.text('servilletas')).dy),
+    );
+
+    await tocar(tester, find.text('leche'));
+    await tocar(tester, find.text('Terminar compra'));
+    await esperarA(tester, find.text('1 artículo apuntado en la despensa.'));
+    final (lista, despensa) = (await tester.runAsync(
+      () async => (
+        await RepositorioComprasSql(db).lista(),
+        await RepositorioDespensaSql(db).todo(),
+      ),
+    ))!;
+    expect(lista.single.texto, 'servilletas');
+    expect(despensa.single.estado, EstadoDespensa.tengo);
+
+    await tocar(tester, find.text('Añadir lo que se acabó'));
+    expect(find.text('No había nada nuevo que añadir.'), findsOneWidget);
+  });
+
+  testWidgets('la receta añade lo que falta a la lista', (tester) async {
+    final db = await abrir(tester, hoy, comensales: familia);
+    await tocar(tester, find.text('Recetario'));
+    await tester.enterText(find.byType(TextField), 'lentejas estofadas');
+    await asentar(tester);
+    await tocar(tester, find.text('Lentejas estofadas'));
+    await buscar(tester, find.text('Añadir lo que falta a la lista'));
+    await tocar(tester, find.text('Añadir lo que falta a la lista'));
+    await esperarA(tester, find.textContaining('a la lista.'));
+    final lista = (await tester.runAsync(
+      () => RepositorioComprasSql(db).lista(),
+    ))!;
+    expect(lista, isNotEmpty);
+    expect(lista.every((a) => a.origen == OrigenLista.receta), isTrue);
+  });
+
+  testWidgets('modo sencillo: letra grande y Hoy con menos opciones', (
+    tester,
+  ) async {
+    final db = await abrir(tester, hoy, comensales: familia);
+    expect(find.text('¿Cuánto tiempo tienes?'), findsOneWidget);
+    await tocar(tester, find.byTooltip('Ajustes'));
+    await buscar(tester, find.text('Modo sencillo'));
+    await tocar(tester, find.text('Modo sencillo'));
+    expect(
+      await tester.runAsync(
+        () => RepositorioAjustesSql(db).leer('modo_sencillo'),
+      ),
+      '1',
+    );
+    final escala = MediaQuery.of(tester.element(find.text('Modo sencillo')))
+        .textScaler
+        .scale(1);
+    expect(escala, greaterThanOrEqualTo(1.3));
+    Navigator.of(tester.element(find.text('Modo sencillo'))).pop();
+    await asentar(tester);
+    expect(find.text('¿Cuánto tiempo tienes?'), findsNothing);
+  });
+
+  testWidgets('invita a la despensa tras 3 comidas y «Ahora no» calla', (
+    tester,
+  ) async {
+    final base = BaseDatos(NativeDatabase.memory());
+    final db = await abrir(tester, hoy, base: base, comensales: familia);
+    expect(find.text('¿Te ayudo con la despensa?'), findsNothing);
+    await tester.runAsync(() async {
+      final receta = (await RepositorioRecetasSql(db).todas()).first;
+      final ids = {
+        for (final c in await RepositorioComensalesSql(db).todos()) c.id,
+      };
+      for (var i = 1; i <= 3; i++) {
+        await RepositorioComidasSql(db).guardar(
+          Comida(
+            dia: Dia.de(hoy).sumar(-i),
+            momento: Momento.comida,
+            recetaId: receta.id,
+            comensales: ids,
+          ),
+        );
+      }
+    });
+    await tester.pumpWidget(const SizedBox());
+    await abrir(tester, hoy, base: db);
+    expect(find.text('¿Te ayudo con la despensa?'), findsOneWidget);
+    await tocar(tester, find.text('Ahora no'));
+    expect(find.text('¿Te ayudo con la despensa?'), findsNothing);
+    expect(
+      await tester.runAsync(
+        () => RepositorioAjustesSql(db).leer('invitacion_despensa'),
+      ),
+      '2027-01-01',
+    );
+  });
+}

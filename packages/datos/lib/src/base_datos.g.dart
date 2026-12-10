@@ -5431,6 +5431,1149 @@ class SobrasCompanion extends UpdateCompanion<FilaSobra> {
   }
 }
 
+class $GastosTable extends Gastos with TableInfo<$GastosTable, FilaGasto> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GastosTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _diaMeta = const VerificationMeta('dia');
+  @override
+  late final GeneratedColumn<String> dia = GeneratedColumn<String>(
+    'dia',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _textoMeta = const VerificationMeta('texto');
+  @override
+  late final GeneratedColumn<String> texto = GeneratedColumn<String>(
+    'texto',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<CategoriaGasto, String>
+  categoria = GeneratedColumn<String>(
+    'categoria',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<CategoriaGasto>($GastosTable.$convertercategoria);
+  static const VerificationMeta _importeMeta = const VerificationMeta(
+    'importe',
+  );
+  @override
+  late final GeneratedColumn<double> importe = GeneratedColumn<double>(
+    'importe',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<TipoGasto, String> tipo =
+      GeneratedColumn<String>(
+        'tipo',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<TipoGasto>($GastosTable.$convertertipo);
+  static const VerificationMeta _baseIdMeta = const VerificationMeta('baseId');
+  @override
+  late final GeneratedColumn<int> baseId = GeneratedColumn<int>(
+    'base_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES ingredientes_base (id) ON DELETE SET NULL',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    dia,
+    texto,
+    categoria,
+    importe,
+    tipo,
+    baseId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'gastos';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FilaGasto> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('dia')) {
+      context.handle(
+        _diaMeta,
+        dia.isAcceptableOrUnknown(data['dia']!, _diaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_diaMeta);
+    }
+    if (data.containsKey('texto')) {
+      context.handle(
+        _textoMeta,
+        texto.isAcceptableOrUnknown(data['texto']!, _textoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_textoMeta);
+    }
+    if (data.containsKey('importe')) {
+      context.handle(
+        _importeMeta,
+        importe.isAcceptableOrUnknown(data['importe']!, _importeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_importeMeta);
+    }
+    if (data.containsKey('base_id')) {
+      context.handle(
+        _baseIdMeta,
+        baseId.isAcceptableOrUnknown(data['base_id']!, _baseIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FilaGasto map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FilaGasto(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      dia: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dia'],
+      )!,
+      texto: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}texto'],
+      )!,
+      categoria: $GastosTable.$convertercategoria.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}categoria'],
+        )!,
+      ),
+      importe: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}importe'],
+      )!,
+      tipo: $GastosTable.$convertertipo.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}tipo'],
+        )!,
+      ),
+      baseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}base_id'],
+      ),
+    );
+  }
+
+  @override
+  $GastosTable createAlias(String alias) {
+    return $GastosTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<CategoriaGasto, String, String>
+  $convertercategoria = const EnumNameConverter<CategoriaGasto>(
+    CategoriaGasto.values,
+  );
+  static JsonTypeConverter2<TipoGasto, String, String> $convertertipo =
+      const EnumNameConverter<TipoGasto>(TipoGasto.values);
+}
+
+class FilaGasto extends DataClass implements Insertable<FilaGasto> {
+  final int id;
+
+  /// AAAA-MM-DD.
+  final String dia;
+  final String texto;
+  final CategoriaGasto categoria;
+  final double importe;
+  final TipoGasto tipo;
+  final int? baseId;
+  const FilaGasto({
+    required this.id,
+    required this.dia,
+    required this.texto,
+    required this.categoria,
+    required this.importe,
+    required this.tipo,
+    this.baseId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['dia'] = Variable<String>(dia);
+    map['texto'] = Variable<String>(texto);
+    {
+      map['categoria'] = Variable<String>(
+        $GastosTable.$convertercategoria.toSql(categoria),
+      );
+    }
+    map['importe'] = Variable<double>(importe);
+    {
+      map['tipo'] = Variable<String>($GastosTable.$convertertipo.toSql(tipo));
+    }
+    if (!nullToAbsent || baseId != null) {
+      map['base_id'] = Variable<int>(baseId);
+    }
+    return map;
+  }
+
+  GastosCompanion toCompanion(bool nullToAbsent) {
+    return GastosCompanion(
+      id: Value(id),
+      dia: Value(dia),
+      texto: Value(texto),
+      categoria: Value(categoria),
+      importe: Value(importe),
+      tipo: Value(tipo),
+      baseId: baseId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(baseId),
+    );
+  }
+
+  factory FilaGasto.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FilaGasto(
+      id: serializer.fromJson<int>(json['id']),
+      dia: serializer.fromJson<String>(json['dia']),
+      texto: serializer.fromJson<String>(json['texto']),
+      categoria: $GastosTable.$convertercategoria.fromJson(
+        serializer.fromJson<String>(json['categoria']),
+      ),
+      importe: serializer.fromJson<double>(json['importe']),
+      tipo: $GastosTable.$convertertipo.fromJson(
+        serializer.fromJson<String>(json['tipo']),
+      ),
+      baseId: serializer.fromJson<int?>(json['baseId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'dia': serializer.toJson<String>(dia),
+      'texto': serializer.toJson<String>(texto),
+      'categoria': serializer.toJson<String>(
+        $GastosTable.$convertercategoria.toJson(categoria),
+      ),
+      'importe': serializer.toJson<double>(importe),
+      'tipo': serializer.toJson<String>(
+        $GastosTable.$convertertipo.toJson(tipo),
+      ),
+      'baseId': serializer.toJson<int?>(baseId),
+    };
+  }
+
+  FilaGasto copyWith({
+    int? id,
+    String? dia,
+    String? texto,
+    CategoriaGasto? categoria,
+    double? importe,
+    TipoGasto? tipo,
+    Value<int?> baseId = const Value.absent(),
+  }) => FilaGasto(
+    id: id ?? this.id,
+    dia: dia ?? this.dia,
+    texto: texto ?? this.texto,
+    categoria: categoria ?? this.categoria,
+    importe: importe ?? this.importe,
+    tipo: tipo ?? this.tipo,
+    baseId: baseId.present ? baseId.value : this.baseId,
+  );
+  FilaGasto copyWithCompanion(GastosCompanion data) {
+    return FilaGasto(
+      id: data.id.present ? data.id.value : this.id,
+      dia: data.dia.present ? data.dia.value : this.dia,
+      texto: data.texto.present ? data.texto.value : this.texto,
+      categoria: data.categoria.present ? data.categoria.value : this.categoria,
+      importe: data.importe.present ? data.importe.value : this.importe,
+      tipo: data.tipo.present ? data.tipo.value : this.tipo,
+      baseId: data.baseId.present ? data.baseId.value : this.baseId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FilaGasto(')
+          ..write('id: $id, ')
+          ..write('dia: $dia, ')
+          ..write('texto: $texto, ')
+          ..write('categoria: $categoria, ')
+          ..write('importe: $importe, ')
+          ..write('tipo: $tipo, ')
+          ..write('baseId: $baseId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, dia, texto, categoria, importe, tipo, baseId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FilaGasto &&
+          other.id == this.id &&
+          other.dia == this.dia &&
+          other.texto == this.texto &&
+          other.categoria == this.categoria &&
+          other.importe == this.importe &&
+          other.tipo == this.tipo &&
+          other.baseId == this.baseId);
+}
+
+class GastosCompanion extends UpdateCompanion<FilaGasto> {
+  final Value<int> id;
+  final Value<String> dia;
+  final Value<String> texto;
+  final Value<CategoriaGasto> categoria;
+  final Value<double> importe;
+  final Value<TipoGasto> tipo;
+  final Value<int?> baseId;
+  const GastosCompanion({
+    this.id = const Value.absent(),
+    this.dia = const Value.absent(),
+    this.texto = const Value.absent(),
+    this.categoria = const Value.absent(),
+    this.importe = const Value.absent(),
+    this.tipo = const Value.absent(),
+    this.baseId = const Value.absent(),
+  });
+  GastosCompanion.insert({
+    this.id = const Value.absent(),
+    required String dia,
+    required String texto,
+    required CategoriaGasto categoria,
+    required double importe,
+    required TipoGasto tipo,
+    this.baseId = const Value.absent(),
+  }) : dia = Value(dia),
+       texto = Value(texto),
+       categoria = Value(categoria),
+       importe = Value(importe),
+       tipo = Value(tipo);
+  static Insertable<FilaGasto> custom({
+    Expression<int>? id,
+    Expression<String>? dia,
+    Expression<String>? texto,
+    Expression<String>? categoria,
+    Expression<double>? importe,
+    Expression<String>? tipo,
+    Expression<int>? baseId,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (dia != null) 'dia': dia,
+      if (texto != null) 'texto': texto,
+      if (categoria != null) 'categoria': categoria,
+      if (importe != null) 'importe': importe,
+      if (tipo != null) 'tipo': tipo,
+      if (baseId != null) 'base_id': baseId,
+    });
+  }
+
+  GastosCompanion copyWith({
+    Value<int>? id,
+    Value<String>? dia,
+    Value<String>? texto,
+    Value<CategoriaGasto>? categoria,
+    Value<double>? importe,
+    Value<TipoGasto>? tipo,
+    Value<int?>? baseId,
+  }) {
+    return GastosCompanion(
+      id: id ?? this.id,
+      dia: dia ?? this.dia,
+      texto: texto ?? this.texto,
+      categoria: categoria ?? this.categoria,
+      importe: importe ?? this.importe,
+      tipo: tipo ?? this.tipo,
+      baseId: baseId ?? this.baseId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (dia.present) {
+      map['dia'] = Variable<String>(dia.value);
+    }
+    if (texto.present) {
+      map['texto'] = Variable<String>(texto.value);
+    }
+    if (categoria.present) {
+      map['categoria'] = Variable<String>(
+        $GastosTable.$convertercategoria.toSql(categoria.value),
+      );
+    }
+    if (importe.present) {
+      map['importe'] = Variable<double>(importe.value);
+    }
+    if (tipo.present) {
+      map['tipo'] = Variable<String>(
+        $GastosTable.$convertertipo.toSql(tipo.value),
+      );
+    }
+    if (baseId.present) {
+      map['base_id'] = Variable<int>(baseId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GastosCompanion(')
+          ..write('id: $id, ')
+          ..write('dia: $dia, ')
+          ..write('texto: $texto, ')
+          ..write('categoria: $categoria, ')
+          ..write('importe: $importe, ')
+          ..write('tipo: $tipo, ')
+          ..write('baseId: $baseId')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TicketAprendidoTable extends TicketAprendido
+    with TableInfo<$TicketAprendidoTable, FilaTicketAprendido> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TicketAprendidoTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _claveMeta = const VerificationMeta('clave');
+  @override
+  late final GeneratedColumn<String> clave = GeneratedColumn<String>(
+    'clave',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DestinoLinea, String> destino =
+      GeneratedColumn<String>(
+        'destino',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<DestinoLinea>($TicketAprendidoTable.$converterdestino);
+  @override
+  late final GeneratedColumnWithTypeConverter<CategoriaGasto, String>
+  categoria = GeneratedColumn<String>(
+    'categoria',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  ).withConverter<CategoriaGasto>($TicketAprendidoTable.$convertercategoria);
+  @override
+  List<GeneratedColumn> get $columns => [clave, destino, categoria];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ticket_aprendido';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FilaTicketAprendido> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('clave')) {
+      context.handle(
+        _claveMeta,
+        clave.isAcceptableOrUnknown(data['clave']!, _claveMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_claveMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {clave};
+  @override
+  FilaTicketAprendido map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FilaTicketAprendido(
+      clave: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}clave'],
+      )!,
+      destino: $TicketAprendidoTable.$converterdestino.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}destino'],
+        )!,
+      ),
+      categoria: $TicketAprendidoTable.$convertercategoria.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}categoria'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $TicketAprendidoTable createAlias(String alias) {
+    return $TicketAprendidoTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<DestinoLinea, String, String> $converterdestino =
+      const EnumNameConverter<DestinoLinea>(DestinoLinea.values);
+  static JsonTypeConverter2<CategoriaGasto, String, String>
+  $convertercategoria = const EnumNameConverter<CategoriaGasto>(
+    CategoriaGasto.values,
+  );
+}
+
+class FilaTicketAprendido extends DataClass
+    implements Insertable<FilaTicketAprendido> {
+  final String clave;
+  final DestinoLinea destino;
+  final CategoriaGasto categoria;
+  const FilaTicketAprendido({
+    required this.clave,
+    required this.destino,
+    required this.categoria,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['clave'] = Variable<String>(clave);
+    {
+      map['destino'] = Variable<String>(
+        $TicketAprendidoTable.$converterdestino.toSql(destino),
+      );
+    }
+    {
+      map['categoria'] = Variable<String>(
+        $TicketAprendidoTable.$convertercategoria.toSql(categoria),
+      );
+    }
+    return map;
+  }
+
+  TicketAprendidoCompanion toCompanion(bool nullToAbsent) {
+    return TicketAprendidoCompanion(
+      clave: Value(clave),
+      destino: Value(destino),
+      categoria: Value(categoria),
+    );
+  }
+
+  factory FilaTicketAprendido.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FilaTicketAprendido(
+      clave: serializer.fromJson<String>(json['clave']),
+      destino: $TicketAprendidoTable.$converterdestino.fromJson(
+        serializer.fromJson<String>(json['destino']),
+      ),
+      categoria: $TicketAprendidoTable.$convertercategoria.fromJson(
+        serializer.fromJson<String>(json['categoria']),
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'clave': serializer.toJson<String>(clave),
+      'destino': serializer.toJson<String>(
+        $TicketAprendidoTable.$converterdestino.toJson(destino),
+      ),
+      'categoria': serializer.toJson<String>(
+        $TicketAprendidoTable.$convertercategoria.toJson(categoria),
+      ),
+    };
+  }
+
+  FilaTicketAprendido copyWith({
+    String? clave,
+    DestinoLinea? destino,
+    CategoriaGasto? categoria,
+  }) => FilaTicketAprendido(
+    clave: clave ?? this.clave,
+    destino: destino ?? this.destino,
+    categoria: categoria ?? this.categoria,
+  );
+  FilaTicketAprendido copyWithCompanion(TicketAprendidoCompanion data) {
+    return FilaTicketAprendido(
+      clave: data.clave.present ? data.clave.value : this.clave,
+      destino: data.destino.present ? data.destino.value : this.destino,
+      categoria: data.categoria.present ? data.categoria.value : this.categoria,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FilaTicketAprendido(')
+          ..write('clave: $clave, ')
+          ..write('destino: $destino, ')
+          ..write('categoria: $categoria')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(clave, destino, categoria);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FilaTicketAprendido &&
+          other.clave == this.clave &&
+          other.destino == this.destino &&
+          other.categoria == this.categoria);
+}
+
+class TicketAprendidoCompanion extends UpdateCompanion<FilaTicketAprendido> {
+  final Value<String> clave;
+  final Value<DestinoLinea> destino;
+  final Value<CategoriaGasto> categoria;
+  final Value<int> rowid;
+  const TicketAprendidoCompanion({
+    this.clave = const Value.absent(),
+    this.destino = const Value.absent(),
+    this.categoria = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TicketAprendidoCompanion.insert({
+    required String clave,
+    required DestinoLinea destino,
+    required CategoriaGasto categoria,
+    this.rowid = const Value.absent(),
+  }) : clave = Value(clave),
+       destino = Value(destino),
+       categoria = Value(categoria);
+  static Insertable<FilaTicketAprendido> custom({
+    Expression<String>? clave,
+    Expression<String>? destino,
+    Expression<String>? categoria,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (clave != null) 'clave': clave,
+      if (destino != null) 'destino': destino,
+      if (categoria != null) 'categoria': categoria,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TicketAprendidoCompanion copyWith({
+    Value<String>? clave,
+    Value<DestinoLinea>? destino,
+    Value<CategoriaGasto>? categoria,
+    Value<int>? rowid,
+  }) {
+    return TicketAprendidoCompanion(
+      clave: clave ?? this.clave,
+      destino: destino ?? this.destino,
+      categoria: categoria ?? this.categoria,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (clave.present) {
+      map['clave'] = Variable<String>(clave.value);
+    }
+    if (destino.present) {
+      map['destino'] = Variable<String>(
+        $TicketAprendidoTable.$converterdestino.toSql(destino.value),
+      );
+    }
+    if (categoria.present) {
+      map['categoria'] = Variable<String>(
+        $TicketAprendidoTable.$convertercategoria.toSql(categoria.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TicketAprendidoCompanion(')
+          ..write('clave: $clave, ')
+          ..write('destino: $destino, ')
+          ..write('categoria: $categoria, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ListaCompraTable extends ListaCompra
+    with TableInfo<$ListaCompraTable, FilaListaCompra> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ListaCompraTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _textoMeta = const VerificationMeta('texto');
+  @override
+  late final GeneratedColumn<String> texto = GeneratedColumn<String>(
+    'texto',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<CategoriaGasto, String> seccion =
+      GeneratedColumn<String>(
+        'seccion',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<CategoriaGasto>($ListaCompraTable.$converterseccion);
+  @override
+  late final GeneratedColumnWithTypeConverter<OrigenLista, String> origen =
+      GeneratedColumn<String>(
+        'origen',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<OrigenLista>($ListaCompraTable.$converterorigen);
+  static const VerificationMeta _compradoMeta = const VerificationMeta(
+    'comprado',
+  );
+  @override
+  late final GeneratedColumn<bool> comprado = GeneratedColumn<bool>(
+    'comprado',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("comprado" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _baseIdMeta = const VerificationMeta('baseId');
+  @override
+  late final GeneratedColumn<int> baseId = GeneratedColumn<int>(
+    'base_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES ingredientes_base (id) ON DELETE SET NULL',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    texto,
+    seccion,
+    origen,
+    comprado,
+    baseId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'lista_compra';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FilaListaCompra> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('texto')) {
+      context.handle(
+        _textoMeta,
+        texto.isAcceptableOrUnknown(data['texto']!, _textoMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_textoMeta);
+    }
+    if (data.containsKey('comprado')) {
+      context.handle(
+        _compradoMeta,
+        comprado.isAcceptableOrUnknown(data['comprado']!, _compradoMeta),
+      );
+    }
+    if (data.containsKey('base_id')) {
+      context.handle(
+        _baseIdMeta,
+        baseId.isAcceptableOrUnknown(data['base_id']!, _baseIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FilaListaCompra map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FilaListaCompra(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      texto: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}texto'],
+      )!,
+      seccion: $ListaCompraTable.$converterseccion.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}seccion'],
+        )!,
+      ),
+      origen: $ListaCompraTable.$converterorigen.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}origen'],
+        )!,
+      ),
+      comprado: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}comprado'],
+      )!,
+      baseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}base_id'],
+      ),
+    );
+  }
+
+  @override
+  $ListaCompraTable createAlias(String alias) {
+    return $ListaCompraTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<CategoriaGasto, String, String> $converterseccion =
+      const EnumNameConverter<CategoriaGasto>(CategoriaGasto.values);
+  static JsonTypeConverter2<OrigenLista, String, String> $converterorigen =
+      const EnumNameConverter<OrigenLista>(OrigenLista.values);
+}
+
+class FilaListaCompra extends DataClass implements Insertable<FilaListaCompra> {
+  final int id;
+  final String texto;
+  final CategoriaGasto seccion;
+  final OrigenLista origen;
+  final bool comprado;
+  final int? baseId;
+  const FilaListaCompra({
+    required this.id,
+    required this.texto,
+    required this.seccion,
+    required this.origen,
+    required this.comprado,
+    this.baseId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['texto'] = Variable<String>(texto);
+    {
+      map['seccion'] = Variable<String>(
+        $ListaCompraTable.$converterseccion.toSql(seccion),
+      );
+    }
+    {
+      map['origen'] = Variable<String>(
+        $ListaCompraTable.$converterorigen.toSql(origen),
+      );
+    }
+    map['comprado'] = Variable<bool>(comprado);
+    if (!nullToAbsent || baseId != null) {
+      map['base_id'] = Variable<int>(baseId);
+    }
+    return map;
+  }
+
+  ListaCompraCompanion toCompanion(bool nullToAbsent) {
+    return ListaCompraCompanion(
+      id: Value(id),
+      texto: Value(texto),
+      seccion: Value(seccion),
+      origen: Value(origen),
+      comprado: Value(comprado),
+      baseId: baseId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(baseId),
+    );
+  }
+
+  factory FilaListaCompra.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FilaListaCompra(
+      id: serializer.fromJson<int>(json['id']),
+      texto: serializer.fromJson<String>(json['texto']),
+      seccion: $ListaCompraTable.$converterseccion.fromJson(
+        serializer.fromJson<String>(json['seccion']),
+      ),
+      origen: $ListaCompraTable.$converterorigen.fromJson(
+        serializer.fromJson<String>(json['origen']),
+      ),
+      comprado: serializer.fromJson<bool>(json['comprado']),
+      baseId: serializer.fromJson<int?>(json['baseId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'texto': serializer.toJson<String>(texto),
+      'seccion': serializer.toJson<String>(
+        $ListaCompraTable.$converterseccion.toJson(seccion),
+      ),
+      'origen': serializer.toJson<String>(
+        $ListaCompraTable.$converterorigen.toJson(origen),
+      ),
+      'comprado': serializer.toJson<bool>(comprado),
+      'baseId': serializer.toJson<int?>(baseId),
+    };
+  }
+
+  FilaListaCompra copyWith({
+    int? id,
+    String? texto,
+    CategoriaGasto? seccion,
+    OrigenLista? origen,
+    bool? comprado,
+    Value<int?> baseId = const Value.absent(),
+  }) => FilaListaCompra(
+    id: id ?? this.id,
+    texto: texto ?? this.texto,
+    seccion: seccion ?? this.seccion,
+    origen: origen ?? this.origen,
+    comprado: comprado ?? this.comprado,
+    baseId: baseId.present ? baseId.value : this.baseId,
+  );
+  FilaListaCompra copyWithCompanion(ListaCompraCompanion data) {
+    return FilaListaCompra(
+      id: data.id.present ? data.id.value : this.id,
+      texto: data.texto.present ? data.texto.value : this.texto,
+      seccion: data.seccion.present ? data.seccion.value : this.seccion,
+      origen: data.origen.present ? data.origen.value : this.origen,
+      comprado: data.comprado.present ? data.comprado.value : this.comprado,
+      baseId: data.baseId.present ? data.baseId.value : this.baseId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FilaListaCompra(')
+          ..write('id: $id, ')
+          ..write('texto: $texto, ')
+          ..write('seccion: $seccion, ')
+          ..write('origen: $origen, ')
+          ..write('comprado: $comprado, ')
+          ..write('baseId: $baseId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, texto, seccion, origen, comprado, baseId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FilaListaCompra &&
+          other.id == this.id &&
+          other.texto == this.texto &&
+          other.seccion == this.seccion &&
+          other.origen == this.origen &&
+          other.comprado == this.comprado &&
+          other.baseId == this.baseId);
+}
+
+class ListaCompraCompanion extends UpdateCompanion<FilaListaCompra> {
+  final Value<int> id;
+  final Value<String> texto;
+  final Value<CategoriaGasto> seccion;
+  final Value<OrigenLista> origen;
+  final Value<bool> comprado;
+  final Value<int?> baseId;
+  const ListaCompraCompanion({
+    this.id = const Value.absent(),
+    this.texto = const Value.absent(),
+    this.seccion = const Value.absent(),
+    this.origen = const Value.absent(),
+    this.comprado = const Value.absent(),
+    this.baseId = const Value.absent(),
+  });
+  ListaCompraCompanion.insert({
+    this.id = const Value.absent(),
+    required String texto,
+    required CategoriaGasto seccion,
+    required OrigenLista origen,
+    this.comprado = const Value.absent(),
+    this.baseId = const Value.absent(),
+  }) : texto = Value(texto),
+       seccion = Value(seccion),
+       origen = Value(origen);
+  static Insertable<FilaListaCompra> custom({
+    Expression<int>? id,
+    Expression<String>? texto,
+    Expression<String>? seccion,
+    Expression<String>? origen,
+    Expression<bool>? comprado,
+    Expression<int>? baseId,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (texto != null) 'texto': texto,
+      if (seccion != null) 'seccion': seccion,
+      if (origen != null) 'origen': origen,
+      if (comprado != null) 'comprado': comprado,
+      if (baseId != null) 'base_id': baseId,
+    });
+  }
+
+  ListaCompraCompanion copyWith({
+    Value<int>? id,
+    Value<String>? texto,
+    Value<CategoriaGasto>? seccion,
+    Value<OrigenLista>? origen,
+    Value<bool>? comprado,
+    Value<int?>? baseId,
+  }) {
+    return ListaCompraCompanion(
+      id: id ?? this.id,
+      texto: texto ?? this.texto,
+      seccion: seccion ?? this.seccion,
+      origen: origen ?? this.origen,
+      comprado: comprado ?? this.comprado,
+      baseId: baseId ?? this.baseId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (texto.present) {
+      map['texto'] = Variable<String>(texto.value);
+    }
+    if (seccion.present) {
+      map['seccion'] = Variable<String>(
+        $ListaCompraTable.$converterseccion.toSql(seccion.value),
+      );
+    }
+    if (origen.present) {
+      map['origen'] = Variable<String>(
+        $ListaCompraTable.$converterorigen.toSql(origen.value),
+      );
+    }
+    if (comprado.present) {
+      map['comprado'] = Variable<bool>(comprado.value);
+    }
+    if (baseId.present) {
+      map['base_id'] = Variable<int>(baseId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ListaCompraCompanion(')
+          ..write('id: $id, ')
+          ..write('texto: $texto, ')
+          ..write('seccion: $seccion, ')
+          ..write('origen: $origen, ')
+          ..write('comprado: $comprado, ')
+          ..write('baseId: $baseId')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ComidasTable extends Comidas with TableInfo<$ComidasTable, FilaComida> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -7034,6 +8177,11 @@ abstract class _$BaseDatos extends GeneratedDatabase {
       $GustosIngredienteTable(this);
   late final $RestosTable restos = $RestosTable(this);
   late final $SobrasTable sobras = $SobrasTable(this);
+  late final $GastosTable gastos = $GastosTable(this);
+  late final $TicketAprendidoTable ticketAprendido = $TicketAprendidoTable(
+    this,
+  );
+  late final $ListaCompraTable listaCompra = $ListaCompraTable(this);
   late final $ComidasTable comidas = $ComidasTable(this);
   late final $ComidaComensalesTable comidaComensales = $ComidaComensalesTable(
     this,
@@ -7063,6 +8211,9 @@ abstract class _$BaseDatos extends GeneratedDatabase {
     gustosIngrediente,
     restos,
     sobras,
+    gastos,
+    ticketAprendido,
+    listaCompra,
     comidas,
     comidaComensales,
     ajustes,
@@ -7169,6 +8320,20 @@ abstract class _$BaseDatos extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('sobras', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'ingredientes_base',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('gastos', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'ingredientes_base',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('lista_compra', kind: UpdateKind.update)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -10750,6 +11915,43 @@ final class $$IngredientesBaseTableReferences
     );
   }
 
+  static MultiTypedResultKey<$GastosTable, List<FilaGasto>> _gastosRefsTable(
+    _$BaseDatos db,
+  ) => MultiTypedResultKey.fromTable(
+    db.gastos,
+    aliasName: 'ingredientes_base__id__gastos__base_id',
+  );
+
+  $$GastosTableProcessedTableManager get gastosRefs {
+    final manager = $$GastosTableTableManager(
+      $_db,
+      $_db.gastos,
+    ).filter((f) => f.baseId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_gastosRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$ListaCompraTable, List<FilaListaCompra>>
+  _listaCompraRefsTable(_$BaseDatos db) => MultiTypedResultKey.fromTable(
+    db.listaCompra,
+    aliasName: 'ingredientes_base__id__lista_compra__base_id',
+  );
+
+  $$ListaCompraTableProcessedTableManager get listaCompraRefs {
+    final manager = $$ListaCompraTableTableManager(
+      $_db,
+      $_db.listaCompra,
+    ).filter((f) => f.baseId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_listaCompraRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$DespensaTable, List<FilaDespensa>>
   _despensaRefsTable(_$BaseDatos db) => MultiTypedResultKey.fromTable(
     db.despensa,
@@ -10839,6 +12041,56 @@ class $$IngredientesBaseTableFilterComposer
           }) => $$GustosIngredienteTableFilterComposer(
             $db: $db,
             $table: $db.gustosIngrediente,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> gastosRefs(
+    Expression<bool> Function($$GastosTableFilterComposer f) f,
+  ) {
+    final $$GastosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.gastos,
+      getReferencedColumn: (t) => t.baseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GastosTableFilterComposer(
+            $db: $db,
+            $table: $db.gastos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> listaCompraRefs(
+    Expression<bool> Function($$ListaCompraTableFilterComposer f) f,
+  ) {
+    final $$ListaCompraTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.listaCompra,
+      getReferencedColumn: (t) => t.baseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ListaCompraTableFilterComposer(
+            $db: $db,
+            $table: $db.listaCompra,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -10976,6 +12228,56 @@ class $$IngredientesBaseTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> gastosRefs<T extends Object>(
+    Expression<T> Function($$GastosTableAnnotationComposer a) f,
+  ) {
+    final $$GastosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.gastos,
+      getReferencedColumn: (t) => t.baseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GastosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.gastos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> listaCompraRefs<T extends Object>(
+    Expression<T> Function($$ListaCompraTableAnnotationComposer a) f,
+  ) {
+    final $$ListaCompraTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.listaCompra,
+      getReferencedColumn: (t) => t.baseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ListaCompraTableAnnotationComposer(
+            $db: $db,
+            $table: $db.listaCompra,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> despensaRefs<T extends Object>(
     Expression<T> Function($$DespensaTableAnnotationComposer a) f,
   ) {
@@ -11018,6 +12320,8 @@ class $$IngredientesBaseTableTableManager
           PrefetchHooks Function({
             bool ingredientesRefs,
             bool gustosIngredienteRefs,
+            bool gastosRefs,
+            bool listaCompraRefs,
             bool despensaRefs,
           })
         > {
@@ -11072,6 +12376,8 @@ class $$IngredientesBaseTableTableManager
               ({
                 ingredientesRefs = false,
                 gustosIngredienteRefs = false,
+                gastosRefs = false,
+                listaCompraRefs = false,
                 despensaRefs = false,
               }) {
                 return PrefetchHooks(
@@ -11079,6 +12385,8 @@ class $$IngredientesBaseTableTableManager
                   explicitlyWatchedTables: [
                     if (ingredientesRefs) db.ingredientes,
                     if (gustosIngredienteRefs) db.gustosIngrediente,
+                    if (gastosRefs) db.gastos,
+                    if (listaCompraRefs) db.listaCompra,
                     if (despensaRefs) db.despensa,
                   ],
                   addJoins: null,
@@ -11120,6 +12428,46 @@ class $$IngredientesBaseTableTableManager
                                 table,
                                 p0,
                               ).gustosIngredienteRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'base_id',
+                          typedResults: items,
+                        ),
+                      if (gastosRefs)
+                        await $_getPrefetchedDataByColumns<
+                          FilaIngredienteBase,
+                          $IngredientesBaseTable,
+                          FilaGasto,
+                          $GastosTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$IngredientesBaseTableReferences
+                              ._gastosRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$IngredientesBaseTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).gastosRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'base_id',
+                          typedResults: items,
+                        ),
+                      if (listaCompraRefs)
+                        await $_getPrefetchedDataByColumns<
+                          FilaIngredienteBase,
+                          $IngredientesBaseTable,
+                          FilaListaCompra,
+                          $ListaCompraTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$IngredientesBaseTableReferences
+                              ._listaCompraRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$IngredientesBaseTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).listaCompraRefs,
                           currentColumn: 'id',
                           referencedColumn: 'base_id',
                           typedResults: items,
@@ -11167,6 +12515,8 @@ typedef $$IngredientesBaseTableProcessedTableManager =
       PrefetchHooks Function({
         bool ingredientesRefs,
         bool gustosIngredienteRefs,
+        bool gastosRefs,
+        bool listaCompraRefs,
         bool despensaRefs,
       })
     >;
@@ -13274,6 +14624,865 @@ typedef $$SobrasTableProcessedTableManager =
       FilaSobra,
       PrefetchHooks Function({bool recetaId})
     >;
+typedef $$GastosTableCreateCompanionBuilder = GastosCompanion Function({
+  Value<int> id,
+  required String dia,
+  required String texto,
+  required CategoriaGasto categoria,
+  required double importe,
+  required TipoGasto tipo,
+  Value<int?> baseId,
+});
+typedef $$GastosTableUpdateCompanionBuilder = GastosCompanion Function({
+  Value<int> id,
+  Value<String> dia,
+  Value<String> texto,
+  Value<CategoriaGasto> categoria,
+  Value<double> importe,
+  Value<TipoGasto> tipo,
+  Value<int?> baseId,
+});
+
+final class $$GastosTableReferences
+    extends BaseReferences<_$BaseDatos, $GastosTable, FilaGasto> {
+  $$GastosTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $IngredientesBaseTable _baseIdTable(_$BaseDatos db) =>
+      db.ingredientesBase.createAlias('gastos__base_id__ingredientes_base__id');
+
+  $$IngredientesBaseTableProcessedTableManager? get baseId {
+    final $_column = $_itemColumn<int>('base_id');
+    if ($_column == null) return null;
+    final manager = $$IngredientesBaseTableTableManager(
+      $_db,
+      $_db.ingredientesBase,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_baseIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$GastosTableFilterComposer extends Composer<_$BaseDatos, $GastosTable> {
+  $$GastosTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dia => $composableBuilder(
+    column: $table.dia,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get texto => $composableBuilder(
+    column: $table.texto,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<CategoriaGasto, CategoriaGasto, String>
+  get categoria => $composableBuilder(
+    column: $table.categoria,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<double> get importe => $composableBuilder(
+    column: $table.importe,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<TipoGasto, TipoGasto, String> get tipo =>
+      $composableBuilder(
+        column: $table.tipo,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  $$IngredientesBaseTableFilterComposer get baseId {
+    final $$IngredientesBaseTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.baseId,
+      referencedTable: $db.ingredientesBase,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IngredientesBaseTableFilterComposer(
+            $db: $db,
+            $table: $db.ingredientesBase,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GastosTableOrderingComposer
+    extends Composer<_$BaseDatos, $GastosTable> {
+  $$GastosTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dia => $composableBuilder(
+    column: $table.dia,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get texto => $composableBuilder(
+    column: $table.texto,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoria => $composableBuilder(
+    column: $table.categoria,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get importe => $composableBuilder(
+    column: $table.importe,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$IngredientesBaseTableOrderingComposer get baseId {
+    final $$IngredientesBaseTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.baseId,
+      referencedTable: $db.ingredientesBase,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IngredientesBaseTableOrderingComposer(
+            $db: $db,
+            $table: $db.ingredientesBase,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GastosTableAnnotationComposer
+    extends Composer<_$BaseDatos, $GastosTable> {
+  $$GastosTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get dia =>
+      $composableBuilder(column: $table.dia, builder: (column) => column);
+
+  GeneratedColumn<String> get texto =>
+      $composableBuilder(column: $table.texto, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<CategoriaGasto, String> get categoria =>
+      $composableBuilder(column: $table.categoria, builder: (column) => column);
+
+  GeneratedColumn<double> get importe =>
+      $composableBuilder(column: $table.importe, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<TipoGasto, String> get tipo =>
+      $composableBuilder(column: $table.tipo, builder: (column) => column);
+
+  $$IngredientesBaseTableAnnotationComposer get baseId {
+    final $$IngredientesBaseTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.baseId,
+      referencedTable: $db.ingredientesBase,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IngredientesBaseTableAnnotationComposer(
+            $db: $db,
+            $table: $db.ingredientesBase,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GastosTableTableManager
+    extends
+        RootTableManager<
+          _$BaseDatos,
+          $GastosTable,
+          FilaGasto,
+          $$GastosTableFilterComposer,
+          $$GastosTableOrderingComposer,
+          $$GastosTableAnnotationComposer,
+          $$GastosTableCreateCompanionBuilder,
+          $$GastosTableUpdateCompanionBuilder,
+          (FilaGasto, $$GastosTableReferences),
+          FilaGasto,
+          PrefetchHooks Function({bool baseId})
+        > {
+  $$GastosTableTableManager(_$BaseDatos db, $GastosTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GastosTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$GastosTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$GastosTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> dia = const Value.absent(),
+                Value<String> texto = const Value.absent(),
+                Value<CategoriaGasto> categoria = const Value.absent(),
+                Value<double> importe = const Value.absent(),
+                Value<TipoGasto> tipo = const Value.absent(),
+                Value<int?> baseId = const Value.absent(),
+              }) => GastosCompanion(
+                id: id,
+                dia: dia,
+                texto: texto,
+                categoria: categoria,
+                importe: importe,
+                tipo: tipo,
+                baseId: baseId,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String dia,
+                required String texto,
+                required CategoriaGasto categoria,
+                required double importe,
+                required TipoGasto tipo,
+                Value<int?> baseId = const Value.absent(),
+              }) => GastosCompanion.insert(
+                id: id,
+                dia: dia,
+                texto: texto,
+                categoria: categoria,
+                importe: importe,
+                tipo: tipo,
+                baseId: baseId,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$GastosTable, FilaGasto>(table),
+                  $$GastosTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({baseId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (baseId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.baseId,
+                        referencedTable: $$GastosTableReferences._baseIdTable(
+                          db,
+                        ),
+                        referencedColumn: $$GastosTableReferences
+                            ._baseIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$GastosTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BaseDatos,
+      $GastosTable,
+      FilaGasto,
+      $$GastosTableFilterComposer,
+      $$GastosTableOrderingComposer,
+      $$GastosTableAnnotationComposer,
+      $$GastosTableCreateCompanionBuilder,
+      $$GastosTableUpdateCompanionBuilder,
+      (FilaGasto, $$GastosTableReferences),
+      FilaGasto,
+      PrefetchHooks Function({bool baseId})
+    >;
+typedef $$TicketAprendidoTableCreateCompanionBuilder =
+    TicketAprendidoCompanion Function({
+      required String clave,
+      required DestinoLinea destino,
+      required CategoriaGasto categoria,
+      Value<int> rowid,
+    });
+typedef $$TicketAprendidoTableUpdateCompanionBuilder =
+    TicketAprendidoCompanion Function({
+      Value<String> clave,
+      Value<DestinoLinea> destino,
+      Value<CategoriaGasto> categoria,
+      Value<int> rowid,
+    });
+
+class $$TicketAprendidoTableFilterComposer
+    extends Composer<_$BaseDatos, $TicketAprendidoTable> {
+  $$TicketAprendidoTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get clave => $composableBuilder(
+    column: $table.clave,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DestinoLinea, DestinoLinea, String>
+  get destino => $composableBuilder(
+    column: $table.destino,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<CategoriaGasto, CategoriaGasto, String>
+  get categoria => $composableBuilder(
+    column: $table.categoria,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+}
+
+class $$TicketAprendidoTableOrderingComposer
+    extends Composer<_$BaseDatos, $TicketAprendidoTable> {
+  $$TicketAprendidoTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get clave => $composableBuilder(
+    column: $table.clave,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get destino => $composableBuilder(
+    column: $table.destino,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoria => $composableBuilder(
+    column: $table.categoria,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TicketAprendidoTableAnnotationComposer
+    extends Composer<_$BaseDatos, $TicketAprendidoTable> {
+  $$TicketAprendidoTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get clave =>
+      $composableBuilder(column: $table.clave, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DestinoLinea, String> get destino =>
+      $composableBuilder(column: $table.destino, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<CategoriaGasto, String> get categoria =>
+      $composableBuilder(column: $table.categoria, builder: (column) => column);
+}
+
+class $$TicketAprendidoTableTableManager
+    extends
+        RootTableManager<
+          _$BaseDatos,
+          $TicketAprendidoTable,
+          FilaTicketAprendido,
+          $$TicketAprendidoTableFilterComposer,
+          $$TicketAprendidoTableOrderingComposer,
+          $$TicketAprendidoTableAnnotationComposer,
+          $$TicketAprendidoTableCreateCompanionBuilder,
+          $$TicketAprendidoTableUpdateCompanionBuilder,
+          (
+            FilaTicketAprendido,
+            BaseReferences<
+              _$BaseDatos,
+              $TicketAprendidoTable,
+              FilaTicketAprendido
+            >,
+          ),
+          FilaTicketAprendido,
+          PrefetchHooks Function()
+        > {
+  $$TicketAprendidoTableTableManager(
+    _$BaseDatos db,
+    $TicketAprendidoTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TicketAprendidoTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TicketAprendidoTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TicketAprendidoTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> clave = const Value.absent(),
+                Value<DestinoLinea> destino = const Value.absent(),
+                Value<CategoriaGasto> categoria = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TicketAprendidoCompanion(
+                clave: clave,
+                destino: destino,
+                categoria: categoria,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String clave,
+                required DestinoLinea destino,
+                required CategoriaGasto categoria,
+                Value<int> rowid = const Value.absent(),
+              }) => TicketAprendidoCompanion.insert(
+                clave: clave,
+                destino: destino,
+                categoria: categoria,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TicketAprendidoTable, FilaTicketAprendido>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$BaseDatos,
+                    $TicketAprendidoTable,
+                    FilaTicketAprendido
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TicketAprendidoTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BaseDatos,
+      $TicketAprendidoTable,
+      FilaTicketAprendido,
+      $$TicketAprendidoTableFilterComposer,
+      $$TicketAprendidoTableOrderingComposer,
+      $$TicketAprendidoTableAnnotationComposer,
+      $$TicketAprendidoTableCreateCompanionBuilder,
+      $$TicketAprendidoTableUpdateCompanionBuilder,
+      (
+        FilaTicketAprendido,
+        BaseReferences<_$BaseDatos, $TicketAprendidoTable, FilaTicketAprendido>,
+      ),
+      FilaTicketAprendido,
+      PrefetchHooks Function()
+    >;
+typedef $$ListaCompraTableCreateCompanionBuilder =
+    ListaCompraCompanion Function({
+      Value<int> id,
+      required String texto,
+      required CategoriaGasto seccion,
+      required OrigenLista origen,
+      Value<bool> comprado,
+      Value<int?> baseId,
+    });
+typedef $$ListaCompraTableUpdateCompanionBuilder =
+    ListaCompraCompanion Function({
+      Value<int> id,
+      Value<String> texto,
+      Value<CategoriaGasto> seccion,
+      Value<OrigenLista> origen,
+      Value<bool> comprado,
+      Value<int?> baseId,
+    });
+
+final class $$ListaCompraTableReferences
+    extends BaseReferences<_$BaseDatos, $ListaCompraTable, FilaListaCompra> {
+  $$ListaCompraTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $IngredientesBaseTable _baseIdTable(_$BaseDatos db) => db
+      .ingredientesBase
+      .createAlias('lista_compra__base_id__ingredientes_base__id');
+
+  $$IngredientesBaseTableProcessedTableManager? get baseId {
+    final $_column = $_itemColumn<int>('base_id');
+    if ($_column == null) return null;
+    final manager = $$IngredientesBaseTableTableManager(
+      $_db,
+      $_db.ingredientesBase,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_baseIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ListaCompraTableFilterComposer
+    extends Composer<_$BaseDatos, $ListaCompraTable> {
+  $$ListaCompraTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get texto => $composableBuilder(
+    column: $table.texto,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<CategoriaGasto, CategoriaGasto, String>
+  get seccion => $composableBuilder(
+    column: $table.seccion,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<OrigenLista, OrigenLista, String> get origen =>
+      $composableBuilder(
+        column: $table.origen,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<bool> get comprado => $composableBuilder(
+    column: $table.comprado,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$IngredientesBaseTableFilterComposer get baseId {
+    final $$IngredientesBaseTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.baseId,
+      referencedTable: $db.ingredientesBase,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IngredientesBaseTableFilterComposer(
+            $db: $db,
+            $table: $db.ingredientesBase,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ListaCompraTableOrderingComposer
+    extends Composer<_$BaseDatos, $ListaCompraTable> {
+  $$ListaCompraTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get texto => $composableBuilder(
+    column: $table.texto,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get seccion => $composableBuilder(
+    column: $table.seccion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get origen => $composableBuilder(
+    column: $table.origen,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get comprado => $composableBuilder(
+    column: $table.comprado,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$IngredientesBaseTableOrderingComposer get baseId {
+    final $$IngredientesBaseTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.baseId,
+      referencedTable: $db.ingredientesBase,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IngredientesBaseTableOrderingComposer(
+            $db: $db,
+            $table: $db.ingredientesBase,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ListaCompraTableAnnotationComposer
+    extends Composer<_$BaseDatos, $ListaCompraTable> {
+  $$ListaCompraTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get texto =>
+      $composableBuilder(column: $table.texto, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<CategoriaGasto, String> get seccion =>
+      $composableBuilder(column: $table.seccion, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<OrigenLista, String> get origen =>
+      $composableBuilder(column: $table.origen, builder: (column) => column);
+
+  GeneratedColumn<bool> get comprado =>
+      $composableBuilder(column: $table.comprado, builder: (column) => column);
+
+  $$IngredientesBaseTableAnnotationComposer get baseId {
+    final $$IngredientesBaseTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.baseId,
+      referencedTable: $db.ingredientesBase,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IngredientesBaseTableAnnotationComposer(
+            $db: $db,
+            $table: $db.ingredientesBase,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ListaCompraTableTableManager
+    extends
+        RootTableManager<
+          _$BaseDatos,
+          $ListaCompraTable,
+          FilaListaCompra,
+          $$ListaCompraTableFilterComposer,
+          $$ListaCompraTableOrderingComposer,
+          $$ListaCompraTableAnnotationComposer,
+          $$ListaCompraTableCreateCompanionBuilder,
+          $$ListaCompraTableUpdateCompanionBuilder,
+          (FilaListaCompra, $$ListaCompraTableReferences),
+          FilaListaCompra,
+          PrefetchHooks Function({bool baseId})
+        > {
+  $$ListaCompraTableTableManager(_$BaseDatos db, $ListaCompraTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ListaCompraTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ListaCompraTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ListaCompraTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> texto = const Value.absent(),
+                Value<CategoriaGasto> seccion = const Value.absent(),
+                Value<OrigenLista> origen = const Value.absent(),
+                Value<bool> comprado = const Value.absent(),
+                Value<int?> baseId = const Value.absent(),
+              }) => ListaCompraCompanion(
+                id: id,
+                texto: texto,
+                seccion: seccion,
+                origen: origen,
+                comprado: comprado,
+                baseId: baseId,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String texto,
+                required CategoriaGasto seccion,
+                required OrigenLista origen,
+                Value<bool> comprado = const Value.absent(),
+                Value<int?> baseId = const Value.absent(),
+              }) => ListaCompraCompanion.insert(
+                id: id,
+                texto: texto,
+                seccion: seccion,
+                origen: origen,
+                comprado: comprado,
+                baseId: baseId,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ListaCompraTable, FilaListaCompra>(table),
+                  $$ListaCompraTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({baseId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (baseId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.baseId,
+                        referencedTable: $$ListaCompraTableReferences
+                            ._baseIdTable(db),
+                        referencedColumn: $$ListaCompraTableReferences
+                            ._baseIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ListaCompraTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BaseDatos,
+      $ListaCompraTable,
+      FilaListaCompra,
+      $$ListaCompraTableFilterComposer,
+      $$ListaCompraTableOrderingComposer,
+      $$ListaCompraTableAnnotationComposer,
+      $$ListaCompraTableCreateCompanionBuilder,
+      $$ListaCompraTableUpdateCompanionBuilder,
+      (FilaListaCompra, $$ListaCompraTableReferences),
+      FilaListaCompra,
+      PrefetchHooks Function({bool baseId})
+    >;
 typedef $$ComidasTableCreateCompanionBuilder = ComidasCompanion Function({
   Value<int> id,
   required String fecha,
@@ -15090,6 +17299,12 @@ class $BaseDatosManager {
       $$RestosTableTableManager(_db, _db.restos);
   $$SobrasTableTableManager get sobras =>
       $$SobrasTableTableManager(_db, _db.sobras);
+  $$GastosTableTableManager get gastos =>
+      $$GastosTableTableManager(_db, _db.gastos);
+  $$TicketAprendidoTableTableManager get ticketAprendido =>
+      $$TicketAprendidoTableTableManager(_db, _db.ticketAprendido);
+  $$ListaCompraTableTableManager get listaCompra =>
+      $$ListaCompraTableTableManager(_db, _db.listaCompra);
   $$ComidasTableTableManager get comidas =>
       $$ComidasTableTableManager(_db, _db.comidas);
   $$ComidaComensalesTableTableManager get comidaComensales =>

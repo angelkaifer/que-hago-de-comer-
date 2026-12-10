@@ -1,0 +1,232 @@
+import 'package:nucleo/nucleo.dart';
+import 'package:test/test.dart';
+
+final _catalogo = [
+  IngredienteBase(id: 1, nombre: 'leche'),
+  IngredienteBase(id: 2, nombre: 'pechuga de pollo', sinonimos: ['pollo']),
+  IngredienteBase(id: 3, nombre: 'tomate'),
+  IngredienteBase(id: 4, nombre: 'merluza'),
+];
+
+void main() {
+  group('clasificarProducto', () {
+    test('separa comida, menaje, droguería y líneas que no son producto', () {
+      expect(clasificarProducto('LECHE ENT 1L'), (
+        DestinoLinea.gasto,
+        CategoriaGasto.lacteosHuevos,
+      ));
+      expect(clasificarProducto('SERVILLETAS 100U'), (
+        DestinoLinea.gasto,
+        CategoriaGasto.menaje,
+      ));
+      expect(clasificarProducto('PAPEL COCINA 2R').$2, CategoriaGasto.menaje);
+      expect(clasificarProducto('SARTEN 24CM').$2, CategoriaGasto.menaje);
+      expect(clasificarProducto('CUBIERTOS 24P').$2, CategoriaGasto.menaje);
+      expect(clasificarProducto('DETERGENTE LIQ').$1, DestinoLinea.drogueria);
+      expect(clasificarProducto('BOLSAS BASURA').$1, DestinoLinea.drogueria);
+      expect(clasificarProducto('TOTAL').$1, DestinoLinea.ninguno);
+      expect(clasificarProducto('').$1, DestinoLinea.ninguno);
+    });
+
+    test('gana la palabra más larga y respeta el inicio de palabra', () {
+      expect(clasificarProducto('TOMATE FRITO').$2, CategoriaGasto.despensa);
+      expect(clasificarProducto('TOMATE PERA').$2, CategoriaGasto.frutaVerdura);
+      expect(clasificarProducto('AGUACATE').$2, CategoriaGasto.frutaVerdura);
+      expect(clasificarProducto('AGUA MINERAL').$2, CategoriaGasto.bebidas);
+      expect(clasificarProducto('GELATINA FRESA').$1, DestinoLinea.gasto);
+      expect(
+        clasificarProducto('MERLUZA CONGELADA').$2,
+        CategoriaGasto.congelados,
+      );
+      expect(clasificarProducto('COSA RARA').$2, CategoriaGasto.otros);
+    });
+
+    test('un ingrediente reconocido nunca es droguería', () {
+      expect(
+        clasificarProducto('LIMPIA POLLO', baseId: 2).$1,
+        DestinoLinea.gasto,
+      );
+    });
+  });
+
+  group('leerTicket', () {
+    test('lee precios, quita totales y une precios sueltos', () {
+      const texto = '''
+MERCADONA S.A.
+LECHE ENT 1L 0,95
+PECHUGA POLLO
+4,50
+DETERGENTE 3,20
+SERVILLETAS 1,10 €
+TOTAL 9,75
+TARJETA 9,75
+''';
+      final lineas = leerTicket(texto, _catalogo);
+      expect(lineas.map((l) => l.texto), [
+        'MERCADONA S.A.',
+        'LECHE ENT 1L',
+        'PECHUGA POLLO',
+        'DETERGENTE',
+        'SERVILLETAS',
+      ]);
+      expect(lineas[1].importe, 0.95);
+      expect(lineas[1].baseId, 1);
+      expect(lineas[2].importe, 4.5);
+      expect(lineas[2].categoria, CategoriaGasto.carne);
+      expect(lineas[3].destino, DestinoLinea.drogueria);
+      expect(lineas[4].categoria, CategoriaGasto.menaje);
+      expect(lineas[0].importe, isNull);
+
+      final gastos = gastosDeTicket(lineas, Dia(2026, 12, 10));
+      expect(gastos.map((g) => g.importe), [0.95, 4.5, 1.1]);
+    });
+
+    test('las correcciones de la casa mandan', () {
+      final lineas = leerTicket(
+        'MERCADONA S.A.\nLIMPIA CRISTALES 2,00',
+        _catalogo,
+        aprendido: {
+          claveTicket('MERCADONA S.A.'): (
+            destino: DestinoLinea.ninguno,
+            categoria: CategoriaGasto.otros,
+          ),
+          claveTicket('LIMPIA CRISTALES'): (
+            destino: DestinoLinea.gasto,
+            categoria: CategoriaGasto.menaje,
+          ),
+        },
+      );
+      expect(lineas.single.categoria, CategoriaGasto.menaje);
+      expect(lineas.single.copiar(importe: 3).importe, 3);
+      expect(
+        lineas.single
+            .copiar(
+              destino: DestinoLinea.drogueria,
+              categoria: CategoriaGasto.otros,
+            )
+            .destino,
+        DestinoLinea.drogueria,
+      );
+    });
+
+    test('claveTicket ignora cifras y tildes', () {
+      expect(claveTicket('LECHE ENT 1L'), claveTicket('Leche ent 6L'));
+      expect(claveTicket('Plátano 1,2kg'), 'platano kg');
+    });
+  });
+
+  group('gasto', () {
+    final dic = Dia(2026, 12, 3);
+    final nov = Dia(2026, 11, 20);
+    Gasto g(Dia dia, double importe, CategoriaGasto c, {int? baseId}) => Gasto(
+      id: 0,
+      dia: dia,
+      texto: 'x',
+      categoria: c,
+      importe: importe,
+      baseId: baseId,
+    );
+
+    test('resume por partida y compara con el mes anterior', () {
+      final gastos = [
+        g(dic, 10, CategoriaGasto.carne),
+        g(dic, 4, CategoriaGasto.frutaVerdura),
+        g(dic, 6, CategoriaGasto.carne),
+        g(nov, 10, CategoriaGasto.carne),
+        Gasto(
+          id: 0,
+          dia: dic,
+          texto: 'leche',
+          categoria: CategoriaGasto.lacteosHuevos,
+          importe: 1,
+          tipo: TipoGasto.merma,
+        ),
+      ];
+      final r = resumirGasto(gastos, 2026, 12);
+      expect(r.total, 20);
+      expect(r.porCategoria.keys.first, CategoriaGasto.carne);
+      expect(r.porCategoria[CategoriaGasto.carne], 16);
+      expect(r.totalAnterior, 10);
+      expect(r.variacion, 1);
+      expect(r.mermas, 1);
+      expect(resumirGasto(gastos, 2026, 11).variacion, isNull);
+      expect(
+        resumirGasto(
+          [g(Dia(2025, 12, 1), 5, CategoriaGasto.pan)],
+          2026,
+          1,
+        ).totalAnterior,
+        5,
+      );
+    });
+
+    test('la merma se valora al último precio pagado', () {
+      final precios = ultimosPrecios([
+        g(nov, 1.2, CategoriaGasto.lacteosHuevos, baseId: 1),
+        g(dic, 0.95, CategoriaGasto.lacteosHuevos, baseId: 1),
+        g(dic, 3, CategoriaGasto.otros),
+      ]);
+      expect(precios, {1: 0.95});
+      final merma = mermaDe(_catalogo.first, precios, dic)!;
+      expect(merma.importe, 0.95);
+      expect(merma.tipo, TipoGasto.merma);
+      expect(merma.categoria, CategoriaGasto.lacteosHuevos);
+      expect(mermaDe(_catalogo[2], precios, dic), isNull);
+    });
+
+    test('no admite importes negativos ni texto vacío', () {
+      expect(
+        () => g(dic, -1, CategoriaGasto.otros),
+        throwsA(isA<ErrorDominio>()),
+      );
+      expect(
+        () => Gasto(
+          id: 0,
+          dia: dic,
+          texto: ' ',
+          categoria: CategoriaGasto.otros,
+          importe: 1,
+        ),
+        throwsA(isA<ErrorDominio>()),
+      );
+    });
+  });
+
+  group('lista de la compra', () {
+    test('reconoce sección e ingrediente y no repite', () {
+      final leche = articuloDeTexto('Leche', _catalogo);
+      expect(leche.seccion, CategoriaGasto.lacteosHuevos);
+      expect(leche.baseId, 1);
+      final nuevos = sinRepetir(
+        [leche],
+        [
+          articuloDeTexto('leche entera', _catalogo),
+          articuloDeTexto('Servilletas', _catalogo),
+          articuloDeTexto('servilletas', _catalogo),
+          articuloDeTexto('tomates', _catalogo, origen: OrigenLista.receta),
+        ],
+      );
+      expect(nuevos.map((a) => a.texto), ['Servilletas', 'tomates']);
+      expect(nuevos.last.origen, OrigenLista.receta);
+      // Lo que ya está en el carro no bloquea volver a apuntarlo.
+      expect(sinRepetir([leche.marcar(comprado: true)], [leche]), hasLength(1));
+    });
+
+    test('ordena por secciones y deja lo comprado al final', () {
+      final lista = ordenarParaTienda([
+        articuloDeTexto('servilletas', _catalogo),
+        articuloDeTexto('tomate', _catalogo).marcar(comprado: true),
+        articuloDeTexto('yogures', _catalogo),
+        articuloDeTexto('manzanas', _catalogo),
+        articuloDeTexto('leche', _catalogo),
+      ]);
+      expect(lista.map((a) => a.texto), [
+        'manzanas',
+        'leche',
+        'yogures',
+        'servilletas',
+        'tomate',
+      ]);
+    });
+  });
+}
