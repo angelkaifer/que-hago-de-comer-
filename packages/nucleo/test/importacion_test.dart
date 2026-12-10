@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:nucleo/nucleo.dart';
 import 'package:test/test.dart';
 
@@ -51,18 +53,23 @@ const _grafo = '''
 }''';
 
 class _WebFalsa implements ClienteWeb {
-  _WebFalsa(this.html, {this.falla = false});
+  _WebFalsa(this.html, {this.falla = false, this.error});
 
   final String html;
   final bool falla;
+  final ErrorDescarga? error;
   int llamadas = 0;
 
   @override
   Future<String> descargar(Uri url) async {
     llamadas++;
+    if (error != null) throw error!;
     if (falla) throw Exception('sin red');
     return html;
   }
+
+  @override
+  Future<Uint8List> descargarFichero(Uri url) async => Uint8List(0);
 }
 
 void main() {
@@ -176,6 +183,121 @@ void main() {
       final r = await ImportarReceta(web: web, recetas: recetas)('$url');
       expect((r as YaImportada).receta.id, guardada.id);
       expect(web.llamadas, 0);
+    });
+
+    test('enlaces sin esquema y con signos al final', () {
+      expect(
+        ImportarReceta.enlaceEn('mira www.recetas.example/lentejas.')
+            .toString(),
+        'https://www.recetas.example/lentejas',
+      );
+      expect(
+        ImportarReceta.enlaceEn('(https://a.example/b)').toString(),
+        'https://a.example/b',
+      );
+      expect(ImportarReceta.enlaceEn('www'), isNull);
+      expect(ImportarReceta.enlaceEn('hola www.'), isNull);
+    });
+
+    test('un enlace a un PDF o una foto se lee como fichero', () async {
+      final web = _WebFalsa('');
+      final pdf = await ImportarReceta(web: web, recetas: recetas)(
+        'https://a.example/libro.PDF',
+      );
+      expect(pdf, isA<EnlaceAFichero>());
+      expect((pdf as EnlaceAFichero).extension, '.pdf');
+      expect(web.llamadas, 0);
+      final foto = await ImportarReceta(
+        web: _WebFalsa(
+          '',
+          error: const ErrorDescarga(
+            MotivoDescarga.noEsPagina,
+            tipo: 'image/jpeg; q=1',
+          ),
+        ),
+        recetas: recetas,
+      )('https://a.example/foto');
+      expect((foto as EnlaceAFichero).extension, '.jpg');
+      await expectLater(
+        ImportarReceta(
+          web: _WebFalsa(
+            '',
+            error: const ErrorDescarga(
+              MotivoDescarga.noEsPagina,
+              tipo: 'application/zip',
+            ),
+          ),
+          recetas: recetas,
+        )('https://a.example/x'),
+        throwsA(isA<ErrorDominio>()),
+      );
+      expect(extensionDeTipo('image/heif'), '.heic');
+      expect(extensionDeTipo('image/png'), '.png');
+      expect(extensionDeTipo('image/webp'), '.webp');
+      expect(extensionDeTipo(null), isNull);
+    });
+
+    test('cada fallo de descarga tiene su mensaje', () async {
+      Future<String> mensaje(ErrorDescarga e) async {
+        try {
+          await ImportarReceta(
+            web: _WebFalsa('', error: e),
+            recetas: recetas,
+          )('$url');
+        } on ErrorDominio catch (x) {
+          return x.mensaje;
+        }
+        return '';
+      }
+
+      expect(
+        await mensaje(const ErrorDescarga(MotivoDescarga.noEncontrada)),
+        contains('No encuentro esa dirección'),
+      );
+      expect(
+        await mensaje(const ErrorDescarga(MotivoDescarga.sinConexion)),
+        contains('conexión'),
+      );
+      expect(
+        await mensaje(const ErrorDescarga(MotivoDescarga.tiempo)),
+        contains('tarda'),
+      );
+      expect(
+        await mensaje(const ErrorDescarga(MotivoDescarga.demasiadoGrande)),
+        contains('grande'),
+      );
+      expect(
+        await mensaje(
+          const ErrorDescarga(MotivoDescarga.respuesta, codigo: 404),
+        ),
+        contains('no existe (error 404)'),
+      );
+      expect(
+        await mensaje(
+          const ErrorDescarga(MotivoDescarga.respuesta, codigo: 403),
+        ),
+        contains('no deja'),
+      );
+      expect(
+        await mensaje(
+          const ErrorDescarga(MotivoDescarga.respuesta, codigo: 503),
+        ),
+        contains('error 503'),
+      );
+      expect(
+        await mensaje(
+          const ErrorDescarga(MotivoDescarga.respuesta, codigo: 418),
+        ),
+        contains('error 418'),
+      );
+      expect(
+        const ErrorDescarga(MotivoDescarga.noEsPagina).mensaje,
+        contains('fichero'),
+      );
+      expect(
+        const ErrorDescarga(MotivoDescarga.tiempo).toString(),
+        contains('tiempo'),
+      );
     });
 
     test('errores claros', () async {
