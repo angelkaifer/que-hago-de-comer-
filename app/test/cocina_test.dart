@@ -32,19 +32,19 @@ void main() {
     await abrir(tester, hoy, comensales: familia);
     await abrirLentejas(tester);
 
-    expect(find.text('50 min'), findsOneWidget);
+    expect(find.text('55 min'), findsOneWidget);
     expect(find.text('Contiene apio'), findsOneWidget);
     await buscar(tester, find.text('Hoy coméis 2'));
     expect(find.text('Hoy coméis 2'), findsOneWidget);
 
-    await buscar(tester, find.text('lentejas'));
-    await tocar(tester, find.text('lentejas'));
-    final tachado = tester.widget<Text>(find.text('lentejas'));
+    await buscar(tester, find.text('lentejas pardinas'));
+    await tocar(tester, find.text('lentejas pardinas'));
+    final tachado = tester.widget<Text>(find.text('lentejas pardinas'));
     expect(tachado.style?.decoration, TextDecoration.lineThrough);
 
     await verPasos(tester);
-    await buscar(tester, find.text('40 min'));
-    expect(find.text('40 min'), findsOneWidget);
+    await buscar(tester, find.text('30 min'));
+    expect(find.text('30 min'), findsOneWidget);
     expect(find.text('200 g de lentejas'), findsOneWidget);
   });
 
@@ -62,34 +62,36 @@ void main() {
     await tocar(tester, find.text('Empezar a cocinar'));
 
     // Lucía es alérgica al gluten: primero, el paso de higiene.
-    expect(find.text('PASO 1 DE 4'), findsOneWidget);
+    expect(find.text('PASO 1 DE 9'), findsOneWidget);
     expect(find.textContaining('Hay alergia a gluten'), findsOneWidget);
     expect(find.textContaining('No reutilices aceite'), findsOneWidget);
     await tocar(tester, find.text('Siguiente'));
     expect(find.text('Anterior'), findsOneWidget);
     await tocar(tester, find.byTooltip('Leer el paso en voz alta'));
-    expect(voz.leidos.single, startsWith('Paso 2 de 4. Sofríe la cebolla'));
-
-    await tocar(tester, find.text('Siguiente'));
+    expect(voz.leidos.single, startsWith('Paso 2 de 9. Lava las lentejas'));
     expect(find.text('En este paso'), findsOneWidget);
     expect(find.text('200 g de lentejas'), findsOneWidget);
 
-    await tocar(tester, find.text('Siguiente'));
-    expect(find.text('40:00'), findsOneWidget);
+    for (var i = 0; i < 6; i++) {
+      await tocar(tester, find.text('Siguiente'));
+    }
+    expect(find.text('30:00'), findsOneWidget);
     await tocar(tester, find.text('Iniciar'));
     await tester.pump(const Duration(seconds: 2));
-    expect(find.textContaining(RegExp(r'^39:5\d$')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^29:5\d$')), findsOneWidget);
     expect(find.text('Pausar'), findsOneWidget);
 
     await tocar(tester, find.text('Anterior'));
-    final chip = find.textContaining('Paso 4: 39:5');
+    final chip = find.textContaining('Paso 8: 29:5');
     expect(chip, findsOneWidget);
     await tocar(tester, chip);
-    expect(find.text('PASO 4 DE 4'), findsOneWidget);
+    expect(find.text('PASO 8 DE 9'), findsOneWidget);
 
-    await tester.pump(const Duration(minutes: 40));
-    expect(find.text('¡Tiempo! Paso 4'), findsOneWidget);
+    await tester.pump(const Duration(minutes: 30));
+    expect(find.text('¡Tiempo! Paso 8'), findsOneWidget);
     expect(find.text('Iniciar'), findsOneWidget);
+
+    await tocar(tester, find.text('Siguiente'));
 
     await tocar(tester, find.text('Terminar'));
     expect(find.text('¡Listo! Buen provecho'), findsOneWidget);
