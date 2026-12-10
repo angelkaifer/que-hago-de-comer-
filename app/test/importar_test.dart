@@ -75,7 +75,8 @@ void main() {
       extra: [clienteWebProvider.overrideWithValue(_WebFija())],
     );
     await tocar(tester, find.text('Recetario'));
-    await tocar(tester, find.byTooltip('Importar recetas'));
+    await tocar(tester, find.text('Nueva receta'));
+    await tocar(tester, find.text('Importar receta'));
     await tester.enterText(
       find.byType(TextField),
       'Mira https://recetas.example.org/pollo',
@@ -101,7 +102,11 @@ void main() {
     expect(guardada.alergenosRevisados, isTrue);
 
     await tocar(tester, find.byType(BackButton));
-    await tocar(tester, find.byTooltip('Importar recetas'));
+    // Espera a que se vaya el aviso de «guardada», que tapa el botón.
+    await tester.pump(const Duration(seconds: 10));
+    await asentar(tester);
+    await tocar(tester, find.text('Nueva receta'));
+    await tocar(tester, find.text('Importar receta'));
     await tester.enterText(
       find.byType(TextField),
       'https://recetas.example.org/pollo',
@@ -119,7 +124,8 @@ void main() {
       comensales: familia,
     );
     await tocar(tester, find.text('Recetario'));
-    await tocar(tester, find.byTooltip('Importar recetas'));
+    await tocar(tester, find.text('Nueva receta'));
+    await tocar(tester, find.text('Importar receta'));
     await tocar(tester, find.text('Leer'));
     expect(
       find.text('Pega un enlace o un texto, o elige un fichero.'),

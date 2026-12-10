@@ -70,6 +70,7 @@ void main() {
     final db = await abrir(tester, hoy, comensales: familia);
     await tocar(tester, find.text('Recetario'));
     await tocar(tester, find.text('Nueva receta'));
+    await tocar(tester, find.text('Escribir receta'));
     await escribir(
       tester,
       find.widgetWithText(TextFormField, 'Título'),
@@ -187,9 +188,11 @@ void main() {
     await tester.enterText(find.byType(TextField), 'lentejas');
     await asentar(tester);
     expect(find.text('Lentejas estofadas'), findsOneWidget);
-    await tocar(tester, find.widgetWithText(FilterChip, 'Rápidas'));
+    await tocar(tester, find.text('Tiempo'));
+    await tocar(tester, find.text('≤ 30 min').last);
     expect(find.text('Lentejas estofadas'), findsNothing);
-    // Sin despensa no se ofrece «Con lo que hay».
-    expect(find.widgetWithText(FilterChip, 'Con lo que hay'), findsNothing);
+    // Sin despensa no se ofrece «Con lo que hay en casa».
+    await tocar(tester, find.text('Ingredientes'));
+    expect(find.text('Con lo que hay en casa'), findsNothing);
   });
 }
