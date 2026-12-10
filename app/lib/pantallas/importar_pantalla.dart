@@ -1,9 +1,13 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../datos/proveedores.dart';
 import '../importar/lector_entradas.dart';
@@ -62,7 +66,10 @@ class _ImportarState extends ConsumerState<ImportarPantalla> {
   }
 
   /// Ejecuta una lectura mostrando el progreso y los errores.
-  Future<void> _leer(Future<List<RecetaEncontrada>?> Function() leer) async {
+  Future<void> _leer(
+    Future<List<RecetaEncontrada>?> Function() leer, {
+    String? sinRecetas,
+  }) async {
     setState(() {
       _cargando = true;
       _error = null;
@@ -72,7 +79,7 @@ class _ImportarState extends ConsumerState<ImportarPantalla> {
       final encontradas = await leer();
       if (!mounted || encontradas == null) return;
       if (encontradas.isEmpty) {
-        setState(() => _error = textos.importarNada);
+        setState(() => _error = sinRecetas ?? textos.importarNada);
         return;
       }
       context.pushReplacement('/importar/revisar', extra: encontradas);
@@ -108,10 +115,38 @@ class _ImportarState extends ConsumerState<ImportarPantalla> {
             return [await leer.estructurada(receta, foto: foto)];
           case Varias(:final recetas):
             return recetas;
+          case EnlaceAFichero(:final url, :final extension):
+            return _leerEnlaceAFichero(url, extension);
         }
       }
       return leer(Documento.deTexto(texto, origen: 'Texto'));
-    });
+    }, sinRecetas: textos.importarNadaTexto);
+  }
+
+  /// Descarga un PDF o una imagen enlazados y los lee como un fichero.
+  Future<List<RecetaEncontrada>> _leerEnlaceAFichero(
+    Uri url,
+    String extension,
+  ) async {
+    final Uint8List bytes;
+    try {
+      bytes = await ref.read(clienteWebProvider).descargarFichero(url);
+    } on ErrorDescarga catch (e) {
+      throw ErrorDominio(e.mensaje);
+    }
+    final carpeta = await getTemporaryDirectory();
+    final fichero = File('${carpeta.path}/enlace$extension');
+    await fichero.writeAsBytes(bytes, flush: true);
+    try {
+      final documento = await ref
+          .read(lectorEntradasProvider)
+          .fichero(fichero.path);
+      return await ref
+          .read(leerDocumentoProvider)
+          .call(documento, url: url.toString());
+    } finally {
+      if (fichero.existsSync()) await fichero.delete();
+    }
   }
 
   Future<void> _leerFicheros(List<String> rutas) => _leer(() async {

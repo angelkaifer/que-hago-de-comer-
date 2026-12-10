@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:nucleo/nucleo.dart';
 import 'package:test/test.dart';
@@ -18,6 +19,9 @@ class _Web implements ClienteWeb {
   final String html;
   @override
   Future<String> descargar(Uri url) async => html;
+
+  @override
+  Future<Uint8List> descargarFichero(Uri url) async => Uint8List(0);
 }
 
 void main() {
