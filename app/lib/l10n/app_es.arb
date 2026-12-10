@@ -605,7 +605,6 @@
   },
   "pasoPista": "Empieza aquí a escribir",
   "anadirPaso": "Añadir paso",
-  "avisoAlergenos": "Revisa la etiqueta de cada producto: caldos, embutidos, salsas o pan rallado pueden llevar alérgenos que la receta no declara. La app te ayuda a organizarte, pero no sustituye a la etiqueta ni al consejo médico. Ante una reacción grave, llama al 112.",
   "filtroEstilo": "Estilo",
   "filtroTecnica": "Técnica",
   "filtroFormato": "Formato",
@@ -619,5 +618,34 @@
       }
     }
   },
-  "anadirPaso": "Añadir paso"
+  "listoCuando": "Listo cuando",
+  "errorTipico": "Ojo:",
+  "fuego": "Fuego:",
+  "porQue": "Por qué:",
+  "mientrasTanto": "Mientras:",
+  "higiene": "Higiene:",
+  "verTecnica": "Cómo se hace: {tecnica}",
+  "@verTecnica": {
+    "placeholders": {
+      "tecnica": {
+        "type": "String"
+      }
+    }
+  },
+  "glosario": "Glosario de técnicas",
+  "claveDelPlato": "La clave:",
+  "utensilios": "Necesitas:",
+  "quienCocina": "¿Quién cocina?",
+  "cocina": "Cocina {nombre}",
+  "@cocina": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "nivelCocina": "Cuando cocina, quiere las recetas en",
+  "noCocina": "No cocina",
+  "nivelCocinaAyuda": "Cambia el detalle de los pasos: Recordatorio, Normal o Paso a paso.",
+  "cambiar": "Cambiar"
 }

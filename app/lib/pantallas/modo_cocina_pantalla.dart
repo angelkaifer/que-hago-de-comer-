@@ -16,6 +16,8 @@ import '../comun/reloj.dart';
 import '../datos/consultas.dart';
 import '../hoy/peticion.dart';
 import '../l10n/app_localizations.dart';
+import '../recetas/nivel.dart';
+import '../recetas/paso_guiado_vista.dart';
 import '../tema/paleta.dart';
 import '../tema/tema.dart';
 
@@ -27,7 +29,15 @@ class DatosCocina {
   /// Args:
   ///   raciones: raciones elegidas en la ficha.
   ///   yaApuntada: la receta ya está apuntada como comida de hoy.
-  const DatosCocina({required this.raciones, this.yaApuntada = false});
+  ///   nivel: nivel de detalle de los pasos.
+  const DatosCocina({
+    required this.raciones,
+    this.yaApuntada = false,
+    this.nivel = NivelCocina.normal,
+  });
+
+  /// Nivel de detalle de los pasos.
+  final NivelCocina nivel;
 
   /// Raciones elegidas en la ficha.
   final int raciones;
@@ -200,15 +210,18 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
     final textos = Textos.of(context);
     final tema = Theme.of(context);
     const c = Paleta.oscuro;
-    final total = receta.pasos.length;
-    final texto = receta.pasos[_paso];
+    final pasos = pasosAMostrar(
+      receta,
+      widget.datos.nivel,
+      ref.watch(alergiasMesaProvider),
+    );
+    final total = pasos.length;
+    final paso = pasos[_paso.clamp(0, total - 1)];
+    final texto = paso.texto;
     final factor = widget.datos.raciones / receta.raciones;
     final lineas = [for (final l in receta.ingredientes) l.texto];
-    final usa = [
-      for (final j in ingredientesDelPaso(texto, lineas))
-        escalarIngrediente(lineas[j], factor),
-    ];
-    final duracion = duracionEnPaso(texto);
+    final usa = cantidadesDe(paso, lineas, factor);
+    final duracion = duracionDe(paso);
     final ultimo = _paso == total - 1;
     final relojAqui = _pasoReloj == _paso;
     final mostrado = relojAqui ? _restante : duracion;
@@ -255,9 +268,25 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
         const SizedBox(height: 16),
         Expanded(
           child: SingleChildScrollView(
-            child: Text(
-              texto,
-              style: tema.textTheme.headlineSmall?.copyWith(height: 1.3),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (paso.fase case final f?)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text(
+                      f,
+                      style: tema.textTheme.titleMedium?.copyWith(
+                        color: c.textoSecundario,
+                      ),
+                    ),
+                  ),
+                Text(
+                  texto,
+                  style: tema.textTheme.headlineSmall?.copyWith(height: 1.3),
+                ),
+                DetallesPaso(paso, oscuro: true),
+              ],
             ),
           ),
         ),
@@ -340,8 +369,14 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
               height: 64,
               child: IconButton.outlined(
                 tooltip: textos.leerPaso,
-                onPressed: () =>
-                    _voz.leer('${textos.pasoDe(_paso + 1, total)}. $texto'),
+                onPressed: () => _voz.leer(
+                  [
+                    '${textos.pasoDe(_paso + 1, total)}.',
+                    texto,
+                    ?paso.listoCuando,
+                    ...paso.criticos,
+                  ].join(' '),
+                ),
                 icon: const Icon(Icons.volume_up_outlined),
               ),
             ),

@@ -7,6 +7,9 @@ class Comensales extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get nombre => text().withLength(min: 1, max: 60)();
   BoolColumn get activo => boolean().withDefault(const Constant(true))();
+
+  /// Detalle de las recetas cuando cocina; null si no cocina (esquema 4).
+  TextColumn get nivelCocina => textEnum<NivelCocina>().nullable()();
   TextColumn get creadoEn => text()();
 }
 
@@ -97,6 +100,9 @@ class Recetas extends Table {
 
   /// Papel en la comida (esquema 3).
   TextColumn get formato => textEnum<Formato>().nullable()();
+
+  /// Guion por fases en JSON compacto (esquema 4).
+  TextColumn get guion => text().nullable()();
   TextColumn get creadaEn => text()();
   TextColumn get actualizadaEn => text()();
 

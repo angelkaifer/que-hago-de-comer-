@@ -5,6 +5,7 @@ import 'dieta.dart';
 import 'error_dominio.dart';
 import 'facetas.dart';
 import 'grupo_plato.dart';
+import 'guion.dart';
 import 'ingrediente.dart';
 import 'momento.dart';
 
@@ -32,6 +33,8 @@ class Receta {
   ///   estilo: estilo del plato (cuchara, italiana…), o null si no se sabe.
   ///   tecnica: técnica principal de cocción, o null.
   ///   formato: papel en la comida (único, primero…), o null.
+  ///   guion: pasos estructurados por fases para leer por niveles, o null
+  ///     si la receta solo tiene pasos en texto.
   ///
   /// Throws:
   ///   ErrorDominio: si algún dato no es válido.
@@ -59,6 +62,7 @@ class Receta {
     this.estilo,
     this.tecnica,
     this.formato,
+    this.guion,
   }) : titulo = textoObligatorio(titulo, 'El título'),
        nota = (nota ?? '').trim().isEmpty ? null : nota!.trim(),
        etiquetas = Set.unmodifiable(
@@ -144,6 +148,9 @@ class Receta {
   /// Papel del plato en la comida.
   final Formato? formato;
 
+  /// Pasos estructurados por fases, para leerlos por nivel de cocina.
+  final GuionReceta? guion;
+
   /// Ingredientes base reconocidos en la receta.
   Set<int> get bases =>
       ingredientes.map((i) => i.baseId).whereType<int>().toSet();
@@ -171,11 +178,15 @@ class Receta {
     Estilo? estilo,
     Tecnica? tecnica,
     Formato? formato,
+    List<String>? pasos,
+    int? minutos,
+    GuionReceta? guion,
+    bool sinGuion = false,
   }) => Receta(
     id: id ?? this.id,
     titulo: titulo ?? this.titulo,
     grupo: grupo,
-    minutos: minutos,
+    minutos: minutos ?? this.minutos,
     raciones: raciones,
     aptaComida: aptaComida,
     aptaCena: aptaCena,
@@ -185,7 +196,7 @@ class Receta {
     alergenosRevisados: alergenosRevisados ?? this.alergenosRevisados,
     dietasQueCumple: dietasQueCumple ?? this.dietasQueCumple,
     ingredientes: ingredientes ?? this.ingredientes,
-    pasos: pasos,
+    pasos: pasos ?? this.pasos,
     archivada: archivada ?? this.archivada,
     nota: nota ?? this.nota,
     foto: sinFoto ? null : foto ?? this.foto,
@@ -195,6 +206,7 @@ class Receta {
     estilo: estilo ?? this.estilo,
     tecnica: tecnica ?? this.tecnica,
     formato: formato ?? this.formato,
+    guion: sinGuion ? null : guion ?? this.guion,
   );
 
   /// Completa las facetas que falten (estilo, técnica, formato) con lo que
@@ -248,6 +260,7 @@ class Receta {
     estilo: estilo,
     tecnica: tecnica,
     formato: formato,
+    guion: guion,
   );
 }
 

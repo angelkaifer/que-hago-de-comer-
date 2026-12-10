@@ -48,6 +48,15 @@ class $ComensalesTable extends Comensales
     ),
     defaultValue: const Constant(true),
   );
+  @override
+  late final GeneratedColumnWithTypeConverter<NivelCocina?, String>
+  nivelCocina = GeneratedColumn<String>(
+    'nivel_cocina',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  ).withConverter<NivelCocina?>($ComensalesTable.$converternivelCocinan);
   static const VerificationMeta _creadoEnMeta = const VerificationMeta(
     'creadoEn',
   );
@@ -60,7 +69,13 @@ class $ComensalesTable extends Comensales
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [id, nombre, activo, creadoEn];
+  List<GeneratedColumn> get $columns => [
+    id,
+    nombre,
+    activo,
+    nivelCocina,
+    creadoEn,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -119,6 +134,12 @@ class $ComensalesTable extends Comensales
         DriftSqlType.bool,
         data['${effectivePrefix}activo'],
       )!,
+      nivelCocina: $ComensalesTable.$converternivelCocinan.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}nivel_cocina'],
+        ),
+      ),
       creadoEn: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}creado_en'],
@@ -130,17 +151,26 @@ class $ComensalesTable extends Comensales
   $ComensalesTable createAlias(String alias) {
     return $ComensalesTable(attachedDatabase, alias);
   }
+
+  static JsonTypeConverter2<NivelCocina, String, String> $converternivelCocina =
+      const EnumNameConverter<NivelCocina>(NivelCocina.values);
+  static JsonTypeConverter2<NivelCocina?, String?, String?>
+  $converternivelCocinan = JsonTypeConverter2.asNullable($converternivelCocina);
 }
 
 class FilaComensal extends DataClass implements Insertable<FilaComensal> {
   final int id;
   final String nombre;
   final bool activo;
+
+  /// Detalle de las recetas cuando cocina; null si no cocina (esquema 4).
+  final NivelCocina? nivelCocina;
   final String creadoEn;
   const FilaComensal({
     required this.id,
     required this.nombre,
     required this.activo,
+    this.nivelCocina,
     required this.creadoEn,
   });
   @override
@@ -149,6 +179,11 @@ class FilaComensal extends DataClass implements Insertable<FilaComensal> {
     map['id'] = Variable<int>(id);
     map['nombre'] = Variable<String>(nombre);
     map['activo'] = Variable<bool>(activo);
+    if (!nullToAbsent || nivelCocina != null) {
+      map['nivel_cocina'] = Variable<String>(
+        $ComensalesTable.$converternivelCocinan.toSql(nivelCocina),
+      );
+    }
     map['creado_en'] = Variable<String>(creadoEn);
     return map;
   }
@@ -158,6 +193,9 @@ class FilaComensal extends DataClass implements Insertable<FilaComensal> {
       id: Value(id),
       nombre: Value(nombre),
       activo: Value(activo),
+      nivelCocina: nivelCocina == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nivelCocina),
       creadoEn: Value(creadoEn),
     );
   }
@@ -171,6 +209,9 @@ class FilaComensal extends DataClass implements Insertable<FilaComensal> {
       id: serializer.fromJson<int>(json['id']),
       nombre: serializer.fromJson<String>(json['nombre']),
       activo: serializer.fromJson<bool>(json['activo']),
+      nivelCocina: $ComensalesTable.$converternivelCocinan.fromJson(
+        serializer.fromJson<String?>(json['nivelCocina']),
+      ),
       creadoEn: serializer.fromJson<String>(json['creadoEn']),
     );
   }
@@ -181,6 +222,9 @@ class FilaComensal extends DataClass implements Insertable<FilaComensal> {
       'id': serializer.toJson<int>(id),
       'nombre': serializer.toJson<String>(nombre),
       'activo': serializer.toJson<bool>(activo),
+      'nivelCocina': serializer.toJson<String?>(
+        $ComensalesTable.$converternivelCocinan.toJson(nivelCocina),
+      ),
       'creadoEn': serializer.toJson<String>(creadoEn),
     };
   }
@@ -189,11 +233,13 @@ class FilaComensal extends DataClass implements Insertable<FilaComensal> {
     int? id,
     String? nombre,
     bool? activo,
+    Value<NivelCocina?> nivelCocina = const Value.absent(),
     String? creadoEn,
   }) => FilaComensal(
     id: id ?? this.id,
     nombre: nombre ?? this.nombre,
     activo: activo ?? this.activo,
+    nivelCocina: nivelCocina.present ? nivelCocina.value : this.nivelCocina,
     creadoEn: creadoEn ?? this.creadoEn,
   );
   FilaComensal copyWithCompanion(ComensalesCompanion data) {
@@ -201,6 +247,9 @@ class FilaComensal extends DataClass implements Insertable<FilaComensal> {
       id: data.id.present ? data.id.value : this.id,
       nombre: data.nombre.present ? data.nombre.value : this.nombre,
       activo: data.activo.present ? data.activo.value : this.activo,
+      nivelCocina: data.nivelCocina.present
+          ? data.nivelCocina.value
+          : this.nivelCocina,
       creadoEn: data.creadoEn.present ? data.creadoEn.value : this.creadoEn,
     );
   }
@@ -211,13 +260,14 @@ class FilaComensal extends DataClass implements Insertable<FilaComensal> {
           ..write('id: $id, ')
           ..write('nombre: $nombre, ')
           ..write('activo: $activo, ')
+          ..write('nivelCocina: $nivelCocina, ')
           ..write('creadoEn: $creadoEn')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, nombre, activo, creadoEn);
+  int get hashCode => Object.hash(id, nombre, activo, nivelCocina, creadoEn);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -225,6 +275,7 @@ class FilaComensal extends DataClass implements Insertable<FilaComensal> {
           other.id == this.id &&
           other.nombre == this.nombre &&
           other.activo == this.activo &&
+          other.nivelCocina == this.nivelCocina &&
           other.creadoEn == this.creadoEn);
 }
 
@@ -232,17 +283,20 @@ class ComensalesCompanion extends UpdateCompanion<FilaComensal> {
   final Value<int> id;
   final Value<String> nombre;
   final Value<bool> activo;
+  final Value<NivelCocina?> nivelCocina;
   final Value<String> creadoEn;
   const ComensalesCompanion({
     this.id = const Value.absent(),
     this.nombre = const Value.absent(),
     this.activo = const Value.absent(),
+    this.nivelCocina = const Value.absent(),
     this.creadoEn = const Value.absent(),
   });
   ComensalesCompanion.insert({
     this.id = const Value.absent(),
     required String nombre,
     this.activo = const Value.absent(),
+    this.nivelCocina = const Value.absent(),
     required String creadoEn,
   }) : nombre = Value(nombre),
        creadoEn = Value(creadoEn);
@@ -250,12 +304,14 @@ class ComensalesCompanion extends UpdateCompanion<FilaComensal> {
     Expression<int>? id,
     Expression<String>? nombre,
     Expression<bool>? activo,
+    Expression<String>? nivelCocina,
     Expression<String>? creadoEn,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (nombre != null) 'nombre': nombre,
       if (activo != null) 'activo': activo,
+      if (nivelCocina != null) 'nivel_cocina': nivelCocina,
       if (creadoEn != null) 'creado_en': creadoEn,
     });
   }
@@ -264,12 +320,14 @@ class ComensalesCompanion extends UpdateCompanion<FilaComensal> {
     Value<int>? id,
     Value<String>? nombre,
     Value<bool>? activo,
+    Value<NivelCocina?>? nivelCocina,
     Value<String>? creadoEn,
   }) {
     return ComensalesCompanion(
       id: id ?? this.id,
       nombre: nombre ?? this.nombre,
       activo: activo ?? this.activo,
+      nivelCocina: nivelCocina ?? this.nivelCocina,
       creadoEn: creadoEn ?? this.creadoEn,
     );
   }
@@ -286,6 +344,11 @@ class ComensalesCompanion extends UpdateCompanion<FilaComensal> {
     if (activo.present) {
       map['activo'] = Variable<bool>(activo.value);
     }
+    if (nivelCocina.present) {
+      map['nivel_cocina'] = Variable<String>(
+        $ComensalesTable.$converternivelCocinan.toSql(nivelCocina.value),
+      );
+    }
     if (creadoEn.present) {
       map['creado_en'] = Variable<String>(creadoEn.value);
     }
@@ -298,6 +361,7 @@ class ComensalesCompanion extends UpdateCompanion<FilaComensal> {
           ..write('id: $id, ')
           ..write('nombre: $nombre, ')
           ..write('activo: $activo, ')
+          ..write('nivelCocina: $nivelCocina, ')
           ..write('creadoEn: $creadoEn')
           ..write(')'))
         .toString();
@@ -1531,6 +1595,15 @@ class $RecetasTable extends Recetas with TableInfo<$RecetasTable, FilaReceta> {
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       ).withConverter<Formato?>($RecetasTable.$converterformaton);
+  static const VerificationMeta _guionMeta = const VerificationMeta('guion');
+  @override
+  late final GeneratedColumn<String> guion = GeneratedColumn<String>(
+    'guion',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _creadaEnMeta = const VerificationMeta(
     'creadaEn',
   );
@@ -1573,6 +1646,7 @@ class $RecetasTable extends Recetas with TableInfo<$RecetasTable, FilaReceta> {
     estilo,
     tecnica,
     formato,
+    guion,
     creadaEn,
     actualizadaEn,
   ];
@@ -1670,6 +1744,12 @@ class $RecetasTable extends Recetas with TableInfo<$RecetasTable, FilaReceta> {
       context.handle(
         _versionDeMeta,
         versionDe.isAcceptableOrUnknown(data['version_de']!, _versionDeMeta),
+      );
+    }
+    if (data.containsKey('guion')) {
+      context.handle(
+        _guionMeta,
+        guion.isAcceptableOrUnknown(data['guion']!, _guionMeta),
       );
     }
     if (data.containsKey('creada_en')) {
@@ -1784,6 +1864,10 @@ class $RecetasTable extends Recetas with TableInfo<$RecetasTable, FilaReceta> {
           data['${effectivePrefix}formato'],
         ),
       ),
+      guion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}guion'],
+      ),
       creadaEn: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}creada_en'],
@@ -1853,6 +1937,9 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
 
   /// Papel en la comida (esquema 3).
   final Formato? formato;
+
+  /// Guion por fases en JSON compacto (esquema 4).
+  final String? guion;
   final String creadaEn;
   final String actualizadaEn;
   const FilaReceta({
@@ -1874,6 +1961,7 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
     this.estilo,
     this.tecnica,
     this.formato,
+    this.guion,
     required this.creadaEn,
     required this.actualizadaEn,
   });
@@ -1930,6 +2018,9 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
         $RecetasTable.$converterformaton.toSql(formato),
       );
     }
+    if (!nullToAbsent || guion != null) {
+      map['guion'] = Variable<String>(guion);
+    }
     map['creada_en'] = Variable<String>(creadaEn);
     map['actualizada_en'] = Variable<String>(actualizadaEn);
     return map;
@@ -1965,6 +2056,9 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
       formato: formato == null && nullToAbsent
           ? const Value.absent()
           : Value(formato),
+      guion: guion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(guion),
       creadaEn: Value(creadaEn),
       actualizadaEn: Value(actualizadaEn),
     );
@@ -2006,6 +2100,7 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
       formato: $RecetasTable.$converterformaton.fromJson(
         serializer.fromJson<String?>(json['formato']),
       ),
+      guion: serializer.fromJson<String?>(json['guion']),
       creadaEn: serializer.fromJson<String>(json['creadaEn']),
       actualizadaEn: serializer.fromJson<String>(json['actualizadaEn']),
     );
@@ -2044,6 +2139,7 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
       'formato': serializer.toJson<String?>(
         $RecetasTable.$converterformaton.toJson(formato),
       ),
+      'guion': serializer.toJson<String?>(guion),
       'creadaEn': serializer.toJson<String>(creadaEn),
       'actualizadaEn': serializer.toJson<String>(actualizadaEn),
     };
@@ -2068,6 +2164,7 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
     Value<Estilo?> estilo = const Value.absent(),
     Value<Tecnica?> tecnica = const Value.absent(),
     Value<Formato?> formato = const Value.absent(),
+    Value<String?> guion = const Value.absent(),
     String? creadaEn,
     String? actualizadaEn,
   }) => FilaReceta(
@@ -2089,6 +2186,7 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
     estilo: estilo.present ? estilo.value : this.estilo,
     tecnica: tecnica.present ? tecnica.value : this.tecnica,
     formato: formato.present ? formato.value : this.formato,
+    guion: guion.present ? guion.value : this.guion,
     creadaEn: creadaEn ?? this.creadaEn,
     actualizadaEn: actualizadaEn ?? this.actualizadaEn,
   );
@@ -2116,6 +2214,7 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
       estilo: data.estilo.present ? data.estilo.value : this.estilo,
       tecnica: data.tecnica.present ? data.tecnica.value : this.tecnica,
       formato: data.formato.present ? data.formato.value : this.formato,
+      guion: data.guion.present ? data.guion.value : this.guion,
       creadaEn: data.creadaEn.present ? data.creadaEn.value : this.creadaEn,
       actualizadaEn: data.actualizadaEn.present
           ? data.actualizadaEn.value
@@ -2144,6 +2243,7 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
           ..write('estilo: $estilo, ')
           ..write('tecnica: $tecnica, ')
           ..write('formato: $formato, ')
+          ..write('guion: $guion, ')
           ..write('creadaEn: $creadaEn, ')
           ..write('actualizadaEn: $actualizadaEn')
           ..write(')'))
@@ -2151,7 +2251,7 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     titulo,
     grupo,
@@ -2170,9 +2270,10 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
     estilo,
     tecnica,
     formato,
+    guion,
     creadaEn,
     actualizadaEn,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2195,6 +2296,7 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
           other.estilo == this.estilo &&
           other.tecnica == this.tecnica &&
           other.formato == this.formato &&
+          other.guion == this.guion &&
           other.creadaEn == this.creadaEn &&
           other.actualizadaEn == this.actualizadaEn);
 }
@@ -2218,6 +2320,7 @@ class RecetasCompanion extends UpdateCompanion<FilaReceta> {
   final Value<Estilo?> estilo;
   final Value<Tecnica?> tecnica;
   final Value<Formato?> formato;
+  final Value<String?> guion;
   final Value<String> creadaEn;
   final Value<String> actualizadaEn;
   const RecetasCompanion({
@@ -2239,6 +2342,7 @@ class RecetasCompanion extends UpdateCompanion<FilaReceta> {
     this.estilo = const Value.absent(),
     this.tecnica = const Value.absent(),
     this.formato = const Value.absent(),
+    this.guion = const Value.absent(),
     this.creadaEn = const Value.absent(),
     this.actualizadaEn = const Value.absent(),
   });
@@ -2261,6 +2365,7 @@ class RecetasCompanion extends UpdateCompanion<FilaReceta> {
     this.estilo = const Value.absent(),
     this.tecnica = const Value.absent(),
     this.formato = const Value.absent(),
+    this.guion = const Value.absent(),
     required String creadaEn,
     required String actualizadaEn,
   }) : titulo = Value(titulo),
@@ -2292,6 +2397,7 @@ class RecetasCompanion extends UpdateCompanion<FilaReceta> {
     Expression<String>? estilo,
     Expression<String>? tecnica,
     Expression<String>? formato,
+    Expression<String>? guion,
     Expression<String>? creadaEn,
     Expression<String>? actualizadaEn,
   }) {
@@ -2314,6 +2420,7 @@ class RecetasCompanion extends UpdateCompanion<FilaReceta> {
       if (estilo != null) 'estilo': estilo,
       if (tecnica != null) 'tecnica': tecnica,
       if (formato != null) 'formato': formato,
+      if (guion != null) 'guion': guion,
       if (creadaEn != null) 'creada_en': creadaEn,
       if (actualizadaEn != null) 'actualizada_en': actualizadaEn,
     });
@@ -2338,6 +2445,7 @@ class RecetasCompanion extends UpdateCompanion<FilaReceta> {
     Value<Estilo?>? estilo,
     Value<Tecnica?>? tecnica,
     Value<Formato?>? formato,
+    Value<String?>? guion,
     Value<String>? creadaEn,
     Value<String>? actualizadaEn,
   }) {
@@ -2360,6 +2468,7 @@ class RecetasCompanion extends UpdateCompanion<FilaReceta> {
       estilo: estilo ?? this.estilo,
       tecnica: tecnica ?? this.tecnica,
       formato: formato ?? this.formato,
+      guion: guion ?? this.guion,
       creadaEn: creadaEn ?? this.creadaEn,
       actualizadaEn: actualizadaEn ?? this.actualizadaEn,
     );
@@ -2434,6 +2543,9 @@ class RecetasCompanion extends UpdateCompanion<FilaReceta> {
         $RecetasTable.$converterformaton.toSql(formato.value),
       );
     }
+    if (guion.present) {
+      map['guion'] = Variable<String>(guion.value);
+    }
     if (creadaEn.present) {
       map['creada_en'] = Variable<String>(creadaEn.value);
     }
@@ -2464,6 +2576,7 @@ class RecetasCompanion extends UpdateCompanion<FilaReceta> {
           ..write('estilo: $estilo, ')
           ..write('tecnica: $tecnica, ')
           ..write('formato: $formato, ')
+          ..write('guion: $guion, ')
           ..write('creadaEn: $creadaEn, ')
           ..write('actualizadaEn: $actualizadaEn')
           ..write(')'))
@@ -6149,12 +6262,14 @@ typedef $$ComensalesTableCreateCompanionBuilder = ComensalesCompanion Function({
   Value<int> id,
   required String nombre,
   Value<bool> activo,
+  Value<NivelCocina?> nivelCocina,
   required String creadoEn,
 });
 typedef $$ComensalesTableUpdateCompanionBuilder = ComensalesCompanion Function({
   Value<int> id,
   Value<String> nombre,
   Value<bool> activo,
+  Value<NivelCocina?> nivelCocina,
   Value<String> creadoEn,
 });
 
@@ -6285,6 +6400,12 @@ class $$ComensalesTableFilterComposer
   ColumnFilters<bool> get activo => $composableBuilder(
     column: $table.activo,
     builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<NivelCocina?, NivelCocina, String>
+  get nivelCocina => $composableBuilder(
+    column: $table.nivelCocina,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
   ColumnFilters<String> get creadoEn => $composableBuilder(
@@ -6442,6 +6563,11 @@ class $$ComensalesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get nivelCocina => $composableBuilder(
+    column: $table.nivelCocina,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get creadoEn => $composableBuilder(
     column: $table.creadoEn,
     builder: (column) => ColumnOrderings(column),
@@ -6465,6 +6591,12 @@ class $$ComensalesTableAnnotationComposer
 
   GeneratedColumn<bool> get activo =>
       $composableBuilder(column: $table.activo, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<NivelCocina?, String> get nivelCocina =>
+      $composableBuilder(
+        column: $table.nivelCocina,
+        builder: (column) => column,
+      );
 
   GeneratedColumn<String> get creadoEn =>
       $composableBuilder(column: $table.creadoEn, builder: (column) => column);
@@ -6634,11 +6766,13 @@ class $$ComensalesTableTableManager
                 Value<int> id = const Value.absent(),
                 Value<String> nombre = const Value.absent(),
                 Value<bool> activo = const Value.absent(),
+                Value<NivelCocina?> nivelCocina = const Value.absent(),
                 Value<String> creadoEn = const Value.absent(),
               }) => ComensalesCompanion(
                 id: id,
                 nombre: nombre,
                 activo: activo,
+                nivelCocina: nivelCocina,
                 creadoEn: creadoEn,
               ),
           createCompanionCallback:
@@ -6646,11 +6780,13 @@ class $$ComensalesTableTableManager
                 Value<int> id = const Value.absent(),
                 required String nombre,
                 Value<bool> activo = const Value.absent(),
+                Value<NivelCocina?> nivelCocina = const Value.absent(),
                 required String creadoEn,
               }) => ComensalesCompanion.insert(
                 id: id,
                 nombre: nombre,
                 activo: activo,
+                nivelCocina: nivelCocina,
                 creadoEn: creadoEn,
               ),
           withReferenceMapper: (p0) => p0
@@ -7633,6 +7769,7 @@ typedef $$RecetasTableCreateCompanionBuilder = RecetasCompanion Function({
   Value<Estilo?> estilo,
   Value<Tecnica?> tecnica,
   Value<Formato?> formato,
+  Value<String?> guion,
   required String creadaEn,
   required String actualizadaEn,
 });
@@ -7655,6 +7792,7 @@ typedef $$RecetasTableUpdateCompanionBuilder = RecetasCompanion Function({
   Value<Estilo?> estilo,
   Value<Tecnica?> tecnica,
   Value<Formato?> formato,
+  Value<String?> guion,
   Value<String> creadaEn,
   Value<String> actualizadaEn,
 });
@@ -7912,6 +8050,11 @@ class $$RecetasTableFilterComposer
         column: $table.formato,
         builder: (column) => ColumnWithTypeConverterFilters(column),
       );
+
+  ColumnFilters<String> get guion => $composableBuilder(
+    column: $table.guion,
+    builder: (column) => ColumnFilters(column),
+  );
 
   ColumnFilters<String> get creadaEn => $composableBuilder(
     column: $table.creadaEn,
@@ -8216,6 +8359,11 @@ class $$RecetasTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get guion => $composableBuilder(
+    column: $table.guion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get creadaEn => $composableBuilder(
     column: $table.creadaEn,
     builder: (column) => ColumnOrderings(column),
@@ -8313,6 +8461,9 @@ class $$RecetasTableAnnotationComposer
 
   GeneratedColumnWithTypeConverter<Formato?, String> get formato =>
       $composableBuilder(column: $table.formato, builder: (column) => column);
+
+  GeneratedColumn<String> get guion =>
+      $composableBuilder(column: $table.guion, builder: (column) => column);
 
   GeneratedColumn<String> get creadaEn =>
       $composableBuilder(column: $table.creadaEn, builder: (column) => column);
@@ -8576,6 +8727,7 @@ class $$RecetasTableTableManager
                 Value<Estilo?> estilo = const Value.absent(),
                 Value<Tecnica?> tecnica = const Value.absent(),
                 Value<Formato?> formato = const Value.absent(),
+                Value<String?> guion = const Value.absent(),
                 Value<String> creadaEn = const Value.absent(),
                 Value<String> actualizadaEn = const Value.absent(),
               }) => RecetasCompanion(
@@ -8597,6 +8749,7 @@ class $$RecetasTableTableManager
                 estilo: estilo,
                 tecnica: tecnica,
                 formato: formato,
+                guion: guion,
                 creadaEn: creadaEn,
                 actualizadaEn: actualizadaEn,
               ),
@@ -8620,6 +8773,7 @@ class $$RecetasTableTableManager
                 Value<Estilo?> estilo = const Value.absent(),
                 Value<Tecnica?> tecnica = const Value.absent(),
                 Value<Formato?> formato = const Value.absent(),
+                Value<String?> guion = const Value.absent(),
                 required String creadaEn,
                 required String actualizadaEn,
               }) => RecetasCompanion.insert(
@@ -8641,6 +8795,7 @@ class $$RecetasTableTableManager
                 estilo: estilo,
                 tecnica: tecnica,
                 formato: formato,
+                guion: guion,
                 creadaEn: creadaEn,
                 actualizadaEn: actualizadaEn,
               ),

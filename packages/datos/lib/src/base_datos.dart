@@ -36,7 +36,7 @@ class BaseDatos extends _$BaseDatos {
   BaseDatos(super.e);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -66,6 +66,11 @@ class BaseDatos extends _$BaseDatos {
         await m.addColumn(recetas, recetas.estilo);
         await m.addColumn(recetas, recetas.tecnica);
         await m.addColumn(recetas, recetas.formato);
+      }
+      if (desde < 4) {
+        // Recetas por nivel: guion por fases y nivel de quien cocina.
+        await m.addColumn(recetas, recetas.guion);
+        await m.addColumn(comensales, comensales.nivelCocina);
       }
     },
     beforeOpen: (detalles) async {
