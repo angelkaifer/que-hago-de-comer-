@@ -4,6 +4,11 @@
 /// exterior (hora, persistencia, descargas) lo pide a través de los puertos.
 library;
 
+export 'src/aprendizaje/armonia.dart';
+export 'src/aprendizaje/descubrimiento.dart';
+export 'src/aprendizaje/modelo_gustos.dart';
+export 'src/aprendizaje/senal.dart';
+export 'src/aprendizaje/termometro.dart';
 export 'src/casos_uso/guardar.dart';
 export 'src/casos_uso/importar_receta.dart';
 export 'src/casos_uso/pedir_propuestas.dart';
