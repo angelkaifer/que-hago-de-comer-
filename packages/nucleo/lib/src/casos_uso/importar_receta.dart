@@ -48,6 +48,45 @@ final class Varias extends Importacion {
   final List<RecetaEncontrada> recetas;
 }
 
+/// El enlace apunta a un fichero (PDF o imagen), no a una página: la app
+/// lo descarga con [ClienteWeb.descargarFichero] y lo lee como un fichero.
+final class EnlaceAFichero extends Importacion {
+  /// Crea el resultado.
+  ///
+  /// Args:
+  ///   url: dirección del fichero.
+  ///   extension: extensión con punto (`.pdf`, `.jpg`…).
+  const EnlaceAFichero(this.url, this.extension);
+
+  /// Dirección del fichero.
+  final Uri url;
+
+  /// Extensión con punto, en minúsculas.
+  final String extension;
+}
+
+/// Extensiones de fichero que se leen desde un enlace directo.
+const extensionesEnlace = {'.pdf', '.jpg', '.jpeg', '.png', '.webp', '.heic'};
+
+/// Extensión que corresponde a un tipo MIME de PDF o imagen.
+///
+/// Args:
+///   tipo: tipo MIME de la respuesta (`application/pdf`, `image/png`…).
+///
+/// Returns:
+///   La extensión con punto, o null si no es un fichero que se sepa leer.
+String? extensionDeTipo(String? tipo) {
+  final t = (tipo ?? '').split(';').first.trim().toLowerCase();
+  return switch (t) {
+    'application/pdf' => '.pdf',
+    'image/jpeg' || 'image/jpg' => '.jpg',
+    'image/png' => '.png',
+    'image/webp' => '.webp',
+    'image/heic' || 'image/heif' => '.heic',
+    _ => null,
+  };
+}
+
 /// Importa recetas desde un enlace.
 ///
 /// Primero busca los datos estructurados (schema.org Recipe), que es lo que
@@ -71,8 +110,16 @@ class ImportarReceta {
   /// Returns:
   ///   La dirección, o null si no hay ninguna.
   static Uri? enlaceEn(String texto) {
-    final m = RegExp(r'https?://[^\s<>"]+').firstMatch(texto);
-    return m == null ? null : Uri.tryParse(m.group(0)!);
+    final m = RegExp(
+      r'https?://[^\s<>"]+|\bwww\.[^\s<>"]+\.[^\s<>"]+',
+      caseSensitive: false,
+    ).firstMatch(texto);
+    if (m == null) return null;
+    var enlace = m.group(0)!.replaceFirst(RegExp(r'[.,;:)»]+$'), '');
+    // «www.recetas.com/…» sin esquema: se completa con https.
+    if (!enlace.toLowerCase().startsWith('http')) enlace = 'https://$enlace';
+    final url = Uri.tryParse(enlace);
+    return url == null || url.host.isEmpty ? null : url;
   }
 
   /// Importa la receta del enlace que haya en [texto].
@@ -82,19 +129,35 @@ class ImportarReceta {
   ///
   /// Returns:
   ///   [YaImportada] si el enlace ya existe, un [Borrador] si la página trae
-  ///   una receta, o [Varias] si trae más de una.
+  ///   una receta, [Varias] si trae más de una, o [EnlaceAFichero] si el
+  ///   enlace es un PDF o una imagen.
   ///
   /// Throws:
-  ///   ErrorDominio: si no hay enlace, no se puede descargar o la página no
-  ///   tiene ninguna receta.
+  ///   ErrorDominio: si no hay enlace, no se puede descargar (con la causa)
+  ///   o la página no tiene ninguna receta.
   Future<Importacion> call(String texto) async {
     final url = enlaceEn(texto);
     if (url == null) throw const ErrorDominio('No encuentro ningún enlace.');
     final existente = await recetas.porUrl(url.toString());
     if (existente != null) return YaImportada(existente);
+    final ruta = url.path.toLowerCase();
+    for (final e in extensionesEnlace) {
+      if (ruta.endsWith(e)) {
+        return EnlaceAFichero(url, e == '.jpeg' ? '.jpg' : e);
+      }
+    }
     final String html;
     try {
       html = await web.descargar(url);
+    } on ErrorDescarga catch (e) {
+      if (e.motivo == MotivoDescarga.noEsPagina) {
+        final extension = extensionDeTipo(e.tipo);
+        if (extension != null) return EnlaceAFichero(url, extension);
+        throw const ErrorDominio(
+          'Ese enlace no es una página ni un PDF o una foto que sepa leer.',
+        );
+      }
+      throw ErrorDominio(e.mensaje);
     } on Exception {
       throw const ErrorDominio(
         'No he podido abrir la página. Revisa la conexión y el enlace.',

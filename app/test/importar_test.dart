@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:datos/datos.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +27,9 @@ const _pagina = '''
 class _WebFija implements ClienteWeb {
   @override
   Future<String> descargar(Uri url) async => _pagina;
+
+  @override
+  Future<Uint8List> descargarFichero(Uri url) async => Uint8List(0);
 }
 
 void main() {
@@ -48,22 +53,83 @@ void main() {
       );
     });
 
-    test('falla con códigos de error y páginas enormes', () async {
-      final error = ClienteWebHttp(
-        cliente: MockClient((r) async => http.Response('', 404)),
+    test('falla con su causa: código, tamaño, red y tiempo', () async {
+      Matcher motivo(MotivoDescarga m, [int? codigo]) => throwsA(
+        isA<ErrorDescarga>()
+            .having((e) => e.motivo, 'motivo', m)
+            .having((e) => e.codigo, 'codigo', codigo),
+      );
+      final url = Uri.parse('https://a.example/x');
+      await expectLater(
+        ClienteWebHttp(cliente: MockClient((r) async => http.Response('', 404)))
+            .descargar(url),
+        motivo(MotivoDescarga.respuesta, 404),
       );
       await expectLater(
-        error.descargar(Uri.parse('https://a.example/x')),
-        throwsA(isA<http.ClientException>()),
-      );
-      final enorme = ClienteWebHttp(
-        maximoBytes: 10,
-        cliente: MockClient((r) async => http.Response('x' * 11, 200)),
+        ClienteWebHttp(
+          maximoBytes: 10,
+          cliente: MockClient((r) async => http.Response('x' * 11, 200)),
+        ).descargar(url),
+        motivo(MotivoDescarga.demasiadoGrande),
       );
       await expectLater(
-        enorme.descargar(Uri.parse('https://a.example/x')),
-        throwsA(isA<http.ClientException>()),
+        ClienteWebHttp(
+          maximoFichero: 10,
+          cliente: MockClient((r) async => http.Response('x' * 11, 200)),
+        ).descargarFichero(url),
+        motivo(MotivoDescarga.demasiadoGrande),
       );
+      await expectLater(
+        ClienteWebHttp(
+          cliente: MockClient(
+            (r) async => throw http.ClientException('Failed host lookup'),
+          ),
+        ).descargar(url),
+        motivo(MotivoDescarga.noEncontrada),
+      );
+      await expectLater(
+        ClienteWebHttp(
+          cliente: MockClient(
+            (r) async => throw const SocketException('Connection reset'),
+          ),
+        ).descargar(url),
+        motivo(MotivoDescarga.sinConexion),
+      );
+      await expectLater(
+        ClienteWebHttp(
+          cliente: MockClient(
+            (r) async => throw http.ClientException('Connection closed'),
+          ),
+        ).descargar(url),
+        motivo(MotivoDescarga.sinConexion),
+      );
+      await expectLater(
+        ClienteWebHttp(
+          espera: Duration.zero,
+          cliente: MockClient((r) => Completer<http.Response>().future),
+        ).descargar(url),
+        motivo(MotivoDescarga.tiempo),
+      );
+    });
+
+    test('un PDF o una imagen no es una página, pero se descarga', () async {
+      final pdf = ClienteWebHttp(
+        cliente: MockClient(
+          (r) async => http.Response.bytes(
+            [37, 80, 68, 70],
+            200,
+            headers: {'content-type': 'application/pdf'},
+          ),
+        ),
+      );
+      final url = Uri.parse('https://a.example/libro');
+      await expectLater(
+        pdf.descargar(url),
+        throwsA(
+          isA<ErrorDescarga>().having((e) => e.tipo, 'tipo', 'application/pdf'),
+        ),
+      );
+      expect(await pdf.descargarFichero(url), [37, 80, 68, 70]);
     });
   });
 
