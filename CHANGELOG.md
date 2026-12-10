@@ -8,7 +8,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 - Monorepo con workspace de Dart: paquete `nucleo` (Dart puro) y app Flutter para Android e iOS.
 - Tema claro y oscuro con la paleta de la marca; por defecto sigue al sistema y se puede fijar en Ajustes.
-- Navegación con barra inferior: Hoy, Recetario, Comensales e Historial.
+- Navegación con barra inferior: Hoy, Recetario, Despensa, Comensales e Historial.
 - Momento del día con corte a las 17:00 y reloj inyectable.
 - Núcleo de dominio: comensales con alergias y dietas estrictas o flexibles, días especiales, recetas, ingredientes base con sinónimos, gustos por receta y por ingrediente, y registro de comidas.
 - Motor de propuestas (R1–R5): filtros duros, puntuación con pesos configurables, tres propuestas de grupos distintos y sus motivos.
@@ -30,6 +30,11 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Importador universal: lee recetas de un texto pegado, un enlace (con schema.org o sin él), un PDF (con capa de texto o escaneado), fotos de un libro o una libreta y ficheros de texto o HTML; en Android también desde «Compartir». Separa varias recetas de un mismo documento, descarta lo que no es receta (prólogos, cabeceras, pies de página), une líneas partidas, reconoce títulos por tamaño de letra y páginas a dos columnas, y sugiere tipo de plato, alérgenos y dietas.
 - Revisión en lote de lo importado: confianza y dudas de cada receta, aviso si ya existe una parecida, corrección en el formulario y guardado de varias a la vez.
 - Lectura de texto en fotos y PDF escaneados con ML Kit en el propio móvil, sin conexión.
+- Esquema v2 de la base (migración desde v1 probada con `SchemaVerifier`): foto, nota de la casa, temporada y versión de cada receta; etiquetas libres; despensa.
+- Recetas con foto (cámara o galería), nota de la casa, temporada y etiquetas con sugerencias de las ya usadas; «Hacer una versión» crea una receta enlazada a la original.
+- Las recetas importadas guardan la foto de la fuente (imagen de la web o foto del PDF) cuando se puede obtener; si no, se guardan sin foto.
+- La copia en JSON incluye las fotos propias; al arrancar se recogen las fotos que ya no usa ninguna receta.
+- Despensa probable: se marca una vez lo que siempre hay; la compra se apunta escrita o dictada, o leyendo el ticket con la cámara; una pregunta al día sobre el ingrediente que más recetas desbloquea; lo cocinado pasa a «puede que quede» y cada ingrediente pierde certeza según lo que suele durar.
 - Ajustes: avisos automáticos de comida y cena con hora configurable, avisos diarios con nombre (p. ej. «Merienda 18:00»), exportar y restaurar una copia en JSON, borrar todos los datos y licencias.
 - Copia automática del sistema activada en Android (`allowBackup`).
 - Recetario: filtros también por tiempo máximo y por momento (comida o cena).

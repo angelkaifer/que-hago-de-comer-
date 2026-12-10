@@ -451,5 +451,89 @@
   },
   "revisarDudosa": "Revisar",
   "revisarLista": "Lista",
-  "revisarCorregida": "Corregida"
+  "revisarCorregida": "Corregida",
+  "notaCampo": "Nota de la casa",
+  "notaAyuda": "Tus trucos: «a Lucía sin cebolla», «mejor con la olla grande»…",
+  "temporadaCampo": "Temporada",
+  "etiquetasCampo": "Etiquetas",
+  "etiquetasAyuda": "Separadas por comas: táper, cumpleaños, rápida…",
+  "fotoHacer": "Hacer foto",
+  "fotoElegir": "Añadir foto",
+  "fotoCambiar": "Cambiar foto",
+  "fotoQuitar": "Quitar foto",
+  "hacerVersion": "Hacer una versión",
+  "versionTitulo": "{titulo} (mi versión)",
+  "@versionTitulo": {
+    "placeholders": {
+      "titulo": {
+        "type": "String"
+      }
+    }
+  },
+  "versionDe": "Versión de «{titulo}»",
+  "@versionDe": {
+    "placeholders": {
+      "titulo": {
+        "type": "String"
+      }
+    }
+  },
+  "notaCasa": "Nota de la casa",
+  "revisarConFoto": "Con foto",
+  "navDespensa": "Despensa",
+  "no": "No",
+  "si": "Sí",
+  "apuntar": "Apuntar",
+  "hay": "Hay",
+  "seAcabo": "Se acabó",
+  "siempreHay": "Siempre hay",
+  "olvidar": "No lo sé",
+  "buscarIngrediente": "Buscar ingrediente",
+  "apuntarCompra": "Apuntar compra",
+  "leerTicket": "Leer ticket",
+  "ticketLeyendo": "Leyendo el ticket…",
+  "compraEjemplo": "Pollo, tomates, huevos y leche",
+  "compraDictar": "Puedes dictarlo con el micrófono del teclado.",
+  "compraNada": "No he reconocido ningún ingrediente.",
+  "compraApuntada": "Apuntado: {lista}",
+  "@compraApuntada": {
+    "placeholders": {
+      "lista": {
+        "type": "String"
+      }
+    }
+  },
+  "despensaEmpezarTitulo": "¿Qué hay siempre en tu cocina?",
+  "despensaEmpezarDetalle": "No hace falta contarlo todo. Marca lo que nunca falta en casa y, a partir de ahí, apunta la compra o lee el ticket. Lo que cocines se descuenta solo.",
+  "despensaSiempre": "Lo que siempre hay",
+  "despensaSiempreEditar": "{n, plural, =0{Marcar lo que siempre hay} =1{Lo que siempre hay (1)} other{Lo que siempre hay ({n})}}",
+  "@despensaSiempreEditar": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "despensaSiempreDetalle": "Cada casa es distinta: aquí no se da nada por supuesto. Marca lo que tienes casi siempre; los básicos salen primero.",
+  "despensaMarcados": "{n, plural, =0{Nada marcado} =1{1 marcado} other{{n} marcados}}",
+  "@despensaMarcados": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "despensaPregunta": "¿Te queda {ingrediente}?",
+  "@despensaPregunta": {
+    "placeholders": {
+      "ingrediente": {
+        "type": "String"
+      }
+    }
+  },
+  "despensaPreguntaPorQue": "Es lo que más recetas desbloquea ahora mismo.",
+  "despensaHay": "Seguro que hay",
+  "despensaQuiza": "Puede que quede",
+  "despensaFalta": "Se acabó o hace mucho",
+  "despensaComoFunciona": "La app no ve tu nevera: calcula lo que probablemente queda según lo que compras, lo que cocinas y lo que dura cada cosa. Toca un ingrediente para corregirlo."
 }

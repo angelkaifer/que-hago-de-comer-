@@ -32,23 +32,7 @@ class MemoriaRecetas implements RepositorioRecetas {
   @override
   Future<Receta> guardar(Receta receta) async {
     final id = receta.id == 0 ? datos.length + 1 : receta.id;
-    return datos[id] = Receta(
-      id: id,
-      titulo: receta.titulo,
-      grupo: receta.grupo,
-      minutos: receta.minutos,
-      raciones: receta.raciones,
-      aptaComida: receta.aptaComida,
-      aptaCena: receta.aptaCena,
-      origen: receta.origen,
-      urlOrigen: receta.urlOrigen,
-      alergenos: receta.alergenos,
-      alergenosRevisados: receta.alergenosRevisados,
-      dietasQueCumple: receta.dietasQueCumple,
-      ingredientes: receta.ingredientes,
-      pasos: receta.pasos,
-      archivada: receta.archivada,
-    );
+    return datos[id] = receta.copiar(id: id);
   }
 
   @override
@@ -178,3 +162,20 @@ Receta receta(
   aptaCena: cena,
   archivada: archivada,
 );
+
+class MemoriaDespensa implements RepositorioDespensa {
+  final Map<int, ArticuloDespensa> datos = {};
+
+  @override
+  Future<void> fijar(Iterable<ArticuloDespensa> articulos) async {
+    for (final a in articulos) {
+      datos[a.baseId] = a;
+    }
+  }
+
+  @override
+  Future<void> olvidar(int baseId) async => datos.remove(baseId);
+
+  @override
+  Future<List<ArticuloDespensa>> todo() async => datos.values.toList();
+}

@@ -17,6 +17,7 @@ import '../datos/proveedores.dart';
 import '../hoy/apunte.dart';
 import '../hoy/peticion.dart';
 import '../l10n/app_localizations.dart';
+import '../recetas/fotos.dart';
 import '../tema/paleta.dart';
 import 'modo_cocina_pantalla.dart';
 
@@ -133,6 +134,15 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
             onPressed: _archivar,
             icon: const Icon(Icons.archive_outlined),
           ),
+          if (receta != null)
+            IconButton(
+              tooltip: textos.hacerVersion,
+              onPressed: () => context.push(
+                '/receta/${widget.id}/version',
+                extra: receta.version(textos.versionTitulo(receta.titulo)),
+              ),
+              icon: const Icon(Icons.call_split_rounded),
+            ),
         ],
       ),
       body: Cargando(
@@ -332,6 +342,10 @@ class _Cabecera extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (receta.foto != null) ...[
+            FotoReceta(receta.foto, alto: 210),
+            const SizedBox(height: 14),
+          ],
           Text(
             '${receta.grupo.etiqueta} · $cuando'.toUpperCase(),
             style: tema.textTheme.labelMedium?.copyWith(
@@ -377,7 +391,70 @@ class _Cabecera extends StatelessWidget {
               for (final d in TipoDieta.values)
                 if (receta.dietasQueCumple.contains(d))
                   etiqueta(d.etiqueta, aviso: false),
+              if (receta.temporada != Temporada.todoElAno)
+                etiqueta(receta.temporada.etiqueta, aviso: false),
+              for (final e in receta.etiquetas) etiqueta('#$e', aviso: false),
             ],
+          ),
+          if (receta.versionDe case final origen?) ...[
+            const SizedBox(height: 10),
+            _EnlaceOriginal(id: origen),
+          ],
+          if (receta.nota case final nota?) ...[
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: colores.fondo,
+                borderRadius: BorderRadius.circular(12),
+                border: Border(
+                  left: BorderSide(color: tema.colorScheme.primary, width: 3),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    textos.notaCasa,
+                    style: tema.textTheme.labelMedium?.copyWith(
+                      color: colores.textoSecundario,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(nota, style: tema.textTheme.bodyMedium),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Enlace a la receta de la que esta es una versión.
+class _EnlaceOriginal extends ConsumerWidget {
+  const _EnlaceOriginal({required this.id});
+
+  final int id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final original = ref.watch(recetaProvider(id)).value;
+    if (original == null) return const SizedBox.shrink();
+    return InkWell(
+      onTap: () => context.push('/receta/$id'),
+      child: Row(
+        children: [
+          const Icon(Icons.call_split_rounded, size: 16),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              Textos.of(context).versionDe(original.titulo),
+              style: Theme.of(context).textTheme.bodySmall
+                  ?.copyWith(decoration: TextDecoration.underline),
+            ),
           ),
         ],
       ),

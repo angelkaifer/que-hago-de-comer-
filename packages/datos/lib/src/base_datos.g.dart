@@ -1462,6 +1462,48 @@ class $RecetasTable extends Recetas with TableInfo<$RecetasTable, FilaReceta> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _notaMeta = const VerificationMeta('nota');
+  @override
+  late final GeneratedColumn<String> nota = GeneratedColumn<String>(
+    'nota',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _fotoMeta = const VerificationMeta('foto');
+  @override
+  late final GeneratedColumn<String> foto = GeneratedColumn<String>(
+    'foto',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Temporada, String> temporada =
+      GeneratedColumn<String>(
+        'temporada',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(Temporada.todoElAno.name),
+      ).withConverter<Temporada>($RecetasTable.$convertertemporada);
+  static const VerificationMeta _versionDeMeta = const VerificationMeta(
+    'versionDe',
+  );
+  @override
+  late final GeneratedColumn<int> versionDe = GeneratedColumn<int>(
+    'version_de',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES recetas (id) ON DELETE SET NULL',
+    ),
+  );
   static const VerificationMeta _creadaEnMeta = const VerificationMeta(
     'creadaEn',
   );
@@ -1497,6 +1539,10 @@ class $RecetasTable extends Recetas with TableInfo<$RecetasTable, FilaReceta> {
     urlOrigen,
     alergenosRevisados,
     archivada,
+    nota,
+    foto,
+    temporada,
+    versionDe,
     creadaEn,
     actualizadaEn,
   ];
@@ -1578,6 +1624,24 @@ class $RecetasTable extends Recetas with TableInfo<$RecetasTable, FilaReceta> {
         archivada.isAcceptableOrUnknown(data['archivada']!, _archivadaMeta),
       );
     }
+    if (data.containsKey('nota')) {
+      context.handle(
+        _notaMeta,
+        nota.isAcceptableOrUnknown(data['nota']!, _notaMeta),
+      );
+    }
+    if (data.containsKey('foto')) {
+      context.handle(
+        _fotoMeta,
+        foto.isAcceptableOrUnknown(data['foto']!, _fotoMeta),
+      );
+    }
+    if (data.containsKey('version_de')) {
+      context.handle(
+        _versionDeMeta,
+        versionDe.isAcceptableOrUnknown(data['version_de']!, _versionDeMeta),
+      );
+    }
     if (data.containsKey('creada_en')) {
       context.handle(
         _creadaEnMeta,
@@ -1654,6 +1718,24 @@ class $RecetasTable extends Recetas with TableInfo<$RecetasTable, FilaReceta> {
         DriftSqlType.bool,
         data['${effectivePrefix}archivada'],
       )!,
+      nota: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nota'],
+      ),
+      foto: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}foto'],
+      ),
+      temporada: $RecetasTable.$convertertemporada.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}temporada'],
+        )!,
+      ),
+      versionDe: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}version_de'],
+      ),
       creadaEn: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}creada_en'],
@@ -1674,6 +1756,8 @@ class $RecetasTable extends Recetas with TableInfo<$RecetasTable, FilaReceta> {
       const EnumNameConverter<GrupoPlato>(GrupoPlato.values);
   static JsonTypeConverter2<OrigenReceta, String, String> $converterorigen =
       const EnumNameConverter<OrigenReceta>(OrigenReceta.values);
+  static JsonTypeConverter2<Temporada, String, String> $convertertemporada =
+      const EnumNameConverter<Temporada>(Temporada.values);
 }
 
 class FilaReceta extends DataClass implements Insertable<FilaReceta> {
@@ -1688,6 +1772,18 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
   final String? urlOrigen;
   final bool alergenosRevisados;
   final bool archivada;
+
+  /// Nota de la casa (esquema 2).
+  final String? nota;
+
+  /// Fichero de la foto en la carpeta de fotos de la app (esquema 2).
+  final String? foto;
+
+  /// Temporada en la que apetece (esquema 2).
+  final Temporada temporada;
+
+  /// Receta de la que esta es una versión (esquema 2).
+  final int? versionDe;
   final String creadaEn;
   final String actualizadaEn;
   const FilaReceta({
@@ -1702,6 +1798,10 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
     this.urlOrigen,
     required this.alergenosRevisados,
     required this.archivada,
+    this.nota,
+    this.foto,
+    required this.temporada,
+    this.versionDe,
     required this.creadaEn,
     required this.actualizadaEn,
   });
@@ -1729,6 +1829,20 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
     }
     map['alergenos_revisados'] = Variable<bool>(alergenosRevisados);
     map['archivada'] = Variable<bool>(archivada);
+    if (!nullToAbsent || nota != null) {
+      map['nota'] = Variable<String>(nota);
+    }
+    if (!nullToAbsent || foto != null) {
+      map['foto'] = Variable<String>(foto);
+    }
+    {
+      map['temporada'] = Variable<String>(
+        $RecetasTable.$convertertemporada.toSql(temporada),
+      );
+    }
+    if (!nullToAbsent || versionDe != null) {
+      map['version_de'] = Variable<int>(versionDe);
+    }
     map['creada_en'] = Variable<String>(creadaEn);
     map['actualizada_en'] = Variable<String>(actualizadaEn);
     return map;
@@ -1749,6 +1863,12 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
           : Value(urlOrigen),
       alergenosRevisados: Value(alergenosRevisados),
       archivada: Value(archivada),
+      nota: nota == null && nullToAbsent ? const Value.absent() : Value(nota),
+      foto: foto == null && nullToAbsent ? const Value.absent() : Value(foto),
+      temporada: Value(temporada),
+      versionDe: versionDe == null && nullToAbsent
+          ? const Value.absent()
+          : Value(versionDe),
       creadaEn: Value(creadaEn),
       actualizadaEn: Value(actualizadaEn),
     );
@@ -1775,6 +1895,12 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
       urlOrigen: serializer.fromJson<String?>(json['urlOrigen']),
       alergenosRevisados: serializer.fromJson<bool>(json['alergenosRevisados']),
       archivada: serializer.fromJson<bool>(json['archivada']),
+      nota: serializer.fromJson<String?>(json['nota']),
+      foto: serializer.fromJson<String?>(json['foto']),
+      temporada: $RecetasTable.$convertertemporada.fromJson(
+        serializer.fromJson<String>(json['temporada']),
+      ),
+      versionDe: serializer.fromJson<int?>(json['versionDe']),
       creadaEn: serializer.fromJson<String>(json['creadaEn']),
       actualizadaEn: serializer.fromJson<String>(json['actualizadaEn']),
     );
@@ -1798,6 +1924,12 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
       'urlOrigen': serializer.toJson<String?>(urlOrigen),
       'alergenosRevisados': serializer.toJson<bool>(alergenosRevisados),
       'archivada': serializer.toJson<bool>(archivada),
+      'nota': serializer.toJson<String?>(nota),
+      'foto': serializer.toJson<String?>(foto),
+      'temporada': serializer.toJson<String>(
+        $RecetasTable.$convertertemporada.toJson(temporada),
+      ),
+      'versionDe': serializer.toJson<int?>(versionDe),
       'creadaEn': serializer.toJson<String>(creadaEn),
       'actualizadaEn': serializer.toJson<String>(actualizadaEn),
     };
@@ -1815,6 +1947,10 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
     Value<String?> urlOrigen = const Value.absent(),
     bool? alergenosRevisados,
     bool? archivada,
+    Value<String?> nota = const Value.absent(),
+    Value<String?> foto = const Value.absent(),
+    Temporada? temporada,
+    Value<int?> versionDe = const Value.absent(),
     String? creadaEn,
     String? actualizadaEn,
   }) => FilaReceta(
@@ -1829,6 +1965,10 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
     urlOrigen: urlOrigen.present ? urlOrigen.value : this.urlOrigen,
     alergenosRevisados: alergenosRevisados ?? this.alergenosRevisados,
     archivada: archivada ?? this.archivada,
+    nota: nota.present ? nota.value : this.nota,
+    foto: foto.present ? foto.value : this.foto,
+    temporada: temporada ?? this.temporada,
+    versionDe: versionDe.present ? versionDe.value : this.versionDe,
     creadaEn: creadaEn ?? this.creadaEn,
     actualizadaEn: actualizadaEn ?? this.actualizadaEn,
   );
@@ -1849,6 +1989,10 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
           ? data.alergenosRevisados.value
           : this.alergenosRevisados,
       archivada: data.archivada.present ? data.archivada.value : this.archivada,
+      nota: data.nota.present ? data.nota.value : this.nota,
+      foto: data.foto.present ? data.foto.value : this.foto,
+      temporada: data.temporada.present ? data.temporada.value : this.temporada,
+      versionDe: data.versionDe.present ? data.versionDe.value : this.versionDe,
       creadaEn: data.creadaEn.present ? data.creadaEn.value : this.creadaEn,
       actualizadaEn: data.actualizadaEn.present
           ? data.actualizadaEn.value
@@ -1870,6 +2014,10 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
           ..write('urlOrigen: $urlOrigen, ')
           ..write('alergenosRevisados: $alergenosRevisados, ')
           ..write('archivada: $archivada, ')
+          ..write('nota: $nota, ')
+          ..write('foto: $foto, ')
+          ..write('temporada: $temporada, ')
+          ..write('versionDe: $versionDe, ')
           ..write('creadaEn: $creadaEn, ')
           ..write('actualizadaEn: $actualizadaEn')
           ..write(')'))
@@ -1889,6 +2037,10 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
     urlOrigen,
     alergenosRevisados,
     archivada,
+    nota,
+    foto,
+    temporada,
+    versionDe,
     creadaEn,
     actualizadaEn,
   );
@@ -1907,6 +2059,10 @@ class FilaReceta extends DataClass implements Insertable<FilaReceta> {
           other.urlOrigen == this.urlOrigen &&
           other.alergenosRevisados == this.alergenosRevisados &&
           other.archivada == this.archivada &&
+          other.nota == this.nota &&
+          other.foto == this.foto &&
+          other.temporada == this.temporada &&
+          other.versionDe == this.versionDe &&
           other.creadaEn == this.creadaEn &&
           other.actualizadaEn == this.actualizadaEn);
 }
@@ -1923,6 +2079,10 @@ class RecetasCompanion extends UpdateCompanion<FilaReceta> {
   final Value<String?> urlOrigen;
   final Value<bool> alergenosRevisados;
   final Value<bool> archivada;
+  final Value<String?> nota;
+  final Value<String?> foto;
+  final Value<Temporada> temporada;
+  final Value<int?> versionDe;
   final Value<String> creadaEn;
   final Value<String> actualizadaEn;
   const RecetasCompanion({
@@ -1937,6 +2097,10 @@ class RecetasCompanion extends UpdateCompanion<FilaReceta> {
     this.urlOrigen = const Value.absent(),
     this.alergenosRevisados = const Value.absent(),
     this.archivada = const Value.absent(),
+    this.nota = const Value.absent(),
+    this.foto = const Value.absent(),
+    this.temporada = const Value.absent(),
+    this.versionDe = const Value.absent(),
     this.creadaEn = const Value.absent(),
     this.actualizadaEn = const Value.absent(),
   });
@@ -1952,6 +2116,10 @@ class RecetasCompanion extends UpdateCompanion<FilaReceta> {
     this.urlOrigen = const Value.absent(),
     required bool alergenosRevisados,
     this.archivada = const Value.absent(),
+    this.nota = const Value.absent(),
+    this.foto = const Value.absent(),
+    this.temporada = const Value.absent(),
+    this.versionDe = const Value.absent(),
     required String creadaEn,
     required String actualizadaEn,
   }) : titulo = Value(titulo),
@@ -1976,6 +2144,10 @@ class RecetasCompanion extends UpdateCompanion<FilaReceta> {
     Expression<String>? urlOrigen,
     Expression<bool>? alergenosRevisados,
     Expression<bool>? archivada,
+    Expression<String>? nota,
+    Expression<String>? foto,
+    Expression<String>? temporada,
+    Expression<int>? versionDe,
     Expression<String>? creadaEn,
     Expression<String>? actualizadaEn,
   }) {
@@ -1991,6 +2163,10 @@ class RecetasCompanion extends UpdateCompanion<FilaReceta> {
       if (urlOrigen != null) 'url_origen': urlOrigen,
       if (alergenosRevisados != null) 'alergenos_revisados': alergenosRevisados,
       if (archivada != null) 'archivada': archivada,
+      if (nota != null) 'nota': nota,
+      if (foto != null) 'foto': foto,
+      if (temporada != null) 'temporada': temporada,
+      if (versionDe != null) 'version_de': versionDe,
       if (creadaEn != null) 'creada_en': creadaEn,
       if (actualizadaEn != null) 'actualizada_en': actualizadaEn,
     });
@@ -2008,6 +2184,10 @@ class RecetasCompanion extends UpdateCompanion<FilaReceta> {
     Value<String?>? urlOrigen,
     Value<bool>? alergenosRevisados,
     Value<bool>? archivada,
+    Value<String?>? nota,
+    Value<String?>? foto,
+    Value<Temporada>? temporada,
+    Value<int?>? versionDe,
     Value<String>? creadaEn,
     Value<String>? actualizadaEn,
   }) {
@@ -2023,6 +2203,10 @@ class RecetasCompanion extends UpdateCompanion<FilaReceta> {
       urlOrigen: urlOrigen ?? this.urlOrigen,
       alergenosRevisados: alergenosRevisados ?? this.alergenosRevisados,
       archivada: archivada ?? this.archivada,
+      nota: nota ?? this.nota,
+      foto: foto ?? this.foto,
+      temporada: temporada ?? this.temporada,
+      versionDe: versionDe ?? this.versionDe,
       creadaEn: creadaEn ?? this.creadaEn,
       actualizadaEn: actualizadaEn ?? this.actualizadaEn,
     );
@@ -2068,6 +2252,20 @@ class RecetasCompanion extends UpdateCompanion<FilaReceta> {
     if (archivada.present) {
       map['archivada'] = Variable<bool>(archivada.value);
     }
+    if (nota.present) {
+      map['nota'] = Variable<String>(nota.value);
+    }
+    if (foto.present) {
+      map['foto'] = Variable<String>(foto.value);
+    }
+    if (temporada.present) {
+      map['temporada'] = Variable<String>(
+        $RecetasTable.$convertertemporada.toSql(temporada.value),
+      );
+    }
+    if (versionDe.present) {
+      map['version_de'] = Variable<int>(versionDe.value);
+    }
     if (creadaEn.present) {
       map['creada_en'] = Variable<String>(creadaEn.value);
     }
@@ -2091,6 +2289,10 @@ class RecetasCompanion extends UpdateCompanion<FilaReceta> {
           ..write('urlOrigen: $urlOrigen, ')
           ..write('alergenosRevisados: $alergenosRevisados, ')
           ..write('archivada: $archivada, ')
+          ..write('nota: $nota, ')
+          ..write('foto: $foto, ')
+          ..write('temporada: $temporada, ')
+          ..write('versionDe: $versionDe, ')
           ..write('creadaEn: $creadaEn, ')
           ..write('actualizadaEn: $actualizadaEn')
           ..write(')'))
@@ -4818,6 +5020,788 @@ class AjustesCompanion extends UpdateCompanion<Ajuste> {
   }
 }
 
+class $EtiquetasTable extends Etiquetas
+    with TableInfo<$EtiquetasTable, FilaEtiqueta> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EtiquetasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nombreMeta = const VerificationMeta('nombre');
+  @override
+  late final GeneratedColumn<String> nombre = GeneratedColumn<String>(
+    'nombre',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 24,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, nombre];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'etiquetas';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FilaEtiqueta> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('nombre')) {
+      context.handle(
+        _nombreMeta,
+        nombre.isAcceptableOrUnknown(data['nombre']!, _nombreMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nombreMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FilaEtiqueta map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FilaEtiqueta(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      nombre: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nombre'],
+      )!,
+    );
+  }
+
+  @override
+  $EtiquetasTable createAlias(String alias) {
+    return $EtiquetasTable(attachedDatabase, alias);
+  }
+}
+
+class FilaEtiqueta extends DataClass implements Insertable<FilaEtiqueta> {
+  final int id;
+  final String nombre;
+  const FilaEtiqueta({required this.id, required this.nombre});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['nombre'] = Variable<String>(nombre);
+    return map;
+  }
+
+  EtiquetasCompanion toCompanion(bool nullToAbsent) {
+    return EtiquetasCompanion(id: Value(id), nombre: Value(nombre));
+  }
+
+  factory FilaEtiqueta.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FilaEtiqueta(
+      id: serializer.fromJson<int>(json['id']),
+      nombre: serializer.fromJson<String>(json['nombre']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'nombre': serializer.toJson<String>(nombre),
+    };
+  }
+
+  FilaEtiqueta copyWith({int? id, String? nombre}) =>
+      FilaEtiqueta(id: id ?? this.id, nombre: nombre ?? this.nombre);
+  FilaEtiqueta copyWithCompanion(EtiquetasCompanion data) {
+    return FilaEtiqueta(
+      id: data.id.present ? data.id.value : this.id,
+      nombre: data.nombre.present ? data.nombre.value : this.nombre,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FilaEtiqueta(')
+          ..write('id: $id, ')
+          ..write('nombre: $nombre')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, nombre);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FilaEtiqueta &&
+          other.id == this.id &&
+          other.nombre == this.nombre);
+}
+
+class EtiquetasCompanion extends UpdateCompanion<FilaEtiqueta> {
+  final Value<int> id;
+  final Value<String> nombre;
+  const EtiquetasCompanion({
+    this.id = const Value.absent(),
+    this.nombre = const Value.absent(),
+  });
+  EtiquetasCompanion.insert({
+    this.id = const Value.absent(),
+    required String nombre,
+  }) : nombre = Value(nombre);
+  static Insertable<FilaEtiqueta> custom({
+    Expression<int>? id,
+    Expression<String>? nombre,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (nombre != null) 'nombre': nombre,
+    });
+  }
+
+  EtiquetasCompanion copyWith({Value<int>? id, Value<String>? nombre}) {
+    return EtiquetasCompanion(id: id ?? this.id, nombre: nombre ?? this.nombre);
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (nombre.present) {
+      map['nombre'] = Variable<String>(nombre.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EtiquetasCompanion(')
+          ..write('id: $id, ')
+          ..write('nombre: $nombre')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $RecetaEtiquetasTable extends RecetaEtiquetas
+    with TableInfo<$RecetaEtiquetasTable, RecetaEtiqueta> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RecetaEtiquetasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _recetaIdMeta = const VerificationMeta(
+    'recetaId',
+  );
+  @override
+  late final GeneratedColumn<int> recetaId = GeneratedColumn<int>(
+    'receta_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES recetas (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _etiquetaIdMeta = const VerificationMeta(
+    'etiquetaId',
+  );
+  @override
+  late final GeneratedColumn<int> etiquetaId = GeneratedColumn<int>(
+    'etiqueta_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES etiquetas (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [recetaId, etiquetaId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'receta_etiquetas';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RecetaEtiqueta> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('receta_id')) {
+      context.handle(
+        _recetaIdMeta,
+        recetaId.isAcceptableOrUnknown(data['receta_id']!, _recetaIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recetaIdMeta);
+    }
+    if (data.containsKey('etiqueta_id')) {
+      context.handle(
+        _etiquetaIdMeta,
+        etiquetaId.isAcceptableOrUnknown(data['etiqueta_id']!, _etiquetaIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_etiquetaIdMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {recetaId, etiquetaId};
+  @override
+  RecetaEtiqueta map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RecetaEtiqueta(
+      recetaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}receta_id'],
+      )!,
+      etiquetaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}etiqueta_id'],
+      )!,
+    );
+  }
+
+  @override
+  $RecetaEtiquetasTable createAlias(String alias) {
+    return $RecetaEtiquetasTable(attachedDatabase, alias);
+  }
+}
+
+class RecetaEtiqueta extends DataClass implements Insertable<RecetaEtiqueta> {
+  final int recetaId;
+  final int etiquetaId;
+  const RecetaEtiqueta({required this.recetaId, required this.etiquetaId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['receta_id'] = Variable<int>(recetaId);
+    map['etiqueta_id'] = Variable<int>(etiquetaId);
+    return map;
+  }
+
+  RecetaEtiquetasCompanion toCompanion(bool nullToAbsent) {
+    return RecetaEtiquetasCompanion(
+      recetaId: Value(recetaId),
+      etiquetaId: Value(etiquetaId),
+    );
+  }
+
+  factory RecetaEtiqueta.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RecetaEtiqueta(
+      recetaId: serializer.fromJson<int>(json['recetaId']),
+      etiquetaId: serializer.fromJson<int>(json['etiquetaId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'recetaId': serializer.toJson<int>(recetaId),
+      'etiquetaId': serializer.toJson<int>(etiquetaId),
+    };
+  }
+
+  RecetaEtiqueta copyWith({int? recetaId, int? etiquetaId}) => RecetaEtiqueta(
+    recetaId: recetaId ?? this.recetaId,
+    etiquetaId: etiquetaId ?? this.etiquetaId,
+  );
+  RecetaEtiqueta copyWithCompanion(RecetaEtiquetasCompanion data) {
+    return RecetaEtiqueta(
+      recetaId: data.recetaId.present ? data.recetaId.value : this.recetaId,
+      etiquetaId: data.etiquetaId.present
+          ? data.etiquetaId.value
+          : this.etiquetaId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecetaEtiqueta(')
+          ..write('recetaId: $recetaId, ')
+          ..write('etiquetaId: $etiquetaId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(recetaId, etiquetaId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RecetaEtiqueta &&
+          other.recetaId == this.recetaId &&
+          other.etiquetaId == this.etiquetaId);
+}
+
+class RecetaEtiquetasCompanion extends UpdateCompanion<RecetaEtiqueta> {
+  final Value<int> recetaId;
+  final Value<int> etiquetaId;
+  final Value<int> rowid;
+  const RecetaEtiquetasCompanion({
+    this.recetaId = const Value.absent(),
+    this.etiquetaId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  RecetaEtiquetasCompanion.insert({
+    required int recetaId,
+    required int etiquetaId,
+    this.rowid = const Value.absent(),
+  }) : recetaId = Value(recetaId),
+       etiquetaId = Value(etiquetaId);
+  static Insertable<RecetaEtiqueta> custom({
+    Expression<int>? recetaId,
+    Expression<int>? etiquetaId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (recetaId != null) 'receta_id': recetaId,
+      if (etiquetaId != null) 'etiqueta_id': etiquetaId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  RecetaEtiquetasCompanion copyWith({
+    Value<int>? recetaId,
+    Value<int>? etiquetaId,
+    Value<int>? rowid,
+  }) {
+    return RecetaEtiquetasCompanion(
+      recetaId: recetaId ?? this.recetaId,
+      etiquetaId: etiquetaId ?? this.etiquetaId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (recetaId.present) {
+      map['receta_id'] = Variable<int>(recetaId.value);
+    }
+    if (etiquetaId.present) {
+      map['etiqueta_id'] = Variable<int>(etiquetaId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RecetaEtiquetasCompanion(')
+          ..write('recetaId: $recetaId, ')
+          ..write('etiquetaId: $etiquetaId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DespensaTable extends Despensa
+    with TableInfo<$DespensaTable, FilaDespensa> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DespensaTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _baseIdMeta = const VerificationMeta('baseId');
+  @override
+  late final GeneratedColumn<int> baseId = GeneratedColumn<int>(
+    'base_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES ingredientes_base (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<EstadoDespensa, String> estado =
+      GeneratedColumn<String>(
+        'estado',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<EstadoDespensa>($DespensaTable.$converterestado);
+  static const VerificationMeta _fechaMeta = const VerificationMeta('fecha');
+  @override
+  late final GeneratedColumn<String> fecha = GeneratedColumn<String>(
+    'fecha',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<FuenteDespensa, String> fuente =
+      GeneratedColumn<String>(
+        'fuente',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<FuenteDespensa>($DespensaTable.$converterfuente);
+  static const VerificationMeta _confianzaMeta = const VerificationMeta(
+    'confianza',
+  );
+  @override
+  late final GeneratedColumn<double> confianza = GeneratedColumn<double>(
+    'confianza',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    baseId,
+    estado,
+    fecha,
+    fuente,
+    confianza,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'despensa';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FilaDespensa> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('base_id')) {
+      context.handle(
+        _baseIdMeta,
+        baseId.isAcceptableOrUnknown(data['base_id']!, _baseIdMeta),
+      );
+    }
+    if (data.containsKey('fecha')) {
+      context.handle(
+        _fechaMeta,
+        fecha.isAcceptableOrUnknown(data['fecha']!, _fechaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fechaMeta);
+    }
+    if (data.containsKey('confianza')) {
+      context.handle(
+        _confianzaMeta,
+        confianza.isAcceptableOrUnknown(data['confianza']!, _confianzaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_confianzaMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {baseId};
+  @override
+  FilaDespensa map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FilaDespensa(
+      baseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}base_id'],
+      )!,
+      estado: $DespensaTable.$converterestado.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}estado'],
+        )!,
+      ),
+      fecha: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fecha'],
+      )!,
+      fuente: $DespensaTable.$converterfuente.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}fuente'],
+        )!,
+      ),
+      confianza: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}confianza'],
+      )!,
+    );
+  }
+
+  @override
+  $DespensaTable createAlias(String alias) {
+    return $DespensaTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<EstadoDespensa, String, String> $converterestado =
+      const EnumNameConverter<EstadoDespensa>(EstadoDespensa.values);
+  static JsonTypeConverter2<FuenteDespensa, String, String> $converterfuente =
+      const EnumNameConverter<FuenteDespensa>(FuenteDespensa.values);
+}
+
+class FilaDespensa extends DataClass implements Insertable<FilaDespensa> {
+  final int baseId;
+  final EstadoDespensa estado;
+
+  /// Día del dato, AAAA-MM-DD.
+  final String fecha;
+  final FuenteDespensa fuente;
+  final double confianza;
+  const FilaDespensa({
+    required this.baseId,
+    required this.estado,
+    required this.fecha,
+    required this.fuente,
+    required this.confianza,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['base_id'] = Variable<int>(baseId);
+    {
+      map['estado'] = Variable<String>(
+        $DespensaTable.$converterestado.toSql(estado),
+      );
+    }
+    map['fecha'] = Variable<String>(fecha);
+    {
+      map['fuente'] = Variable<String>(
+        $DespensaTable.$converterfuente.toSql(fuente),
+      );
+    }
+    map['confianza'] = Variable<double>(confianza);
+    return map;
+  }
+
+  DespensaCompanion toCompanion(bool nullToAbsent) {
+    return DespensaCompanion(
+      baseId: Value(baseId),
+      estado: Value(estado),
+      fecha: Value(fecha),
+      fuente: Value(fuente),
+      confianza: Value(confianza),
+    );
+  }
+
+  factory FilaDespensa.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FilaDespensa(
+      baseId: serializer.fromJson<int>(json['baseId']),
+      estado: $DespensaTable.$converterestado.fromJson(
+        serializer.fromJson<String>(json['estado']),
+      ),
+      fecha: serializer.fromJson<String>(json['fecha']),
+      fuente: $DespensaTable.$converterfuente.fromJson(
+        serializer.fromJson<String>(json['fuente']),
+      ),
+      confianza: serializer.fromJson<double>(json['confianza']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'baseId': serializer.toJson<int>(baseId),
+      'estado': serializer.toJson<String>(
+        $DespensaTable.$converterestado.toJson(estado),
+      ),
+      'fecha': serializer.toJson<String>(fecha),
+      'fuente': serializer.toJson<String>(
+        $DespensaTable.$converterfuente.toJson(fuente),
+      ),
+      'confianza': serializer.toJson<double>(confianza),
+    };
+  }
+
+  FilaDespensa copyWith({
+    int? baseId,
+    EstadoDespensa? estado,
+    String? fecha,
+    FuenteDespensa? fuente,
+    double? confianza,
+  }) => FilaDespensa(
+    baseId: baseId ?? this.baseId,
+    estado: estado ?? this.estado,
+    fecha: fecha ?? this.fecha,
+    fuente: fuente ?? this.fuente,
+    confianza: confianza ?? this.confianza,
+  );
+  FilaDespensa copyWithCompanion(DespensaCompanion data) {
+    return FilaDespensa(
+      baseId: data.baseId.present ? data.baseId.value : this.baseId,
+      estado: data.estado.present ? data.estado.value : this.estado,
+      fecha: data.fecha.present ? data.fecha.value : this.fecha,
+      fuente: data.fuente.present ? data.fuente.value : this.fuente,
+      confianza: data.confianza.present ? data.confianza.value : this.confianza,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FilaDespensa(')
+          ..write('baseId: $baseId, ')
+          ..write('estado: $estado, ')
+          ..write('fecha: $fecha, ')
+          ..write('fuente: $fuente, ')
+          ..write('confianza: $confianza')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(baseId, estado, fecha, fuente, confianza);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FilaDespensa &&
+          other.baseId == this.baseId &&
+          other.estado == this.estado &&
+          other.fecha == this.fecha &&
+          other.fuente == this.fuente &&
+          other.confianza == this.confianza);
+}
+
+class DespensaCompanion extends UpdateCompanion<FilaDespensa> {
+  final Value<int> baseId;
+  final Value<EstadoDespensa> estado;
+  final Value<String> fecha;
+  final Value<FuenteDespensa> fuente;
+  final Value<double> confianza;
+  const DespensaCompanion({
+    this.baseId = const Value.absent(),
+    this.estado = const Value.absent(),
+    this.fecha = const Value.absent(),
+    this.fuente = const Value.absent(),
+    this.confianza = const Value.absent(),
+  });
+  DespensaCompanion.insert({
+    this.baseId = const Value.absent(),
+    required EstadoDespensa estado,
+    required String fecha,
+    required FuenteDespensa fuente,
+    required double confianza,
+  }) : estado = Value(estado),
+       fecha = Value(fecha),
+       fuente = Value(fuente),
+       confianza = Value(confianza);
+  static Insertable<FilaDespensa> custom({
+    Expression<int>? baseId,
+    Expression<String>? estado,
+    Expression<String>? fecha,
+    Expression<String>? fuente,
+    Expression<double>? confianza,
+  }) {
+    return RawValuesInsertable({
+      if (baseId != null) 'base_id': baseId,
+      if (estado != null) 'estado': estado,
+      if (fecha != null) 'fecha': fecha,
+      if (fuente != null) 'fuente': fuente,
+      if (confianza != null) 'confianza': confianza,
+    });
+  }
+
+  DespensaCompanion copyWith({
+    Value<int>? baseId,
+    Value<EstadoDespensa>? estado,
+    Value<String>? fecha,
+    Value<FuenteDespensa>? fuente,
+    Value<double>? confianza,
+  }) {
+    return DespensaCompanion(
+      baseId: baseId ?? this.baseId,
+      estado: estado ?? this.estado,
+      fecha: fecha ?? this.fecha,
+      fuente: fuente ?? this.fuente,
+      confianza: confianza ?? this.confianza,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (baseId.present) {
+      map['base_id'] = Variable<int>(baseId.value);
+    }
+    if (estado.present) {
+      map['estado'] = Variable<String>(
+        $DespensaTable.$converterestado.toSql(estado.value),
+      );
+    }
+    if (fecha.present) {
+      map['fecha'] = Variable<String>(fecha.value);
+    }
+    if (fuente.present) {
+      map['fuente'] = Variable<String>(
+        $DespensaTable.$converterfuente.toSql(fuente.value),
+      );
+    }
+    if (confianza.present) {
+      map['confianza'] = Variable<double>(confianza.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DespensaCompanion(')
+          ..write('baseId: $baseId, ')
+          ..write('estado: $estado, ')
+          ..write('fecha: $fecha, ')
+          ..write('fuente: $fuente, ')
+          ..write('confianza: $confianza')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$BaseDatos extends GeneratedDatabase {
   _$BaseDatos(QueryExecutor e) : super(e);
   $BaseDatosManager get managers => $BaseDatosManager(this);
@@ -4844,6 +5828,11 @@ abstract class _$BaseDatos extends GeneratedDatabase {
     this,
   );
   late final $AjustesTable ajustes = $AjustesTable(this);
+  late final $EtiquetasTable etiquetas = $EtiquetasTable(this);
+  late final $RecetaEtiquetasTable recetaEtiquetas = $RecetaEtiquetasTable(
+    this,
+  );
+  late final $DespensaTable despensa = $DespensaTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4864,6 +5853,9 @@ abstract class _$BaseDatos extends GeneratedDatabase {
     comidas,
     comidaComensales,
     ajustes,
+    etiquetas,
+    recetaEtiquetas,
+    despensa,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -4880,6 +5872,13 @@ abstract class _$BaseDatos extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('dietas', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'recetas',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('recetas', kind: UpdateKind.update)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -4950,6 +5949,27 @@ abstract class _$BaseDatos extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('comida_comensales', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'recetas',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('receta_etiquetas', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'etiquetas',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('receta_etiquetas', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'ingredientes_base',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('despensa', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -6435,6 +7455,10 @@ typedef $$RecetasTableCreateCompanionBuilder = RecetasCompanion Function({
   Value<String?> urlOrigen,
   required bool alergenosRevisados,
   Value<bool> archivada,
+  Value<String?> nota,
+  Value<String?> foto,
+  Value<Temporada> temporada,
+  Value<int?> versionDe,
   required String creadaEn,
   required String actualizadaEn,
 });
@@ -6450,6 +7474,10 @@ typedef $$RecetasTableUpdateCompanionBuilder = RecetasCompanion Function({
   Value<String?> urlOrigen,
   Value<bool> alergenosRevisados,
   Value<bool> archivada,
+  Value<String?> nota,
+  Value<String?> foto,
+  Value<Temporada> temporada,
+  Value<int?> versionDe,
   Value<String> creadaEn,
   Value<String> actualizadaEn,
 });
@@ -6457,6 +7485,23 @@ typedef $$RecetasTableUpdateCompanionBuilder = RecetasCompanion Function({
 final class $$RecetasTableReferences
     extends BaseReferences<_$BaseDatos, $RecetasTable, FilaReceta> {
   $$RecetasTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $RecetasTable _versionDeTable(_$BaseDatos db) =>
+      db.recetas.createAlias('recetas__version_de__recetas__id');
+
+  $$RecetasTableProcessedTableManager? get versionDe {
+    final $_column = $_itemColumn<int>('version_de');
+    if ($_column == null) return null;
+    final manager = $$RecetasTableTableManager(
+      $_db,
+      $_db.recetas,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_versionDeTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
 
   static MultiTypedResultKey<$RecetaAlergenosTable, List<RecetaAlergeno>>
   _recetaAlergenosRefsTable(_$BaseDatos db) => MultiTypedResultKey.fromTable(
@@ -6569,6 +7614,26 @@ final class $$RecetasTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$RecetaEtiquetasTable, List<RecetaEtiqueta>>
+  _recetaEtiquetasRefsTable(_$BaseDatos db) => MultiTypedResultKey.fromTable(
+    db.recetaEtiquetas,
+    aliasName: 'recetas__id__receta_etiquetas__receta_id',
+  );
+
+  $$RecetaEtiquetasTableProcessedTableManager get recetaEtiquetasRefs {
+    final manager = $$RecetaEtiquetasTableTableManager(
+      $_db,
+      $_db.recetaEtiquetas,
+    ).filter((f) => f.recetaId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _recetaEtiquetasRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$RecetasTableFilterComposer
@@ -6637,6 +7702,22 @@ class $$RecetasTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get nota => $composableBuilder(
+    column: $table.nota,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get foto => $composableBuilder(
+    column: $table.foto,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<Temporada, Temporada, String> get temporada =>
+      $composableBuilder(
+        column: $table.temporada,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
   ColumnFilters<String> get creadaEn => $composableBuilder(
     column: $table.creadaEn,
     builder: (column) => ColumnFilters(column),
@@ -6646,6 +7727,29 @@ class $$RecetasTableFilterComposer
     column: $table.actualizadaEn,
     builder: (column) => ColumnFilters(column),
   );
+
+  $$RecetasTableFilterComposer get versionDe {
+    final $$RecetasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.versionDe,
+      referencedTable: $db.recetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetasTableFilterComposer(
+            $db: $db,
+            $table: $db.recetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<bool> recetaAlergenosRefs(
     Expression<bool> Function($$RecetaAlergenosTableFilterComposer f) f,
@@ -6796,6 +7900,31 @@ class $$RecetasTableFilterComposer
     );
     return f(composer);
   }
+
+  Expression<bool> recetaEtiquetasRefs(
+    Expression<bool> Function($$RecetaEtiquetasTableFilterComposer f) f,
+  ) {
+    final $$RecetaEtiquetasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recetaEtiquetas,
+      getReferencedColumn: (t) => t.recetaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetaEtiquetasTableFilterComposer(
+            $db: $db,
+            $table: $db.recetaEtiquetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$RecetasTableOrderingComposer
@@ -6862,6 +7991,21 @@ class $$RecetasTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get nota => $composableBuilder(
+    column: $table.nota,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get foto => $composableBuilder(
+    column: $table.foto,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get temporada => $composableBuilder(
+    column: $table.temporada,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get creadaEn => $composableBuilder(
     column: $table.creadaEn,
     builder: (column) => ColumnOrderings(column),
@@ -6871,6 +8015,29 @@ class $$RecetasTableOrderingComposer
     column: $table.actualizadaEn,
     builder: (column) => ColumnOrderings(column),
   );
+
+  $$RecetasTableOrderingComposer get versionDe {
+    final $$RecetasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.versionDe,
+      referencedTable: $db.recetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetasTableOrderingComposer(
+            $db: $db,
+            $table: $db.recetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$RecetasTableAnnotationComposer
@@ -6919,6 +8086,15 @@ class $$RecetasTableAnnotationComposer
   GeneratedColumn<bool> get archivada =>
       $composableBuilder(column: $table.archivada, builder: (column) => column);
 
+  GeneratedColumn<String> get nota =>
+      $composableBuilder(column: $table.nota, builder: (column) => column);
+
+  GeneratedColumn<String> get foto =>
+      $composableBuilder(column: $table.foto, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<Temporada, String> get temporada =>
+      $composableBuilder(column: $table.temporada, builder: (column) => column);
+
   GeneratedColumn<String> get creadaEn =>
       $composableBuilder(column: $table.creadaEn, builder: (column) => column);
 
@@ -6926,6 +8102,29 @@ class $$RecetasTableAnnotationComposer
     column: $table.actualizadaEn,
     builder: (column) => column,
   );
+
+  $$RecetasTableAnnotationComposer get versionDe {
+    final $$RecetasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.versionDe,
+      referencedTable: $db.recetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 
   Expression<T> recetaAlergenosRefs<T extends Object>(
     Expression<T> Function($$RecetaAlergenosTableAnnotationComposer a) f,
@@ -7076,6 +8275,31 @@ class $$RecetasTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> recetaEtiquetasRefs<T extends Object>(
+    Expression<T> Function($$RecetaEtiquetasTableAnnotationComposer a) f,
+  ) {
+    final $$RecetaEtiquetasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recetaEtiquetas,
+      getReferencedColumn: (t) => t.recetaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetaEtiquetasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recetaEtiquetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$RecetasTableTableManager
@@ -7092,12 +8316,14 @@ class $$RecetasTableTableManager
           (FilaReceta, $$RecetasTableReferences),
           FilaReceta,
           PrefetchHooks Function({
+            bool versionDe,
             bool recetaAlergenosRefs,
             bool recetaDietasRefs,
             bool ingredientesRefs,
             bool pasosRefs,
             bool gustosRecetaRefs,
             bool comidasRefs,
+            bool recetaEtiquetasRefs,
           })
         > {
   $$RecetasTableTableManager(_$BaseDatos db, $RecetasTable table)
@@ -7124,6 +8350,10 @@ class $$RecetasTableTableManager
                 Value<String?> urlOrigen = const Value.absent(),
                 Value<bool> alergenosRevisados = const Value.absent(),
                 Value<bool> archivada = const Value.absent(),
+                Value<String?> nota = const Value.absent(),
+                Value<String?> foto = const Value.absent(),
+                Value<Temporada> temporada = const Value.absent(),
+                Value<int?> versionDe = const Value.absent(),
                 Value<String> creadaEn = const Value.absent(),
                 Value<String> actualizadaEn = const Value.absent(),
               }) => RecetasCompanion(
@@ -7138,6 +8368,10 @@ class $$RecetasTableTableManager
                 urlOrigen: urlOrigen,
                 alergenosRevisados: alergenosRevisados,
                 archivada: archivada,
+                nota: nota,
+                foto: foto,
+                temporada: temporada,
+                versionDe: versionDe,
                 creadaEn: creadaEn,
                 actualizadaEn: actualizadaEn,
               ),
@@ -7154,6 +8388,10 @@ class $$RecetasTableTableManager
                 Value<String?> urlOrigen = const Value.absent(),
                 required bool alergenosRevisados,
                 Value<bool> archivada = const Value.absent(),
+                Value<String?> nota = const Value.absent(),
+                Value<String?> foto = const Value.absent(),
+                Value<Temporada> temporada = const Value.absent(),
+                Value<int?> versionDe = const Value.absent(),
                 required String creadaEn,
                 required String actualizadaEn,
               }) => RecetasCompanion.insert(
@@ -7168,6 +8406,10 @@ class $$RecetasTableTableManager
                 urlOrigen: urlOrigen,
                 alergenosRevisados: alergenosRevisados,
                 archivada: archivada,
+                nota: nota,
+                foto: foto,
+                temporada: temporada,
+                versionDe: versionDe,
                 creadaEn: creadaEn,
                 actualizadaEn: actualizadaEn,
               ),
@@ -7181,12 +8423,14 @@ class $$RecetasTableTableManager
               .toList(),
           prefetchHooksCallback:
               ({
+                versionDe = false,
                 recetaAlergenosRefs = false,
                 recetaDietasRefs = false,
                 ingredientesRefs = false,
                 pasosRefs = false,
                 gustosRecetaRefs = false,
                 comidasRefs = false,
+                recetaEtiquetasRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -7197,8 +8441,38 @@ class $$RecetasTableTableManager
                     if (pasosRefs) db.pasos,
                     if (gustosRecetaRefs) db.gustosReceta,
                     if (comidasRefs) db.comidas,
+                    if (recetaEtiquetasRefs) db.recetaEtiquetas,
                   ],
-                  addJoins: null,
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (versionDe) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.versionDe,
+                            referencedTable: $$RecetasTableReferences
+                                ._versionDeTable(db),
+                            referencedColumn: $$RecetasTableReferences
+                                ._versionDeTable(db)
+                                .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (recetaAlergenosRefs)
@@ -7317,6 +8591,26 @@ class $$RecetasTableTableManager
                           referencedColumn: 'receta_id',
                           typedResults: items,
                         ),
+                      if (recetaEtiquetasRefs)
+                        await $_getPrefetchedDataByColumns<
+                          FilaReceta,
+                          $RecetasTable,
+                          RecetaEtiqueta,
+                          $RecetaEtiquetasTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$RecetasTableReferences
+                              ._recetaEtiquetasRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$RecetasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).recetaEtiquetasRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'receta_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -7338,12 +8632,14 @@ typedef $$RecetasTableProcessedTableManager =
       (FilaReceta, $$RecetasTableReferences),
       FilaReceta,
       PrefetchHooks Function({
+        bool versionDe,
         bool recetaAlergenosRefs,
         bool recetaDietasRefs,
         bool ingredientesRefs,
         bool pasosRefs,
         bool gustosRecetaRefs,
         bool comidasRefs,
+        bool recetaEtiquetasRefs,
       })
     >;
 typedef $$RecetaAlergenosTableCreateCompanionBuilder =
@@ -7938,6 +9234,24 @@ final class $$IngredientesBaseTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$DespensaTable, List<FilaDespensa>>
+  _despensaRefsTable(_$BaseDatos db) => MultiTypedResultKey.fromTable(
+    db.despensa,
+    aliasName: 'ingredientes_base__id__despensa__base_id',
+  );
+
+  $$DespensaTableProcessedTableManager get despensaRefs {
+    final manager = $$DespensaTableTableManager(
+      $_db,
+      $_db.despensa,
+    ).filter((f) => f.baseId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_despensaRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$IngredientesBaseTableFilterComposer
@@ -8010,6 +9324,31 @@ class $$IngredientesBaseTableFilterComposer
           }) => $$GustosIngredienteTableFilterComposer(
             $db: $db,
             $table: $db.gustosIngrediente,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> despensaRefs(
+    Expression<bool> Function($$DespensaTableFilterComposer f) f,
+  ) {
+    final $$DespensaTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.despensa,
+      getReferencedColumn: (t) => t.baseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DespensaTableFilterComposer(
+            $db: $db,
+            $table: $db.despensa,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -8121,6 +9460,31 @@ class $$IngredientesBaseTableAnnotationComposer
         );
     return f(composer);
   }
+
+  Expression<T> despensaRefs<T extends Object>(
+    Expression<T> Function($$DespensaTableAnnotationComposer a) f,
+  ) {
+    final $$DespensaTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.despensa,
+      getReferencedColumn: (t) => t.baseId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DespensaTableAnnotationComposer(
+            $db: $db,
+            $table: $db.despensa,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$IngredientesBaseTableTableManager
@@ -8139,6 +9503,7 @@ class $$IngredientesBaseTableTableManager
           PrefetchHooks Function({
             bool ingredientesRefs,
             bool gustosIngredienteRefs,
+            bool despensaRefs,
           })
         > {
   $$IngredientesBaseTableTableManager(
@@ -8189,12 +9554,17 @@ class $$IngredientesBaseTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({ingredientesRefs = false, gustosIngredienteRefs = false}) {
+              ({
+                ingredientesRefs = false,
+                gustosIngredienteRefs = false,
+                despensaRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (ingredientesRefs) db.ingredientes,
                     if (gustosIngredienteRefs) db.gustosIngrediente,
+                    if (despensaRefs) db.despensa,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -8239,6 +9609,26 @@ class $$IngredientesBaseTableTableManager
                           referencedColumn: 'base_id',
                           typedResults: items,
                         ),
+                      if (despensaRefs)
+                        await $_getPrefetchedDataByColumns<
+                          FilaIngredienteBase,
+                          $IngredientesBaseTable,
+                          FilaDespensa,
+                          $DespensaTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$IngredientesBaseTableReferences
+                              ._despensaRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$IngredientesBaseTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).despensaRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'base_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -8262,6 +9652,7 @@ typedef $$IngredientesBaseTableProcessedTableManager =
       PrefetchHooks Function({
         bool ingredientesRefs,
         bool gustosIngredienteRefs,
+        bool despensaRefs,
       })
     >;
 typedef $$IngredientesTableCreateCompanionBuilder =
@@ -10565,6 +11956,898 @@ typedef $$AjustesTableProcessedTableManager =
       Ajuste,
       PrefetchHooks Function()
     >;
+typedef $$EtiquetasTableCreateCompanionBuilder = EtiquetasCompanion Function({
+  Value<int> id,
+  required String nombre,
+});
+typedef $$EtiquetasTableUpdateCompanionBuilder = EtiquetasCompanion Function({
+  Value<int> id,
+  Value<String> nombre,
+});
+
+final class $$EtiquetasTableReferences
+    extends BaseReferences<_$BaseDatos, $EtiquetasTable, FilaEtiqueta> {
+  $$EtiquetasTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$RecetaEtiquetasTable, List<RecetaEtiqueta>>
+  _recetaEtiquetasRefsTable(_$BaseDatos db) => MultiTypedResultKey.fromTable(
+    db.recetaEtiquetas,
+    aliasName: 'etiquetas__id__receta_etiquetas__etiqueta_id',
+  );
+
+  $$RecetaEtiquetasTableProcessedTableManager get recetaEtiquetasRefs {
+    final manager = $$RecetaEtiquetasTableTableManager(
+      $_db,
+      $_db.recetaEtiquetas,
+    ).filter((f) => f.etiquetaId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _recetaEtiquetasRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$EtiquetasTableFilterComposer
+    extends Composer<_$BaseDatos, $EtiquetasTable> {
+  $$EtiquetasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nombre => $composableBuilder(
+    column: $table.nombre,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> recetaEtiquetasRefs(
+    Expression<bool> Function($$RecetaEtiquetasTableFilterComposer f) f,
+  ) {
+    final $$RecetaEtiquetasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recetaEtiquetas,
+      getReferencedColumn: (t) => t.etiquetaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetaEtiquetasTableFilterComposer(
+            $db: $db,
+            $table: $db.recetaEtiquetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$EtiquetasTableOrderingComposer
+    extends Composer<_$BaseDatos, $EtiquetasTable> {
+  $$EtiquetasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nombre => $composableBuilder(
+    column: $table.nombre,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$EtiquetasTableAnnotationComposer
+    extends Composer<_$BaseDatos, $EtiquetasTable> {
+  $$EtiquetasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get nombre =>
+      $composableBuilder(column: $table.nombre, builder: (column) => column);
+
+  Expression<T> recetaEtiquetasRefs<T extends Object>(
+    Expression<T> Function($$RecetaEtiquetasTableAnnotationComposer a) f,
+  ) {
+    final $$RecetaEtiquetasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.recetaEtiquetas,
+      getReferencedColumn: (t) => t.etiquetaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetaEtiquetasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recetaEtiquetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$EtiquetasTableTableManager
+    extends
+        RootTableManager<
+          _$BaseDatos,
+          $EtiquetasTable,
+          FilaEtiqueta,
+          $$EtiquetasTableFilterComposer,
+          $$EtiquetasTableOrderingComposer,
+          $$EtiquetasTableAnnotationComposer,
+          $$EtiquetasTableCreateCompanionBuilder,
+          $$EtiquetasTableUpdateCompanionBuilder,
+          (FilaEtiqueta, $$EtiquetasTableReferences),
+          FilaEtiqueta,
+          PrefetchHooks Function({bool recetaEtiquetasRefs})
+        > {
+  $$EtiquetasTableTableManager(_$BaseDatos db, $EtiquetasTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EtiquetasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EtiquetasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$EtiquetasTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String> nombre = const Value.absent(),
+          }) => EtiquetasCompanion(id: id, nombre: nombre),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            required String nombre,
+          }) => EtiquetasCompanion.insert(id: id, nombre: nombre),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$EtiquetasTable, FilaEtiqueta>(table),
+                  $$EtiquetasTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({recetaEtiquetasRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (recetaEtiquetasRefs) db.recetaEtiquetas,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (recetaEtiquetasRefs)
+                    await $_getPrefetchedDataByColumns<
+                      FilaEtiqueta,
+                      $EtiquetasTable,
+                      RecetaEtiqueta,
+                      $RecetaEtiquetasTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$EtiquetasTableReferences
+                          ._recetaEtiquetasRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$EtiquetasTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).recetaEtiquetasRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'etiqueta_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$EtiquetasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BaseDatos,
+      $EtiquetasTable,
+      FilaEtiqueta,
+      $$EtiquetasTableFilterComposer,
+      $$EtiquetasTableOrderingComposer,
+      $$EtiquetasTableAnnotationComposer,
+      $$EtiquetasTableCreateCompanionBuilder,
+      $$EtiquetasTableUpdateCompanionBuilder,
+      (FilaEtiqueta, $$EtiquetasTableReferences),
+      FilaEtiqueta,
+      PrefetchHooks Function({bool recetaEtiquetasRefs})
+    >;
+typedef $$RecetaEtiquetasTableCreateCompanionBuilder =
+    RecetaEtiquetasCompanion Function({
+      required int recetaId,
+      required int etiquetaId,
+      Value<int> rowid,
+    });
+typedef $$RecetaEtiquetasTableUpdateCompanionBuilder =
+    RecetaEtiquetasCompanion Function({
+      Value<int> recetaId,
+      Value<int> etiquetaId,
+      Value<int> rowid,
+    });
+
+final class $$RecetaEtiquetasTableReferences
+    extends BaseReferences<_$BaseDatos, $RecetaEtiquetasTable, RecetaEtiqueta> {
+  $$RecetaEtiquetasTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $RecetasTable _recetaIdTable(_$BaseDatos db) =>
+      db.recetas.createAlias('receta_etiquetas__receta_id__recetas__id');
+
+  $$RecetasTableProcessedTableManager get recetaId {
+    final $_column = $_itemColumn<int>('receta_id')!;
+
+    final manager = $$RecetasTableTableManager(
+      $_db,
+      $_db.recetas,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_recetaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $EtiquetasTable _etiquetaIdTable(_$BaseDatos db) =>
+      db.etiquetas.createAlias('receta_etiquetas__etiqueta_id__etiquetas__id');
+
+  $$EtiquetasTableProcessedTableManager get etiquetaId {
+    final $_column = $_itemColumn<int>('etiqueta_id')!;
+
+    final manager = $$EtiquetasTableTableManager(
+      $_db,
+      $_db.etiquetas,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_etiquetaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$RecetaEtiquetasTableFilterComposer
+    extends Composer<_$BaseDatos, $RecetaEtiquetasTable> {
+  $$RecetaEtiquetasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$RecetasTableFilterComposer get recetaId {
+    final $$RecetasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recetaId,
+      referencedTable: $db.recetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetasTableFilterComposer(
+            $db: $db,
+            $table: $db.recetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$EtiquetasTableFilterComposer get etiquetaId {
+    final $$EtiquetasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.etiquetaId,
+      referencedTable: $db.etiquetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EtiquetasTableFilterComposer(
+            $db: $db,
+            $table: $db.etiquetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RecetaEtiquetasTableOrderingComposer
+    extends Composer<_$BaseDatos, $RecetaEtiquetasTable> {
+  $$RecetaEtiquetasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$RecetasTableOrderingComposer get recetaId {
+    final $$RecetasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recetaId,
+      referencedTable: $db.recetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetasTableOrderingComposer(
+            $db: $db,
+            $table: $db.recetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$EtiquetasTableOrderingComposer get etiquetaId {
+    final $$EtiquetasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.etiquetaId,
+      referencedTable: $db.etiquetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EtiquetasTableOrderingComposer(
+            $db: $db,
+            $table: $db.etiquetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RecetaEtiquetasTableAnnotationComposer
+    extends Composer<_$BaseDatos, $RecetaEtiquetasTable> {
+  $$RecetaEtiquetasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$RecetasTableAnnotationComposer get recetaId {
+    final $$RecetasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recetaId,
+      referencedTable: $db.recetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$EtiquetasTableAnnotationComposer get etiquetaId {
+    final $$EtiquetasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.etiquetaId,
+      referencedTable: $db.etiquetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$EtiquetasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.etiquetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RecetaEtiquetasTableTableManager
+    extends
+        RootTableManager<
+          _$BaseDatos,
+          $RecetaEtiquetasTable,
+          RecetaEtiqueta,
+          $$RecetaEtiquetasTableFilterComposer,
+          $$RecetaEtiquetasTableOrderingComposer,
+          $$RecetaEtiquetasTableAnnotationComposer,
+          $$RecetaEtiquetasTableCreateCompanionBuilder,
+          $$RecetaEtiquetasTableUpdateCompanionBuilder,
+          (RecetaEtiqueta, $$RecetaEtiquetasTableReferences),
+          RecetaEtiqueta,
+          PrefetchHooks Function({bool recetaId, bool etiquetaId})
+        > {
+  $$RecetaEtiquetasTableTableManager(
+    _$BaseDatos db,
+    $RecetaEtiquetasTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RecetaEtiquetasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RecetaEtiquetasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RecetaEtiquetasTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> recetaId = const Value.absent(),
+                Value<int> etiquetaId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => RecetaEtiquetasCompanion(
+                recetaId: recetaId,
+                etiquetaId: etiquetaId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required int recetaId,
+                required int etiquetaId,
+                Value<int> rowid = const Value.absent(),
+              }) => RecetaEtiquetasCompanion.insert(
+                recetaId: recetaId,
+                etiquetaId: etiquetaId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RecetaEtiquetasTable, RecetaEtiqueta>(table),
+                  $$RecetaEtiquetasTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({recetaId = false, etiquetaId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (recetaId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.recetaId,
+                        referencedTable: $$RecetaEtiquetasTableReferences
+                            ._recetaIdTable(db),
+                        referencedColumn: $$RecetaEtiquetasTableReferences
+                            ._recetaIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (etiquetaId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.etiquetaId,
+                        referencedTable: $$RecetaEtiquetasTableReferences
+                            ._etiquetaIdTable(db),
+                        referencedColumn: $$RecetaEtiquetasTableReferences
+                            ._etiquetaIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$RecetaEtiquetasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BaseDatos,
+      $RecetaEtiquetasTable,
+      RecetaEtiqueta,
+      $$RecetaEtiquetasTableFilterComposer,
+      $$RecetaEtiquetasTableOrderingComposer,
+      $$RecetaEtiquetasTableAnnotationComposer,
+      $$RecetaEtiquetasTableCreateCompanionBuilder,
+      $$RecetaEtiquetasTableUpdateCompanionBuilder,
+      (RecetaEtiqueta, $$RecetaEtiquetasTableReferences),
+      RecetaEtiqueta,
+      PrefetchHooks Function({bool recetaId, bool etiquetaId})
+    >;
+typedef $$DespensaTableCreateCompanionBuilder = DespensaCompanion Function({
+  Value<int> baseId,
+  required EstadoDespensa estado,
+  required String fecha,
+  required FuenteDespensa fuente,
+  required double confianza,
+});
+typedef $$DespensaTableUpdateCompanionBuilder = DespensaCompanion Function({
+  Value<int> baseId,
+  Value<EstadoDespensa> estado,
+  Value<String> fecha,
+  Value<FuenteDespensa> fuente,
+  Value<double> confianza,
+});
+
+final class $$DespensaTableReferences
+    extends BaseReferences<_$BaseDatos, $DespensaTable, FilaDespensa> {
+  $$DespensaTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $IngredientesBaseTable _baseIdTable(_$BaseDatos db) => db
+      .ingredientesBase
+      .createAlias('despensa__base_id__ingredientes_base__id');
+
+  $$IngredientesBaseTableProcessedTableManager get baseId {
+    final $_column = $_itemColumn<int>('base_id')!;
+
+    final manager = $$IngredientesBaseTableTableManager(
+      $_db,
+      $_db.ingredientesBase,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_baseIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$DespensaTableFilterComposer
+    extends Composer<_$BaseDatos, $DespensaTable> {
+  $$DespensaTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnWithTypeConverterFilters<EstadoDespensa, EstadoDespensa, String>
+  get estado => $composableBuilder(
+    column: $table.estado,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get fecha => $composableBuilder(
+    column: $table.fecha,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<FuenteDespensa, FuenteDespensa, String>
+  get fuente => $composableBuilder(
+    column: $table.fuente,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<double> get confianza => $composableBuilder(
+    column: $table.confianza,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$IngredientesBaseTableFilterComposer get baseId {
+    final $$IngredientesBaseTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.baseId,
+      referencedTable: $db.ingredientesBase,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IngredientesBaseTableFilterComposer(
+            $db: $db,
+            $table: $db.ingredientesBase,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DespensaTableOrderingComposer
+    extends Composer<_$BaseDatos, $DespensaTable> {
+  $$DespensaTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get estado => $composableBuilder(
+    column: $table.estado,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fecha => $composableBuilder(
+    column: $table.fecha,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fuente => $composableBuilder(
+    column: $table.fuente,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get confianza => $composableBuilder(
+    column: $table.confianza,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$IngredientesBaseTableOrderingComposer get baseId {
+    final $$IngredientesBaseTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.baseId,
+      referencedTable: $db.ingredientesBase,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IngredientesBaseTableOrderingComposer(
+            $db: $db,
+            $table: $db.ingredientesBase,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DespensaTableAnnotationComposer
+    extends Composer<_$BaseDatos, $DespensaTable> {
+  $$DespensaTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumnWithTypeConverter<EstadoDespensa, String> get estado =>
+      $composableBuilder(column: $table.estado, builder: (column) => column);
+
+  GeneratedColumn<String> get fecha =>
+      $composableBuilder(column: $table.fecha, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<FuenteDespensa, String> get fuente =>
+      $composableBuilder(column: $table.fuente, builder: (column) => column);
+
+  GeneratedColumn<double> get confianza =>
+      $composableBuilder(column: $table.confianza, builder: (column) => column);
+
+  $$IngredientesBaseTableAnnotationComposer get baseId {
+    final $$IngredientesBaseTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.baseId,
+      referencedTable: $db.ingredientesBase,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$IngredientesBaseTableAnnotationComposer(
+            $db: $db,
+            $table: $db.ingredientesBase,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DespensaTableTableManager
+    extends
+        RootTableManager<
+          _$BaseDatos,
+          $DespensaTable,
+          FilaDespensa,
+          $$DespensaTableFilterComposer,
+          $$DespensaTableOrderingComposer,
+          $$DespensaTableAnnotationComposer,
+          $$DespensaTableCreateCompanionBuilder,
+          $$DespensaTableUpdateCompanionBuilder,
+          (FilaDespensa, $$DespensaTableReferences),
+          FilaDespensa,
+          PrefetchHooks Function({bool baseId})
+        > {
+  $$DespensaTableTableManager(_$BaseDatos db, $DespensaTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DespensaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DespensaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DespensaTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> baseId = const Value.absent(),
+                Value<EstadoDespensa> estado = const Value.absent(),
+                Value<String> fecha = const Value.absent(),
+                Value<FuenteDespensa> fuente = const Value.absent(),
+                Value<double> confianza = const Value.absent(),
+              }) => DespensaCompanion(
+                baseId: baseId,
+                estado: estado,
+                fecha: fecha,
+                fuente: fuente,
+                confianza: confianza,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> baseId = const Value.absent(),
+                required EstadoDespensa estado,
+                required String fecha,
+                required FuenteDespensa fuente,
+                required double confianza,
+              }) => DespensaCompanion.insert(
+                baseId: baseId,
+                estado: estado,
+                fecha: fecha,
+                fuente: fuente,
+                confianza: confianza,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DespensaTable, FilaDespensa>(table),
+                  $$DespensaTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({baseId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (baseId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.baseId,
+                        referencedTable: $$DespensaTableReferences._baseIdTable(
+                          db,
+                        ),
+                        referencedColumn: $$DespensaTableReferences
+                            ._baseIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$DespensaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BaseDatos,
+      $DespensaTable,
+      FilaDespensa,
+      $$DespensaTableFilterComposer,
+      $$DespensaTableOrderingComposer,
+      $$DespensaTableAnnotationComposer,
+      $$DespensaTableCreateCompanionBuilder,
+      $$DespensaTableUpdateCompanionBuilder,
+      (FilaDespensa, $$DespensaTableReferences),
+      FilaDespensa,
+      PrefetchHooks Function({bool baseId})
+    >;
 
 class $BaseDatosManager {
   final _$BaseDatos _db;
@@ -10599,4 +12882,10 @@ class $BaseDatosManager {
       $$ComidaComensalesTableTableManager(_db, _db.comidaComensales);
   $$AjustesTableTableManager get ajustes =>
       $$AjustesTableTableManager(_db, _db.ajustes);
+  $$EtiquetasTableTableManager get etiquetas =>
+      $$EtiquetasTableTableManager(_db, _db.etiquetas);
+  $$RecetaEtiquetasTableTableManager get recetaEtiquetas =>
+      $$RecetaEtiquetasTableTableManager(_db, _db.recetaEtiquetas);
+  $$DespensaTableTableManager get despensa =>
+      $$DespensaTableTableManager(_db, _db.despensa);
 }

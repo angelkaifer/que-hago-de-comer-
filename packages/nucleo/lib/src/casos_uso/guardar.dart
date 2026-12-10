@@ -31,25 +31,7 @@ class GuardarReceta {
           baseId: l.baseId ?? reconocerIngrediente(l.texto, catalogo),
         ),
     ];
-    return recetas.guardar(
-      Receta(
-        id: receta.id,
-        titulo: receta.titulo,
-        grupo: receta.grupo,
-        minutos: receta.minutos,
-        raciones: receta.raciones,
-        aptaComida: receta.aptaComida,
-        aptaCena: receta.aptaCena,
-        origen: receta.origen,
-        urlOrigen: receta.urlOrigen,
-        alergenos: receta.alergenos,
-        alergenosRevisados: receta.alergenosRevisados,
-        dietasQueCumple: receta.dietasQueCumple,
-        ingredientes: lineas,
-        pasos: receta.pasos,
-        archivada: receta.archivada,
-      ),
-    );
+    return recetas.guardar(receta.copiar(ingredientes: lineas));
   }
 }
 

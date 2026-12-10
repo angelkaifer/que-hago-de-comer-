@@ -6,6 +6,7 @@ import 'pantallas/ajustes_pantalla.dart';
 import 'pantallas/bienvenida_pantalla.dart';
 import 'pantallas/comensal_formulario_pantalla.dart';
 import 'pantallas/comensales_pantalla.dart';
+import 'pantallas/despensa_pantalla.dart';
 import 'pantallas/historial_pantalla.dart';
 import 'pantallas/hoy_pantalla.dart';
 import 'pantallas/importar_pantalla.dart';
@@ -58,6 +59,20 @@ GoRouter crearRutas() => GoRouter(
                         ? state.extra! as Receta
                         : null,
                   ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/despensa',
+              builder: (context, state) => const DespensaPantalla(),
+              routes: [
+                GoRoute(
+                  path: 'siempre',
+                  builder: (context, state) => const DespensaSiemprePantalla(),
                 ),
               ],
             ),
@@ -135,6 +150,11 @@ GoRouter crearRutas() => GoRouter(
           builder: (context, state) => RecetaFormularioPantalla(
             id: int.parse(state.pathParameters['id']!),
           ),
+        ),
+        GoRoute(
+          path: 'version',
+          builder: (context, state) =>
+              RecetaFormularioPantalla(borrador: state.extra! as Receta),
         ),
         GoRoute(
           path: 'cocinar',

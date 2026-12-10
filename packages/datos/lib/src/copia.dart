@@ -31,10 +31,15 @@ class CopiaDatos {
   ///
   /// Args:
   ///   ahora: marca de tiempo UTC de la copia.
+  ///   fotos: fotos propias de las recetas (referencia → base64), que viajan
+  ///     en la misma copia.
   ///
   /// Returns:
   ///   El JSON de la copia.
-  Future<String> exportar(DateTime ahora) async {
+  Future<String> exportar(
+    DateTime ahora, {
+    Map<String, String> fotos = const {},
+  }) async {
     final tablas = <String, List<Map<String, Object?>>>{};
     for (final t in _tablas) {
       final filas = await _db.customSelect('SELECT * FROM $t').get();
@@ -45,6 +50,7 @@ class CopiaDatos {
       'esquema': _db.schemaVersion,
       'exportadaEn': ahora.toUtc().toIso8601String(),
       'tablas': tablas,
+      if (fotos.isNotEmpty) 'fotos': fotos,
     });
   }
 
@@ -55,10 +61,14 @@ class CopiaDatos {
   /// Args:
   ///   json: copia hecha con [exportar].
   ///
+  /// Returns:
+  ///   Las fotos que traía la copia (referencia → base64), para que la app
+  ///   las vuelva a dejar en su carpeta.
+  ///
   /// Throws:
   ///   ErrorDominio: si el fichero no es una copia válida o es de una versión
   ///   más nueva de la app.
-  Future<void> restaurar(String json) async {
+  Future<Map<String, String>> restaurar(String json) async {
     final Object? datos;
     try {
       datos = jsonDecode(json);
@@ -97,6 +107,12 @@ class CopiaDatos {
     } on Object {
       throw const ErrorDominio('La copia está dañada; no se ha cambiado nada.');
     }
+    final fotos = datos['fotos'];
+    return {
+      if (fotos is Map<String, Object?>)
+        for (final MapEntry(:key, :value) in fotos.entries)
+          if (value is String) key: value,
+    };
   }
 
   /// Borra todos los datos y vuelve a sembrar el recetario inicial.

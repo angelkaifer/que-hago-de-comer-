@@ -13,6 +13,7 @@ import '../comun/reloj.dart';
 import '../datos/consultas.dart';
 import '../datos/proveedores.dart';
 import '../l10n/app_localizations.dart';
+import '../recetas/fotos.dart';
 import 'avisos_seccion.dart';
 
 /// Ajustes: apariencia, avisos, variedad, copia de datos y licencia.
@@ -51,7 +52,10 @@ class AjustesPantalla extends ConsumerWidget {
 
   Future<void> _exportar(WidgetRef ref) async {
     final ahora = ref.read(relojProvider).ahora();
-    final json = await ref.read(copiaDatosProvider).exportar(ahora);
+    final fotos = await ref.read(almacenFotosProvider).exportar();
+    final json = await ref
+        .read(copiaDatosProvider)
+        .exportar(ahora, fotos: fotos);
     await ref
         .read(archivosProvider)
         .compartir('que-hago-de-comer-${Dia.de(ahora).iso}.json', json);
@@ -69,7 +73,8 @@ class AjustesPantalla extends ConsumerWidget {
       return;
     }
     try {
-      await ref.read(copiaDatosProvider).restaurar(json);
+      final fotos = await ref.read(copiaDatosProvider).restaurar(json);
+      await ref.read(almacenFotosProvider).restaurar(fotos);
     } on ErrorDominio catch (e) {
       if (context.mounted) _avisar(context, e.mensaje);
       return;

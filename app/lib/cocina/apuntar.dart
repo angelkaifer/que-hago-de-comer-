@@ -35,6 +35,10 @@ Future<Apunte> apuntarHoy(WidgetRef ref, int recetaId) async {
         recetaId: recetaId,
         presentes: ref.read(presentesProvider),
       );
-  ref.invalidate(historialProvider);
+  // Lo cocinado ya no está seguro en la despensa: «quizá queda algo».
+  await ref.read(gestionarDespensaProvider).cocinada(recetaId, dia);
+  ref
+    ..invalidate(historialProvider)
+    ..invalidate(despensaProvider);
   return Apunte(dia: dia, momento: momento, previa: previa);
 }

@@ -90,5 +90,19 @@ void refrescarTodo(WidgetRef ref) {
     ..invalidate(gustosRecetaProvider)
     ..invalidate(gustosIngredienteProvider)
     ..invalidate(historialProvider)
-    ..invalidate(diasEspecialesProvider);
+    ..invalidate(diasEspecialesProvider)
+    ..invalidate(etiquetasProvider)
+    ..invalidate(despensaProvider);
 }
+
+/// Etiquetas en uso, por orden alfabético.
+final etiquetasProvider = FutureProvider<List<String>>(
+  (ref) => ref.watch(repositorioRecetasProvider).etiquetas(),
+);
+
+/// Lo que probablemente hay hoy en casa.
+final despensaProvider = FutureProvider<EstadoDespensaHoy>(
+  (ref) => ref
+      .watch(gestionarDespensaProvider)
+      .hoy(Dia.de(ref.watch(relojProvider).ahora())),
+);

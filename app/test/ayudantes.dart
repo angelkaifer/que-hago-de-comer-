@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:datos/datos.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +10,7 @@ import 'package:nucleo/nucleo.dart';
 import 'package:que_hago_de_comer/app.dart';
 import 'package:que_hago_de_comer/arranque.dart';
 import 'package:que_hago_de_comer/comun/reloj.dart';
+import 'package:que_hago_de_comer/recetas/fotos.dart';
 
 /// Reloj de pruebas con hora fija.
 class RelojFijo implements Reloj {
@@ -35,7 +38,12 @@ Future<BaseDatos> abrir(
     for (final c in comensales) {
       await repo.guardar(c);
     }
-    return prepararArranque(db);
+    final carpeta = await Directory.systemTemp.createTemp('fotos');
+    addTearDown(() => tester.runAsync(() => carpeta.delete(recursive: true)));
+    return prepararArranque(
+      db,
+      fotos: await AlmacenFotosLocal(carpeta: () async => carpeta).preparar(),
+    );
   }))!;
   await tester.pumpWidget(
     ProviderScope(
