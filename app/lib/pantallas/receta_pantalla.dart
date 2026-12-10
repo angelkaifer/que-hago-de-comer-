@@ -569,6 +569,25 @@ class _Ingredientes extends StatelessWidget {
             color: colores.textoSecundario,
           ),
         ),
+        const SizedBox(height: 12),
+        // Descargo de responsabilidad sobre alérgenos: los ingredientes
+        // concretos de cada casa (caldo, embutido, salsas) pueden llevar
+        // alérgenos que la receta no declara.
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.info_outline, size: 18, color: colores.textoSecundario),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                Textos.of(context).avisoAlergenos,
+                style: tema.textTheme.bodySmall?.copyWith(
+                  color: colores.textoSecundario,
+                ),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
