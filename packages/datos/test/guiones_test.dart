@@ -11,6 +11,13 @@ String _marca() => '2026-12-10T10:00:00.000Z';
 void main() {
   final porTitulo = {for (final s in recetasSemilla) s.titulo: s};
 
+  test('todas las recetas de la semilla tienen guion por fases', () {
+    expect([
+      for (final s in recetasSemilla)
+        if (!guionesSemilla.containsKey(s.titulo)) s.titulo,
+    ], isEmpty);
+  });
+
   test('cada guion corresponde a una receta de la semilla', () {
     expect(guionesSemilla, isNotEmpty);
     for (final t in guionesSemilla.keys) {
@@ -52,8 +59,7 @@ void main() {
 
   test('pescado, marisco y huevo no se recomiendan para guardar', () {
     final guardar = RegExp(
-      r'guarda(la|lo|las|los)? en la nevera|para el día siguiente|'
-      r'aguanta(n)? \d+ días',
+      r'si sobra|aguanta(n)? \d+ días|para el día siguiente',
       caseSensitive: false,
     );
     for (final g in guionesSemilla.values) {
