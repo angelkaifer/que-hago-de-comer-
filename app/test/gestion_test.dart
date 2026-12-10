@@ -41,8 +41,8 @@ void main() {
     );
     await escribir(
       tester,
-      find.widgetWithText(TextFormField, 'Pasos (uno por línea)'),
-      'Cuece.\nTritura.',
+      find.widgetWithText(TextField, 'Empieza aquí a escribir'),
+      '\u200BCuece.\nTritura.',
     );
     await tocar(tester, find.text('Guardar'));
 

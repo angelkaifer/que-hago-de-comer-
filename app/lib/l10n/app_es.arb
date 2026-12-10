@@ -150,7 +150,6 @@
   "alergenosCampo": "Alérgenos",
   "dietasQueCumple": "Dietas que cumple",
   "ingredientesCampo": "Ingredientes (uno por línea)",
-  "pasosCampo": "Pasos (uno por línea)",
   "guardar": "Guardar",
   "campoObligatorio": "Obligatorio",
   "numeroPositivo": "Escribe un número mayor que cero",
@@ -591,5 +590,17 @@
   "importarReceta": "Importar receta",
   "importarRecetaDetalle": "Desde un enlace, una foto, un PDF o un texto",
   "filtroIngredientes": "Ingredientes",
-  "filtroMomento": "Momento"
+  "filtroMomento": "Momento",
+  "pasosTitulo": "Pasos",
+  "pasosAyuda": "Pulsa Intro para empezar el paso siguiente.",
+  "pasoNumero": "Paso {n}:",
+  "@pasoNumero": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pasoPista": "Empieza aquí a escribir",
+  "anadirPaso": "Añadir paso"
 }
