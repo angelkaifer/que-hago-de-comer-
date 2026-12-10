@@ -69,6 +69,29 @@ abstract interface class Avisos {
   ///   aviso: id, hora y textos del aviso.
   Future<void> programar(AvisoDiario aviso);
 
+  /// Programa un aviso que suena una sola vez.
+  ///
+  /// Si ya había uno con el mismo id, lo sustituye. Sin permiso de
+  /// notificaciones no hace nada.
+  ///
+  /// Args:
+  ///   id: identificador del aviso.
+  ///   cuando: fecha y hora locales.
+  ///   titulo: título.
+  ///   cuerpo: texto.
+  Future<void> programarUnaVez(
+    int id,
+    DateTime cuando,
+    String titulo,
+    String cuerpo,
+  );
+
+  /// Quita un aviso programado.
+  ///
+  /// Args:
+  ///   id: identificador del aviso.
+  Future<void> cancelar(int id);
+
   /// Quita todos los avisos programados por la app.
   Future<void> cancelarTodos();
 }
@@ -148,6 +171,37 @@ class AvisosLocales implements Avisos {
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       matchDateTimeComponents: DateTimeComponents.time,
     );
+  }
+
+  @override
+  Future<void> programarUnaVez(
+    int id,
+    DateTime cuando,
+    String titulo,
+    String cuerpo,
+  ) async {
+    await _preparar();
+    await _plugin.zonedSchedule(
+      id: id,
+      title: titulo,
+      body: cuerpo,
+      scheduledDate: tz.TZDateTime.from(cuando, tz.local),
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'avisos_puntuales',
+          'Después de cocinar',
+          channelDescription: 'Pregunta qué tal salió un plato',
+        ),
+        iOS: DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
+  }
+
+  @override
+  Future<void> cancelar(int id) async {
+    await _preparar();
+    await _plugin.cancel(id: id);
   }
 
   @override

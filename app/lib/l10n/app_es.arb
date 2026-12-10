@@ -647,5 +647,137 @@
   "nivelCocina": "Cuando cocina, quiere las recetas en",
   "noCocina": "No cocina",
   "nivelCocinaAyuda": "Cambia el detalle de los pasos: Recordatorio, Normal o Paso a paso.",
-  "cambiar": "Cambiar"
+  "cambiar": "Cambiar",
+  "haSobrado": "¿Ha sobrado de la olla?",
+  "haSobradoAyuda": "Así sabremos qué guardar y si conviene cocinar menos la próxima vez.",
+  "sobraNada": "Nada",
+  "sobraPoco": "Un poco",
+  "sobraUnaODos": "1 o 2 raciones",
+  "sobraMas": "Más",
+  "nevera": "Nevera",
+  "congelador": "Congelador",
+  "hechoAProposito": "Lo he hecho de más a propósito",
+  "consejoGuardar": "Guárdalo tapado en la nevera antes de 2 horas. Recaliéntalo una sola vez y hasta que humee.",
+  "noGuardarPescado": "Pescado y marisco cocinados: mejor no guardarlos como resto. Lo anotamos para ajustar la cantidad la próxima vez.",
+  "noGuardarHuevo": "Los platos con huevo mejor no guardarlos como resto. Lo anotamos para ajustar la cantidad la próxima vez.",
+  "noCongelar": "Este plato no se congela bien.",
+  "guardadoEn": "Guardado en {lugar}: {plazo}.",
+  "@guardadoEn": {
+    "placeholders": {
+      "lugar": {
+        "type": "String"
+      },
+      "plazo": {
+        "type": "String"
+      }
+    }
+  },
+  "enLaNevera": "la nevera",
+  "enElCongelador": "el congelador",
+  "sobrasAnotadas": "Anotado. Gracias.",
+  "plazoHoy": "cómelo hoy",
+  "plazoManana": "hasta mañana",
+  "plazoHasta": "hasta el {fecha}",
+  "@plazoHasta": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "restoNevera": "En la nevera: {titulo}",
+  "@restoNevera": {
+    "placeholders": {
+      "titulo": {
+        "type": "String"
+      }
+    }
+  },
+  "restoCongelador": "En el congelador: {titulo}",
+  "@restoCongelador": {
+    "placeholders": {
+      "titulo": {
+        "type": "String"
+      }
+    }
+  },
+  "restoPoco": "un poco",
+  "restoUnaODos": "1-2 raciones",
+  "restoMas": "3 o más raciones",
+  "ahorrasUnos": "ahorras unos {euros} €",
+  "@ahorrasUnos": {
+    "placeholders": {
+      "euros": {
+        "type": "String"
+      }
+    }
+  },
+  "noEsPara": "No es para {nombres}: alergia.",
+  "@noEsPara": {
+    "placeholders": {
+      "nombres": {
+        "type": "String"
+      }
+    }
+  },
+  "lasComemos": "Las comemos",
+  "yaNoEstan": "Ya no están",
+  "nosLasComimos": "Nos las comimos",
+  "lasTiramos": "Las tiramos",
+  "queFueDelResto": "¿Qué fue de este resto?",
+  "restoApuntado": "Apuntado. Buen provecho.",
+  "queTalTitulo": "¿Qué tal {plato}?",
+  "@queTalTitulo": {
+    "placeholders": {
+      "plato": {
+        "type": "String"
+      }
+    }
+  },
+  "queTalCuerpo": "Si te apetece, cuéntanos qué os ha parecido.",
+  "opinar": "Opinar",
+  "ahoraNo": "Ahora no",
+  "restosPasados": "Restos que pasaron de plazo",
+  "plazoAcabo": "El plazo acabó el {fecha}. No lo comáis ya.",
+  "@plazoAcabo": {
+    "placeholders": {
+      "fecha": {
+        "type": "String"
+      }
+    }
+  },
+  "dadosPorTirados": "Dados por tirados",
+  "dadoPorTiradoAyuda": "Como no supimos nada, lo dimos por tirado. Si os lo comisteis antes del plazo, dínoslo.",
+  "esteMes": "Este mes",
+  "resumenRestos": "Aprovechasteis {comidas} raciones (unos {euros} €) y se tiraron {tiradas}.",
+  "@resumenRestos": {
+    "placeholders": {
+      "comidas": {
+        "type": "String"
+      },
+      "euros": {
+        "type": "String"
+      },
+      "tiradas": {
+        "type": "String"
+      }
+    }
+  },
+  "sinAvisos": "Nada pendiente. Aquí verás los restos y su plazo.",
+  "suelesSobrar": "Últimamente sobra. ¿Cocinar para {n}?",
+  "@suelesSobrar": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "cocinarPara": "Para {n}",
+  "@cocinarPara": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  }
 }

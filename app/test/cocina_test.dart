@@ -48,7 +48,7 @@ void main() {
     expect(find.text('200 g de lentejas'), findsOneWidget);
   });
 
-  testWidgets('modo cocina: pasos, voz, temporizador, opinión y apunte', (
+  testWidgets('modo cocina: pasos, voz, temporizador, sobras y apunte', (
     tester,
   ) async {
     final voz = _VozFalsa();
@@ -95,19 +95,31 @@ void main() {
 
     await tocar(tester, find.text('Terminar'));
     expect(find.text('¡Listo! Buen provecho'), findsOneWidget);
-    await tocar(tester, find.widgetWithText(ChoiceChip, 'Le gusta').first);
+    // Recién cocinado no se pide opinión: solo si ha sobrado.
+    expect(find.text('Le gusta'), findsNothing);
+    expect(find.text('¿Ha sobrado de la olla?'), findsOneWidget);
+    await tocar(tester, find.widgetWithText(ChoiceChip, '1 o 2 raciones'));
+    await tocar(tester, find.text('Guardar'));
+    await esperarA(tester, find.textContaining('Guardado en la nevera'));
+    expect(
+      find.text('Guardado en la nevera: hasta el lunes 14.'),
+      findsOneWidget,
+    );
     await tocar(tester, find.text('Apuntar como comida de hoy'));
     await esperarA(tester, find.text('Apuntada como comida de hoy'));
     expect(find.text('Apuntada como comida de hoy'), findsOneWidget);
 
-    final (gustos, comida) = (await tester.runAsync(
+    final (restos, comida, queTal) = (await tester.runAsync(
       () async => (
-        await RepositorioGustosSql(db).porReceta(),
+        await RepositorioRestosSql(db).todos(),
         await RepositorioComidasSql(db).en(Dia.de(hoy), Momento.comida),
+        await RepositorioAjustesSql(db).leer('que_tal'),
       ),
     ))!;
-    expect(gustos.values.single, GustoReceta.leGusta);
+    expect(restos.single.raciones, 1.5);
+    expect(restos.single.caducaEl, Dia(2026, 12, 14));
     expect(comida, isNotNull);
+    expect(queTal, contains('2026-12-11T14:00'));
   });
 
   testWidgets('se apunta desde la ficha y se deshace', (tester) async {

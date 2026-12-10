@@ -20,6 +20,7 @@ import '../l10n/app_localizations.dart';
 import '../recetas/fotos.dart';
 import '../recetas/nivel.dart';
 import '../recetas/paso_guiado_vista.dart';
+import '../restos/restos.dart';
 import '../tema/paleta.dart';
 import 'modo_cocina_pantalla.dart';
 
@@ -204,6 +205,12 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
                             raciones: raciones,
                             cambiar: (n) => setState(() => _raciones = n),
                           ),
+                          if (_raciones == null)
+                            _SueleSobrar(
+                              recetaId: receta.id,
+                              raciones: raciones,
+                              cambiar: (n) => setState(() => _raciones = n),
+                            ),
                           _Ingredientes(
                             receta: receta,
                             factor: raciones / receta.raciones,
@@ -502,6 +509,41 @@ class _Raciones extends StatelessWidget {
           tooltip: textos.masRaciones,
           onPressed: raciones < 99 ? () => cambiar(raciones + 1) : null,
           icon: const Icon(Icons.add_circle_outline),
+        ),
+      ],
+    );
+  }
+}
+
+/// Propone cocinar una ración menos si en las últimas veces ha sobrado
+/// sin buscarlo.
+class _SueleSobrar extends ConsumerWidget {
+  const _SueleSobrar({
+    required this.recetaId,
+    required this.raciones,
+    required this.cambiar,
+  });
+
+  final int recetaId;
+  final int raciones;
+  final ValueChanged<int> cambiar;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final n = ref.watch(racionesSugeridasProvider((recetaId, raciones))).value;
+    if (n == null) return const SizedBox.shrink();
+    final textos = Textos.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            textos.suelesSobrar(n),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+        TextButton(
+          onPressed: () => cambiar(n),
+          child: Text(textos.cocinarPara(n)),
         ),
       ],
     );

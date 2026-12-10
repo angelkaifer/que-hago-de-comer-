@@ -25,7 +25,7 @@ void main() {
         "'propia', 1, 0, 'x', 'x')",
       );
       final db = BaseDatos(esquema.newConnection());
-      await verificador.migrateAndValidate(db, 4);
+      await verificador.migrateAndValidate(db, 5);
       final r = (await RepositorioRecetasSql(db, _marca).todas()).single;
       expect(r.titulo, 'Lentejas');
       expect(r.temporada, Temporada.todoElAno);
@@ -46,7 +46,7 @@ void main() {
       "4, 'propia', 1, 0, 'frio', 'x', 'x')",
     );
     final db = BaseDatos(esquema.newConnection());
-    await verificador.migrateAndValidate(db, 4);
+    await verificador.migrateAndValidate(db, 5);
     final r = (await RepositorioRecetasSql(db, _marca).todas()).single;
     expect(r.temporada, Temporada.frio);
     expect(r.estilo, isNull);
@@ -79,7 +79,7 @@ void main() {
         "4, 'propia', 1, 0, 'frio', 'x', 'x')",
       );
     final db = BaseDatos(esquema.newConnection());
-    await verificador.migrateAndValidate(db, 4);
+    await verificador.migrateAndValidate(db, 5);
     final recetas = RepositorioRecetasSql(db, _marca);
     final r = (await recetas.todas()).single;
     expect(r.guion, isNull);
@@ -99,6 +99,47 @@ void main() {
       (await comensales.todos()).single.nivelCocina,
       NivelCocina.pasoAPaso,
     );
+    await db.close();
+  });
+
+  test('de la versión 4 a la 5: restos y respuestas', () async {
+    final verificador = SchemaVerifier(GeneratedHelper());
+    final esquema = await verificador.schemaAt(4);
+    esquema.rawDatabase.execute(
+      'INSERT INTO recetas (titulo, grupo, apta_comida, apta_cena, minutos, '
+      'raciones, origen, alergenos_revisados, archivada, temporada, '
+      "creada_en, actualizada_en) VALUES ('Lentejas', 'legumbre', 1, 0, 50, "
+      "4, 'propia', 1, 0, 'frio', 'x', 'x')",
+    );
+    final db = BaseDatos(esquema.newConnection());
+    await verificador.migrateAndValidate(db, 5);
+    final restos = RepositorioRestosSql(db);
+    expect(await restos.todos(), isEmpty);
+    final receta = (await RepositorioRecetasSql(db, _marca).todas()).single;
+    final martes = Dia.parse('2026-12-08');
+    final r = await restos.guardar(
+      guardarResto(
+        receta: receta,
+        cantidad: CantidadResto.unaODos,
+        lugar: LugarResto.nevera,
+        hoy: martes,
+      )!,
+    );
+    expect(r.id, greaterThan(0));
+    await restos.guardar(r.cerrar(EstadoResto.comido, martes.sumar(1)));
+    final leido = (await restos.todos()).single;
+    expect(leido.estado, EstadoResto.comido);
+    expect(leido.cerradoEl, martes.sumar(1));
+    expect(leido.caducaEl, martes.sumar(3));
+    await restos.anotarSobra(receta.id, martes, CantidadResto.unaODos);
+    await restos.anotarSobra(receta.id, martes, CantidadResto.nada);
+    await restos.anotarSobra(
+      receta.id,
+      martes,
+      CantidadResto.mas,
+      buscado: true,
+    );
+    expect(await restos.sobrasDe(receta.id), [true, false, false]);
     await db.close();
   });
 

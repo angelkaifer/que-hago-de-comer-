@@ -276,3 +276,37 @@ class Despensa extends Table {
     'CHECK (confianza >= 0 AND confianza <= 1)',
   ];
 }
+
+/// Lo que sobró de una comida (esquema 5).
+@DataClassName('FilaResto')
+class Restos extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get recetaId =>
+      integer().references(Recetas, #id, onDelete: KeyAction.cascade)();
+  RealColumn get raciones => real()();
+  TextColumn get lugar => textEnum<LugarResto>()();
+
+  /// AAAA-MM-DD.
+  TextColumn get guardadoEl => text()();
+
+  /// AAAA-MM-DD.
+  TextColumn get caducaEl => text()();
+  BoolColumn get buscado => boolean().withDefault(const Constant(false))();
+  TextColumn get estado => textEnum<EstadoResto>()();
+
+  /// AAAA-MM-DD.
+  TextColumn get cerradoEl => text().nullable()();
+}
+
+/// Respuestas a «¿ha sobrado?», también las de «nada» (esquema 5).
+@DataClassName('FilaSobra')
+class Sobras extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get recetaId =>
+      integer().references(Recetas, #id, onDelete: KeyAction.cascade)();
+
+  /// AAAA-MM-DD.
+  TextColumn get dia => text()();
+  TextColumn get cantidad => textEnum<CantidadResto>()();
+  BoolColumn get buscado => boolean().withDefault(const Constant(false))();
+}

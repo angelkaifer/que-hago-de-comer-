@@ -15,13 +15,18 @@ import '../hoy/peticion.dart';
 /// Args:
 ///   ref: acceso a los proveedores.
 ///   recetaId: receta a apuntar.
+///   cocinado: se ha cocinado ahora; si es un resto, no toca la despensa.
 ///
 /// Returns:
 ///   El apunte, con lo necesario para deshacerlo.
 ///
 /// Throws:
 ///   ErrorDominio: si no se puede registrar (p. ej. por una dieta estricta).
-Future<Apunte> apuntarHoy(WidgetRef ref, int recetaId) async {
+Future<Apunte> apuntarHoy(
+  WidgetRef ref,
+  int recetaId, {
+  bool cocinado = true,
+}) async {
   await ref.read(comensalesProvider.future);
   await ref.read(historialProvider(30).future);
   final ahora = ref.read(relojProvider).ahora();
@@ -36,7 +41,9 @@ Future<Apunte> apuntarHoy(WidgetRef ref, int recetaId) async {
         presentes: ref.read(presentesProvider),
       );
   // Lo cocinado ya no está seguro en la despensa: «quizá queda algo».
-  await ref.read(gestionarDespensaProvider).cocinada(recetaId, dia);
+  if (cocinado) {
+    await ref.read(gestionarDespensaProvider).cocinada(recetaId, dia);
+  }
   ref
     ..invalidate(historialProvider)
     ..invalidate(despensaProvider);

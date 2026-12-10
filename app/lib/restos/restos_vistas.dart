@@ -1,0 +1,590 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nucleo/nucleo.dart';
+
+import '../cocina/opiniones.dart';
+import '../comun/cargando.dart';
+import '../comun/reloj.dart';
+import '../datos/consultas.dart';
+import '../l10n/app_localizations.dart';
+import 'restos.dart';
+
+/// Plazo de un resto en palabras: «cómelo hoy», «hasta mañana» o
+/// «hasta el jueves 12».
+///
+/// Args:
+///   textos: textos de la app.
+///   hoy: día de hoy.
+///   caduca: último día para comerlo.
+///
+/// Returns:
+///   El texto del plazo.
+String textoPlazo(Textos textos, Dia hoy, Dia caduca) =>
+    switch (caduca.diasDesde(hoy)) {
+      <= 0 => textos.plazoHoy,
+      1 => textos.plazoManana,
+      _ => textos.plazoHasta(fechaCorta(caduca)),
+    };
+
+/// Fecha corta en español: «jueves 12».
+///
+/// Args:
+///   dia: día.
+///
+/// Returns:
+///   El texto.
+String fechaCorta(Dia dia) =>
+    DateFormat('EEEE d', 'es').format(DateTime(dia.anio, dia.mes, dia.dia));
+
+/// Raciones de un resto en palabras.
+///
+/// Args:
+///   textos: textos de la app.
+///   raciones: raciones aproximadas.
+///
+/// Returns:
+///   «un poco», «1-2 raciones» o «3 o más raciones».
+String textoRaciones(Textos textos, double raciones) => raciones < 1
+    ? textos.restoPoco
+    : raciones < 2.5
+    ? textos.restoUnaODos
+    : textos.restoMas;
+
+/// Euros redondeados para mostrar un ahorro aproximado.
+///
+/// Args:
+///   euros: importe.
+///
+/// Returns:
+///   El importe sin decimales (o con uno si es menos de 2 €).
+String textoEuros(double euros) => euros < 2
+    ? NumberFormat('0.#', 'es').format(euros)
+    : euros.round().toString();
+
+/// Ahorro aproximado de comerse un resto.
+///
+/// Args:
+///   resto: resto.
+///   receta: receta de la que sale.
+///
+/// Returns:
+///   Euros aproximados.
+double ahorroDe(Resto resto, Receta? receta) =>
+    resto.raciones * costeRacionAprox[receta?.grupo ?? GrupoPlato.otro]!;
+
+/// Pregunta «¿Ha sobrado de la olla?» al terminar de cocinar.
+///
+/// No supone nada: si no se responde, no se guarda ningún resto.
+class PreguntaSobras extends ConsumerStatefulWidget {
+  /// Crea la pregunta.
+  ///
+  /// Args:
+  ///   receta: receta recién cocinada.
+  const PreguntaSobras({required this.receta, super.key});
+
+  /// Receta recién cocinada.
+  final Receta receta;
+
+  @override
+  ConsumerState<PreguntaSobras> createState() => _PreguntaSobrasState();
+}
+
+class _PreguntaSobrasState extends ConsumerState<PreguntaSobras> {
+  CantidadResto? _cantidad;
+  LugarResto _lugar = LugarResto.nevera;
+  bool _buscado = false;
+  String? _hecho;
+
+  Future<void> _guardar() async {
+    final textos = Textos.of(context);
+    final cantidad = _cantidad;
+    if (cantidad == null) return;
+    try {
+      final resto = await anotarSobras(
+        ref,
+        widget.receta,
+        cantidad,
+        lugar: _lugar,
+        buscado: _buscado,
+      );
+      final hoy = Dia.de(ref.read(relojProvider).ahora());
+      setState(
+        () => _hecho = resto == null
+            ? textos.sobrasAnotadas
+            : textos.guardadoEn(
+                resto.lugar == LugarResto.nevera
+                    ? textos.enLaNevera
+                    : textos.enElCongelador,
+                textoPlazo(textos, hoy, resto.caducaEl),
+              ),
+      );
+    } on ErrorDominio catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.mensaje)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    final tema = Theme.of(context);
+    final tipo = conservacionDe(widget.receta);
+    final hecho = _hecho;
+    if (hecho != null) {
+      return Row(
+        children: [
+          Icon(Icons.kitchen_outlined, color: tema.colorScheme.primary),
+          const SizedBox(width: 12),
+          Expanded(child: Text(hecho, style: tema.textTheme.bodyLarge)),
+        ],
+      );
+    }
+    final sobra = _cantidad != null && _cantidad != CantidadResto.nada;
+    final cantidades = {
+      CantidadResto.nada: textos.sobraNada,
+      CantidadResto.poco: textos.sobraPoco,
+      CantidadResto.unaODos: textos.sobraUnaODos,
+      CantidadResto.mas: textos.sobraMas,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(textos.haSobrado, style: tema.textTheme.titleMedium),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          textos.haSobradoAyuda,
+          style: tema.textTheme.bodySmall?.copyWith(
+            color: tema.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final MapEntry(:key, :value) in cantidades.entries)
+              ChoiceChip(
+                label: Text(value),
+                selected: _cantidad == key,
+                onSelected: (_) => setState(() => _cantidad = key),
+              ),
+          ],
+        ),
+        if (sobra && !tipo.seGuarda) ...[
+          const SizedBox(height: 12),
+          Text(
+            tipo == TipoConservacion.pescado
+                ? textos.noGuardarPescado
+                : textos.noGuardarHuevo,
+          ),
+        ],
+        if (sobra && tipo.seGuarda) ...[
+          const SizedBox(height: 12),
+          if (tipo.congelador != null)
+            SegmentedButton<LugarResto>(
+              segments: [
+                ButtonSegment(
+                  value: LugarResto.nevera,
+                  label: Text(textos.nevera),
+                ),
+                ButtonSegment(
+                  value: LugarResto.congelador,
+                  label: Text(textos.congelador),
+                ),
+              ],
+              selected: {_lugar},
+              onSelectionChanged: (s) => setState(() => _lugar = s.single),
+            )
+          else
+            Text(textos.noCongelar),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text(textos.hechoAProposito),
+            value: _buscado,
+            onChanged: (v) => setState(() => _buscado = v ?? false),
+          ),
+          Text(
+            textos.consejoGuardar,
+            style: tema.textTheme.bodySmall?.copyWith(
+              color: tema.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+        if (_cantidad != null) ...[
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.tonal(
+              onPressed: _guardar,
+              child: Text(textos.guardar),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Restos para hoy, encima de las propuestas: se ofrecen, nunca se dan
+/// por comidos sin que alguien lo diga.
+class RestosDeHoy extends ConsumerWidget {
+  /// Crea la lista.
+  const RestosDeHoy({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final restos = ref.watch(restosHoyProvider).value ?? const <Resto>[];
+    if (restos.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [for (final r in restos) _TarjetaResto(resto: r)],
+    );
+  }
+}
+
+class _TarjetaResto extends ConsumerWidget {
+  const _TarjetaResto({required this.resto});
+
+  final Resto resto;
+
+  Future<void> _comer(BuildContext context, WidgetRef ref) async {
+    final textos = Textos.of(context);
+    final mensajero = ScaffoldMessenger.of(context);
+    try {
+      await comerResto(ref, resto);
+      mensajero
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(textos.restoApuntado)));
+    } on ErrorDominio catch (e) {
+      mensajero
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.mensaje)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final textos = Textos.of(context);
+    final tema = Theme.of(context);
+    final hoy = Dia.de(ref.watch(relojProvider).ahora());
+    final receta = ref.watch(recetaProvider(resto.recetaId)).value;
+    if (receta == null) return const SizedBox.shrink();
+    final nombres = {
+      for (final c in ref.watch(comensalesProvider).value ?? const <Comensal>[])
+        c.id: c.nombre,
+    };
+    final noPueden = [
+      for (final id in quienesNoPueden(receta, alergiasPresentes(ref)))
+        ?nombres[id],
+    ];
+    final detalle = [
+      textoRaciones(textos, resto.raciones),
+      textoPlazo(textos, hoy, resto.caducaEl),
+      textos.ahorrasUnos(textoEuros(ahorroDe(resto, receta))),
+    ].join(' · ');
+    return Card(
+      margin: const EdgeInsets.only(top: 16),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            InkWell(
+              onTap: () => context.push('/receta/${receta.id}'),
+              child: Text(
+                resto.lugar == LugarResto.nevera
+                    ? textos.restoNevera(receta.titulo)
+                    : textos.restoCongelador(receta.titulo),
+                style: tema.textTheme.titleMedium,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(detalle, style: tema.textTheme.bodySmall),
+            if (noPueden.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  textos.noEsPara(noPueden.join(', ')),
+                  style: tema.textTheme.bodySmall?.copyWith(
+                    color: tema.colorScheme.error,
+                  ),
+                ),
+              ),
+            Wrap(
+              alignment: WrapAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: () => _yaNoEstan(context, ref, resto),
+                  child: Text(textos.yaNoEstan),
+                ),
+                FilledButton.tonal(
+                  onPressed: () => _comer(context, ref),
+                  child: Text(textos.lasComemos),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Pregunta qué fue de un resto: comido o tirado.
+Future<void> _yaNoEstan(
+  BuildContext context,
+  WidgetRef ref,
+  Resto resto,
+) async {
+  final textos = Textos.of(context);
+  final estado = await showModalBottomSheet<EstadoResto>(
+    context: context,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(title: Text(textos.queFueDelResto)),
+          ListTile(
+            leading: const Icon(Icons.restaurant),
+            title: Text(textos.nosLasComimos),
+            onTap: () => Navigator.pop(context, EstadoResto.comido),
+          ),
+          ListTile(
+            leading: const Icon(Icons.delete_outline),
+            title: Text(textos.lasTiramos),
+            onTap: () => Navigator.pop(context, EstadoResto.tirado),
+          ),
+        ],
+      ),
+    ),
+  );
+  if (estado != null) await cerrarResto(ref, resto, estado);
+}
+
+/// Tarjeta discreta «¿Qué tal la X?», una hora después de cocinar.
+class TarjetaQueTal extends ConsumerWidget {
+  /// Crea la tarjeta.
+  const TarjetaQueTal({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final textos = Textos.of(context);
+    final tema = Theme.of(context);
+    final q = ref.watch(queTalVisibleProvider);
+    if (q == null) return const SizedBox.shrink();
+    final receta = ref.watch(recetaProvider(q.recetaId)).value;
+    if (receta == null) return const SizedBox.shrink();
+    final control = ref.read(queTalProvider.notifier);
+    return Card(
+      margin: const EdgeInsets.only(top: 16),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              textos.queTalTitulo(receta.titulo),
+              style: tema.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(textos.queTalCuerpo, style: tema.textTheme.bodySmall),
+            Wrap(
+              alignment: WrapAlignment.end,
+              children: [
+                TextButton(
+                  onPressed: control.olvidar,
+                  child: Text(textos.ahoraNo),
+                ),
+                FilledButton.tonal(
+                  onPressed: () async {
+                    await showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      builder: (context) => SafeArea(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(20),
+                          child: OpinionesComensales(
+                            receta: receta,
+                            titulo: textos.queOsHaParecido,
+                          ),
+                        ),
+                      ),
+                    );
+                    await control.olvidar();
+                  },
+                  child: Text(textos.opinar),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Campana de avisos de Hoy, con marca si hay restos pasados de plazo.
+class CampanaAvisos extends ConsumerWidget {
+  /// Crea la campana.
+  const CampanaAvisos({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final textos = Textos.of(context);
+    final vencidos = ref.watch(restosVencidosProvider).value?.length ?? 0;
+    return IconButton(
+      tooltip: textos.avisos,
+      onPressed: () => context.push('/avisos'),
+      icon: Badge(
+        isLabelVisible: vencidos > 0,
+        label: Text('$vencidos'),
+        child: const Icon(Icons.notifications_outlined),
+      ),
+    );
+  }
+}
+
+/// Avisos: restos pasados de plazo, dados por tirados, congelador y el
+/// resumen del mes.
+class AvisosPantalla extends ConsumerWidget {
+  /// Crea la pantalla.
+  const AvisosPantalla({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final textos = Textos.of(context);
+    final tema = Theme.of(context);
+    final hoy = Dia.de(ref.watch(relojProvider).ahora());
+    final restos = ref.watch(restosProvider).value ?? const <Resto>[];
+    final recetas = {
+      for (final r in ref.watch(recetasProvider).value ?? const <Receta>[])
+        r.id: r,
+    };
+    final vencidos = [
+      for (final r in restos)
+        if (r.vencidoEn(hoy)) r,
+    ];
+    final supuestos = [
+      for (final r in restos)
+        if (r.estado == EstadoResto.tiradoSinConfirmar &&
+            hoy.diasDesde(r.cerradoEl ?? hoy) <= 7)
+          r,
+    ];
+    final congelados = [
+      for (final r in restosParaProponer(restos, hoy))
+        if (r.lugar == LugarResto.congelador) r,
+    ];
+    final resumen = resumirRestos(
+      restos,
+      recetas,
+      desde: Dia(hoy.anio, hoy.mes, 1),
+      hasta: hoy,
+    );
+    final hayResumen = resumen.racionesComidas + resumen.racionesTiradas > 0;
+    String titulo(Resto r) => recetas[r.recetaId]?.titulo ?? '';
+    return Scaffold(
+      appBar: AppBar(title: Text(textos.avisos)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+        children: [
+          if (vencidos.isEmpty &&
+              supuestos.isEmpty &&
+              congelados.isEmpty &&
+              !hayResumen)
+            Padding(
+              padding: const EdgeInsets.only(top: 32),
+              child: Text(textos.sinAvisos, textAlign: TextAlign.center),
+            ),
+          if (vencidos.isNotEmpty) TituloBloque(textos.restosPasados),
+          for (final r in vencidos)
+            _FilaCierre(
+              titulo: titulo(r),
+              detalle: textos.plazoAcabo(fechaCorta(r.caducaEl)),
+              acciones: [
+                (textos.nosLasComimos, EstadoResto.comido),
+                (textos.lasTiramos, EstadoResto.tirado),
+              ],
+              resto: r,
+            ),
+          if (supuestos.isNotEmpty) TituloBloque(textos.dadosPorTirados),
+          for (final r in supuestos)
+            _FilaCierre(
+              titulo: titulo(r),
+              detalle: textos.dadoPorTiradoAyuda,
+              acciones: [(textos.nosLasComimos, EstadoResto.comido)],
+              resto: r,
+            ),
+          if (congelados.isNotEmpty) TituloBloque(textos.congelador),
+          for (final r in congelados)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(titulo(r)),
+              subtitle: Text(
+                '${textoRaciones(textos, r.raciones)} · '
+                '${textoPlazo(textos, hoy, r.caducaEl)}',
+              ),
+              onTap: () => context.push('/receta/${r.recetaId}'),
+            ),
+          if (hayResumen) ...[
+            TituloBloque(textos.esteMes),
+            Text(
+              textos.resumenRestos(
+                NumberFormat('0.#', 'es').format(resumen.racionesComidas),
+                textoEuros(resumen.euros),
+                NumberFormat('0.#', 'es').format(resumen.racionesTiradas),
+              ),
+              style: tema.textTheme.bodyLarge,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _FilaCierre extends ConsumerWidget {
+  const _FilaCierre({
+    required this.titulo,
+    required this.detalle,
+    required this.acciones,
+    required this.resto,
+  });
+
+  final String titulo;
+  final String detalle;
+  final List<(String, EstadoResto)> acciones;
+  final Resto resto;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tema = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(titulo, style: tema.textTheme.titleMedium),
+          Text(detalle, style: tema.textTheme.bodySmall),
+          Wrap(
+            alignment: WrapAlignment.end,
+            children: [
+              for (final (texto, estado) in acciones)
+                TextButton(
+                  onPressed: () => cerrarResto(ref, resto, estado),
+                  child: Text(texto),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

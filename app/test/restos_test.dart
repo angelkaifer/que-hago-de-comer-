@@ -1,0 +1,181 @@
+import 'package:datos/datos.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:nucleo/nucleo.dart';
+
+import 'ayudantes.dart';
+
+void main() {
+  final hoy = DateTime(2026, 12, 11, 13);
+  final dia = Dia.de(hoy);
+
+  /// Abre la app una vez para sembrar, deja datos y la vuelve a abrir.
+  Future<BaseDatos> abrirCon(
+    WidgetTester tester,
+    Future<void> Function(BaseDatos db, Map<String, Receta> recetas) preparar, {
+    DateTime? ahora,
+  }) async {
+    final db = await abrir(
+      tester,
+      hoy,
+      base: BaseDatos(NativeDatabase.memory()),
+      comensales: familia,
+    );
+    await tester.runAsync(() async {
+      final recetas = {
+        for (final r in await RepositorioRecetasSql(db).todas()) r.titulo: r,
+      };
+      await preparar(db, recetas);
+    });
+    await tester.pumpWidget(const SizedBox());
+    await abrir(tester, ahora ?? hoy, base: db);
+    return db;
+  }
+
+  Resto resto(Receta receta, {Dia? guardado, LugarResto? lugar}) =>
+      guardarResto(
+        receta: receta,
+        cantidad: CantidadResto.unaODos,
+        lugar: lugar ?? LugarResto.nevera,
+        hoy: guardado ?? dia.sumar(-1),
+      )!;
+
+  testWidgets('Hoy ofrece el resto y «Las comemos» lo apunta y lo cierra', (
+    tester,
+  ) async {
+    final db = await abrirCon(tester, (db, recetas) async {
+      await RepositorioRestosSql(db)
+          .guardar(resto(recetas['Lentejas estofadas']!));
+    });
+
+    expect(find.text('En la nevera: Lentejas estofadas'), findsOneWidget);
+    expect(find.textContaining('1-2 raciones · hasta el domingo 13'), findsOne);
+    expect(find.textContaining('ahorras unos 1,8 €'), findsOneWidget);
+
+    await tocar(tester, find.text('Las comemos'));
+    await esperarA(tester, find.text('Apuntado. Buen provecho.'));
+    final (restos, comida) = (await tester.runAsync(
+      () async => (
+        await RepositorioRestosSql(db).todos(),
+        await RepositorioComidasSql(db).en(dia, Momento.comida),
+      ),
+    ))!;
+    expect(restos.single.estado, EstadoResto.comido);
+    expect(comida, isNotNull);
+    expect(find.text('En la nevera: Lentejas estofadas'), findsNothing);
+  });
+
+  testWidgets('avisa de quién no puede comer el resto por alergia', (
+    tester,
+  ) async {
+    await abrirCon(tester, (db, recetas) async {
+      final pasta = recetas.values.firstWhere(
+        (r) =>
+            r.alergenos.contains(Alergeno.gluten) &&
+            conservacionDe(r) == TipoConservacion.general,
+      );
+      await RepositorioRestosSql(db).guardar(resto(pasta));
+    });
+    expect(find.text('No es para Lucía: alergia.'), findsOneWidget);
+  });
+
+  testWidgets('el resto vencido va a Avisos y se cierra al responder', (
+    tester,
+  ) async {
+    final db = await abrirCon(tester, (db, recetas) async {
+      await RepositorioRestosSql(
+        db,
+      ).guardar(resto(recetas['Lentejas estofadas']!, guardado: dia.sumar(-4)));
+    });
+
+    expect(find.text('En la nevera: Lentejas estofadas'), findsNothing);
+    await tocar(tester, find.byTooltip('Avisos'));
+    expect(find.text('Restos que pasaron de plazo'), findsOneWidget);
+    expect(find.textContaining('El plazo acabó el jueves 10'), findsOneWidget);
+
+    await tocar(tester, find.text('Las tiramos'));
+    final restos = (await tester.runAsync(
+      () => RepositorioRestosSql(db).todos(),
+    ))!;
+    expect(restos.single.estado, EstadoResto.tirado);
+    expect(find.text('Este mes'), findsOneWidget);
+    expect(
+      find.text('Aprovechasteis 0 raciones (unos 0 €) y se tiraron 1,5.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('sin respuesta, a los 2 días del plazo se da por tirado', (
+    tester,
+  ) async {
+    final db = await abrirCon(tester, (db, recetas) async {
+      await RepositorioRestosSql(
+        db,
+      ).guardar(resto(recetas['Lentejas estofadas']!, guardado: dia.sumar(-6)));
+    });
+    await tocar(tester, find.byTooltip('Avisos'));
+    expect(find.text('Dados por tirados'), findsOneWidget);
+    await tocar(tester, find.text('Nos las comimos'));
+    final restos = (await tester.runAsync(
+      () => RepositorioRestosSql(db).todos(),
+    ))!;
+    expect(restos.single.estado, EstadoResto.comido);
+  });
+
+  testWidgets('«¿Qué tal?» aparece una hora después y se puede aplazar', (
+    tester,
+  ) async {
+    await abrirCon(tester, (db, recetas) async {
+      final id = recetas['Lentejas estofadas']!.id;
+      await RepositorioAjustesSql(db)
+          .escribir('que_tal', '{"r":$id,"d":"2026-12-11T12:30:00.000"}');
+    });
+    expect(find.text('¿Qué tal Lentejas estofadas?'), findsOneWidget);
+    await tocar(tester, find.text('Opinar'));
+    expect(find.text('¿Qué os ha parecido?'), findsOneWidget);
+  });
+
+  testWidgets('«¿Qué tal?» no sale antes de probarlo', (tester) async {
+    await abrirCon(tester, (db, recetas) async {
+      final id = recetas['Lentejas estofadas']!.id;
+      await RepositorioAjustesSql(db)
+          .escribir('que_tal', '{"r":$id,"d":"2026-12-11T13:30:00.000"}');
+    });
+    expect(find.text('¿Qué tal Lentejas estofadas?'), findsNothing);
+  });
+
+  testWidgets('«Ahora no» olvida la pregunta', (tester) async {
+    final db = await abrirCon(tester, (db, recetas) async {
+      final id = recetas['Lentejas estofadas']!.id;
+      await RepositorioAjustesSql(db)
+          .escribir('que_tal', '{"r":$id,"d":"2026-12-11T12:00:00.000"}');
+    });
+    await tocar(tester, find.text('Ahora no'));
+    expect(find.text('¿Qué tal Lentejas estofadas?'), findsNothing);
+    expect(
+      await tester.runAsync(() => RepositorioAjustesSql(db).leer('que_tal')),
+      '',
+    );
+  });
+
+  testWidgets('si suele sobrar, la ficha propone una ración menos', (
+    tester,
+  ) async {
+    await abrirCon(tester, (db, recetas) async {
+      final repo = RepositorioRestosSql(db);
+      final id = recetas['Lentejas estofadas']!.id;
+      for (var i = 4; i >= 1; i--) {
+        await repo.anotarSobra(id, dia.sumar(-i * 7), CantidadResto.poco);
+      }
+    });
+    await tocar(tester, find.text('Carmen'));
+    await tocar(tester, find.text('Lucía'));
+    await tocar(tester, find.text('Recetario'));
+    await escribir(tester, find.byType(TextField), 'lentejas estofadas');
+    await tocar(tester, find.text('Lentejas estofadas'));
+    await buscar(tester, find.text('Últimamente sobra. ¿Cocinar para 3?'));
+    await tocar(tester, find.text('Para 3'));
+    expect(find.text('3 raciones'), findsOneWidget);
+  });
+}

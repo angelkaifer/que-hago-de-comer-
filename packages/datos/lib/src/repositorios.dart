@@ -620,3 +620,88 @@ class RepositorioDespensaSql implements RepositorioDespensa {
   Future<void> olvidar(int baseId) =>
       (_db.delete(_db.despensa)..where((d) => d.baseId.equals(baseId))).go();
 }
+
+/// Restos en SQLite.
+class RepositorioRestosSql implements RepositorioRestos {
+  /// Crea el repositorio.
+  RepositorioRestosSql(this._db);
+
+  final BaseDatos _db;
+
+  @override
+  Future<List<Resto>> todos() async => [
+    for (final f in await (_db.select(
+      _db.restos,
+    )..orderBy([(r) => OrderingTerm(expression: r.id)])).get())
+      Resto(
+        id: f.id,
+        recetaId: f.recetaId,
+        raciones: f.raciones,
+        lugar: f.lugar,
+        guardadoEl: Dia.parse(f.guardadoEl),
+        caducaEl: Dia.parse(f.caducaEl),
+        buscado: f.buscado,
+        estado: f.estado,
+        cerradoEl: f.cerradoEl == null ? null : Dia.parse(f.cerradoEl!),
+      ),
+  ];
+
+  @override
+  Future<Resto> guardar(Resto resto) async {
+    final datos = RestosCompanion(
+      recetaId: Value(resto.recetaId),
+      raciones: Value(resto.raciones),
+      lugar: Value(resto.lugar),
+      guardadoEl: Value(resto.guardadoEl.iso),
+      caducaEl: Value(resto.caducaEl.iso),
+      buscado: Value(resto.buscado),
+      estado: Value(resto.estado),
+      cerradoEl: Value(resto.cerradoEl?.iso),
+    );
+    if (resto.id != 0) {
+      await (_db.update(
+        _db.restos,
+      )..where((r) => r.id.equals(resto.id))).write(datos);
+      return resto;
+    }
+    final id = await _db.into(_db.restos).insert(datos);
+    return Resto(
+      id: id,
+      recetaId: resto.recetaId,
+      raciones: resto.raciones,
+      lugar: resto.lugar,
+      guardadoEl: resto.guardadoEl,
+      caducaEl: resto.caducaEl,
+      buscado: resto.buscado,
+      estado: resto.estado,
+      cerradoEl: resto.cerradoEl,
+    );
+  }
+
+  @override
+  Future<void> anotarSobra(
+    int recetaId,
+    Dia dia,
+    CantidadResto cantidad, {
+    bool buscado = false,
+  }) => _db
+      .into(_db.sobras)
+      .insert(
+        SobrasCompanion.insert(
+          recetaId: recetaId,
+          dia: dia.iso,
+          cantidad: cantidad,
+          buscado: Value(buscado),
+        ),
+      );
+
+  @override
+  Future<List<bool>> sobrasDe(int recetaId) async => [
+    for (final f
+        in await (_db.select(_db.sobras)
+              ..where((s) => s.recetaId.equals(recetaId))
+              ..orderBy([(s) => OrderingTerm(expression: s.id)]))
+            .get())
+      f.cantidad != CantidadResto.nada && !f.buscado,
+  ];
+}
