@@ -33,6 +33,7 @@ import re
 import sys
 import time
 import unicodedata
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -45,9 +46,15 @@ BUSQUEDAS = RAIZ / "tool/fotos_busquedas.json"
 API = "https://commons.wikimedia.org/w/api.php"
 ANCHO = 800
 LICENCIAS = re.compile(r"^(cc0|public domain|pd|cc by(-sa)? [0-9.]+)", re.I)
-AGENTE = os.environ.get(
-    "FOTOS_USER_AGENT", "que-hago-de-comer-catalogo/1.0 (python-urllib)"
+# Una variable de repositorio sin definir llega como cadena vacía: se usa
+# entonces una identificación con la URL pública del proyecto, que es lo
+# mínimo que pide la política de Wikimedia (sin ella responde 429).
+AGENTE = os.environ.get("FOTOS_USER_AGENT") or (
+    "que-hago-de-comer-catalogo/1.0 "
+    "(https://github.com/angelkaifer/que-hago-de-comer-) python-urllib"
 )
+INTENTOS = 5
+PAUSA = 1.5
 
 
 def clave_foto(titulo: str) -> str:
@@ -80,6 +87,36 @@ def titulos_semilla() -> list[str]:
     return titulos
 
 
+def abrir(url: str, timeout: int) -> bytes:
+    """Descarga una URL respetando los límites de la API.
+
+    Ante 429 o 503 espera lo que indique ``Retry-After`` (o un tiempo que
+    crece en cada intento) y lo vuelve a intentar.
+
+    Args:
+        url: dirección a pedir.
+        timeout: segundos máximos de espera por intento.
+
+    Returns:
+        El cuerpo de la respuesta.
+
+    Raises:
+        urllib.error.HTTPError: si falla con otro código o se agotan los
+            intentos.
+    """
+    peticion = urllib.request.Request(url, headers={"User-Agent": AGENTE})
+    for intento in range(INTENTOS):
+        try:
+            with urllib.request.urlopen(peticion, timeout=timeout) as respuesta:
+                return respuesta.read()
+        except urllib.error.HTTPError as error:
+            if error.code not in (429, 503) or intento == INTENTOS - 1:
+                raise
+            espera = error.headers.get("Retry-After", "")
+            time.sleep(int(espera) if espera.isdigit() else 5 * 2**intento)
+    raise AssertionError("inalcanzable")
+
+
 def pedir(params: dict[str, str]) -> dict:
     """Llama a la API de Commons.
 
@@ -90,9 +127,7 @@ def pedir(params: dict[str, str]) -> dict:
         La respuesta JSON.
     """
     url = API + "?" + urllib.parse.urlencode({**params, "format": "json"})
-    peticion = urllib.request.Request(url, headers={"User-Agent": AGENTE})
-    with urllib.request.urlopen(peticion, timeout=30) as respuesta:
-        return json.load(respuesta)
+    return json.loads(abrir(url, timeout=30))
 
 
 def limpiar_html(texto: str) -> str:
@@ -150,9 +185,7 @@ def buscar_foto(termino: str) -> dict | None:
 
 def descargar(url: str, destino: Path) -> None:
     """Guarda una imagen."""
-    peticion = urllib.request.Request(url, headers={"User-Agent": AGENTE})
-    with urllib.request.urlopen(peticion, timeout=60) as respuesta:
-        destino.write_bytes(respuesta.read())
+    destino.write_bytes(abrir(url, timeout=60))
 
 
 def escribir_dart(claves: list[str]) -> None:
@@ -210,6 +243,7 @@ def main() -> int:
         if opciones.solo_faltan and foto.exists():
             continue
         termino = busquedas.get(titulo, titulo)
+        time.sleep(PAUSA)  # Sin prisas: es una API pública.
         if termino is None:
             creditos.pop(clave, None)
             foto.unlink(missing_ok=True)
@@ -226,7 +260,6 @@ def main() -> int:
         creditos[clave] = {"titulo": titulo, **encontrada}
         print(f"ok: {titulo} → {encontrada['licencia']}")
         hechas += 1
-        time.sleep(1)  # Sin prisas: es una API pública.
         if opciones.limite and hechas >= opciones.limite:
             break
     existentes = sorted(c for c in creditos if (DESTINO / f"{c}.jpg").exists())
