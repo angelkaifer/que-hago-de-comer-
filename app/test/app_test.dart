@@ -75,6 +75,7 @@ void main() {
 
     await tocar(tester, find.text('Hacemos esta').first);
     expect(find.text('Apuntada como comida de hoy'), findsOneWidget);
+    await buscar(tester, find.text('Ingredientes'));
     expect(find.text('Ingredientes'), findsOneWidget);
 
     await tocar(tester, find.text('Deshacer'));

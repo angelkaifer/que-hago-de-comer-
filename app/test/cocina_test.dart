@@ -34,6 +34,7 @@ void main() {
 
     expect(find.text('50 min'), findsOneWidget);
     expect(find.text('Contiene apio'), findsOneWidget);
+    await buscar(tester, find.text('Hoy coméis 2'));
     expect(find.text('Hoy coméis 2'), findsOneWidget);
 
     await buscar(tester, find.text('lentejas'));
