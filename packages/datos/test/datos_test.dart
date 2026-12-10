@@ -185,6 +185,41 @@ void main() {
       },
     );
 
+    test('añade a las recetas de serie los alérgenos que les faltan', () async {
+      await sembrar(db, _marcaFija);
+      final todas = await recetas.todas();
+      // Simula una instalación antigua: la lasaña sin gluten ni lácteos
+      // declarados y marcada como apta sin gluten, editada por el usuario.
+      final lasana = todas.firstWhere((r) => r.titulo == 'Lasaña de carne');
+      expect(lasana.alergenos, containsAll([Alergeno.gluten]));
+      await recetas.guardar(
+        lasana.copiar(
+          alergenos: {Alergeno.sulfitos},
+          dietasQueCumple: {TipoDieta.sinGluten, TipoDieta.sinCerdo},
+          nota: 'Con bechamel de mi madre',
+        ),
+      );
+      await db.customStatement(
+        "UPDATE ajustes SET valor = '2' WHERE clave = 'version_semilla'",
+      );
+
+      expect(await sembrar(db, _marcaFija), isTrue);
+      final l = (await recetas.todas()).firstWhere(
+        (r) => r.titulo == 'Lasaña de carne',
+      );
+      expect(l.alergenos, containsAll(lasana.alergenos));
+      expect(l.alergenos, contains(Alergeno.sulfitos));
+      expect(l.dietasQueCumple, isNot(contains(TipoDieta.sinGluten)));
+      expect(l.dietasQueCumple, contains(TipoDieta.sinCerdo));
+      expect(l.nota, 'Con bechamel de mi madre');
+    });
+
+    test('no reescribe una receta de serie que ya está al día', () {
+      final s = recetasSemilla.first;
+      final r = recetaDeSemilla(s, const []);
+      expect(identical(ponerAlDia(r, r), r), isTrue);
+    });
+
     test('clave de la foto de una receta de serie', () {
       expect(claveFoto('Lentejas estofadas'), 'lentejas-estofadas');
       expect(
