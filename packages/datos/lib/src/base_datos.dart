@@ -23,6 +23,8 @@ part 'base_datos.g.dart';
     Pasos,
     GustosReceta,
     GustosIngrediente,
+    Restos,
+    Sobras,
     Comidas,
     ComidaComensales,
     Ajustes,
@@ -36,7 +38,7 @@ class BaseDatos extends _$BaseDatos {
   BaseDatos(super.e);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -71,6 +73,11 @@ class BaseDatos extends _$BaseDatos {
         // Recetas por nivel: guion por fases y nivel de quien cocina.
         await m.addColumn(recetas, recetas.guion);
         await m.addColumn(comensales, comensales.nivelCocina);
+      }
+      if (desde < 5) {
+        // Restos: lo que sobra, con su plazo, y respuestas a «¿ha sobrado?».
+        await m.createTable(restos);
+        await m.createTable(sobras);
       }
     },
     beforeOpen: (detalles) async {

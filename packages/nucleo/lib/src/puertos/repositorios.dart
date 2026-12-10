@@ -7,6 +7,7 @@ import '../dominio/gusto.dart';
 import '../dominio/ingrediente.dart';
 import '../dominio/momento.dart';
 import '../dominio/receta.dart';
+import '../dominio/restos.dart';
 
 /// Acceso a los comensales.
 abstract interface class RepositorioComensales {
@@ -105,4 +106,42 @@ abstract interface class RepositorioDespensa {
   /// Args:
   ///   baseId: ingrediente base.
   Future<void> olvidar(int baseId);
+}
+
+/// Restos de comida y respuestas a «¿ha sobrado?».
+abstract interface class RepositorioRestos {
+  /// Todos los restos, del más antiguo al más reciente.
+  Future<List<Resto>> todos();
+
+  /// Guarda un resto nuevo o actualiza uno existente.
+  ///
+  /// Args:
+  ///   resto: resto a guardar.
+  ///
+  /// Returns:
+  ///   El resto con su id.
+  Future<Resto> guardar(Resto resto);
+
+  /// Anota la respuesta a «¿ha sobrado?» de una receta cocinada.
+  ///
+  /// Args:
+  ///   recetaId: receta cocinada.
+  ///   dia: día en que se cocinó.
+  ///   cantidad: cuánto sobró.
+  ///   buscado: se hizo de más a propósito.
+  Future<void> anotarSobra(
+    int recetaId,
+    Dia dia,
+    CantidadResto cantidad, {
+    bool buscado = false,
+  });
+
+  /// Si sobró sin buscarlo, por cada vez que se respondió para una receta.
+  ///
+  /// Args:
+  ///   recetaId: receta.
+  ///
+  /// Returns:
+  ///   De la respuesta más antigua a la más reciente.
+  Future<List<bool>> sobrasDe(int recetaId);
 }

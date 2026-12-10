@@ -4506,6 +4506,931 @@ class GustosIngredienteCompanion
   }
 }
 
+class $RestosTable extends Restos with TableInfo<$RestosTable, FilaResto> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RestosTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _recetaIdMeta = const VerificationMeta(
+    'recetaId',
+  );
+  @override
+  late final GeneratedColumn<int> recetaId = GeneratedColumn<int>(
+    'receta_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES recetas (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _racionesMeta = const VerificationMeta(
+    'raciones',
+  );
+  @override
+  late final GeneratedColumn<double> raciones = GeneratedColumn<double>(
+    'raciones',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<LugarResto, String> lugar =
+      GeneratedColumn<String>(
+        'lugar',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<LugarResto>($RestosTable.$converterlugar);
+  static const VerificationMeta _guardadoElMeta = const VerificationMeta(
+    'guardadoEl',
+  );
+  @override
+  late final GeneratedColumn<String> guardadoEl = GeneratedColumn<String>(
+    'guardado_el',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _caducaElMeta = const VerificationMeta(
+    'caducaEl',
+  );
+  @override
+  late final GeneratedColumn<String> caducaEl = GeneratedColumn<String>(
+    'caduca_el',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _buscadoMeta = const VerificationMeta(
+    'buscado',
+  );
+  @override
+  late final GeneratedColumn<bool> buscado = GeneratedColumn<bool>(
+    'buscado',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("buscado" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<EstadoResto, String> estado =
+      GeneratedColumn<String>(
+        'estado',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<EstadoResto>($RestosTable.$converterestado);
+  static const VerificationMeta _cerradoElMeta = const VerificationMeta(
+    'cerradoEl',
+  );
+  @override
+  late final GeneratedColumn<String> cerradoEl = GeneratedColumn<String>(
+    'cerrado_el',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    recetaId,
+    raciones,
+    lugar,
+    guardadoEl,
+    caducaEl,
+    buscado,
+    estado,
+    cerradoEl,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'restos';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FilaResto> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('receta_id')) {
+      context.handle(
+        _recetaIdMeta,
+        recetaId.isAcceptableOrUnknown(data['receta_id']!, _recetaIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recetaIdMeta);
+    }
+    if (data.containsKey('raciones')) {
+      context.handle(
+        _racionesMeta,
+        raciones.isAcceptableOrUnknown(data['raciones']!, _racionesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_racionesMeta);
+    }
+    if (data.containsKey('guardado_el')) {
+      context.handle(
+        _guardadoElMeta,
+        guardadoEl.isAcceptableOrUnknown(data['guardado_el']!, _guardadoElMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_guardadoElMeta);
+    }
+    if (data.containsKey('caduca_el')) {
+      context.handle(
+        _caducaElMeta,
+        caducaEl.isAcceptableOrUnknown(data['caduca_el']!, _caducaElMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_caducaElMeta);
+    }
+    if (data.containsKey('buscado')) {
+      context.handle(
+        _buscadoMeta,
+        buscado.isAcceptableOrUnknown(data['buscado']!, _buscadoMeta),
+      );
+    }
+    if (data.containsKey('cerrado_el')) {
+      context.handle(
+        _cerradoElMeta,
+        cerradoEl.isAcceptableOrUnknown(data['cerrado_el']!, _cerradoElMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FilaResto map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FilaResto(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      recetaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}receta_id'],
+      )!,
+      raciones: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}raciones'],
+      )!,
+      lugar: $RestosTable.$converterlugar.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}lugar'],
+        )!,
+      ),
+      guardadoEl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}guardado_el'],
+      )!,
+      caducaEl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}caduca_el'],
+      )!,
+      buscado: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}buscado'],
+      )!,
+      estado: $RestosTable.$converterestado.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}estado'],
+        )!,
+      ),
+      cerradoEl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cerrado_el'],
+      ),
+    );
+  }
+
+  @override
+  $RestosTable createAlias(String alias) {
+    return $RestosTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<LugarResto, String, String> $converterlugar =
+      const EnumNameConverter<LugarResto>(LugarResto.values);
+  static JsonTypeConverter2<EstadoResto, String, String> $converterestado =
+      const EnumNameConverter<EstadoResto>(EstadoResto.values);
+}
+
+class FilaResto extends DataClass implements Insertable<FilaResto> {
+  final int id;
+  final int recetaId;
+  final double raciones;
+  final LugarResto lugar;
+
+  /// AAAA-MM-DD.
+  final String guardadoEl;
+
+  /// AAAA-MM-DD.
+  final String caducaEl;
+  final bool buscado;
+  final EstadoResto estado;
+
+  /// AAAA-MM-DD.
+  final String? cerradoEl;
+  const FilaResto({
+    required this.id,
+    required this.recetaId,
+    required this.raciones,
+    required this.lugar,
+    required this.guardadoEl,
+    required this.caducaEl,
+    required this.buscado,
+    required this.estado,
+    this.cerradoEl,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['receta_id'] = Variable<int>(recetaId);
+    map['raciones'] = Variable<double>(raciones);
+    {
+      map['lugar'] = Variable<String>(
+        $RestosTable.$converterlugar.toSql(lugar),
+      );
+    }
+    map['guardado_el'] = Variable<String>(guardadoEl);
+    map['caduca_el'] = Variable<String>(caducaEl);
+    map['buscado'] = Variable<bool>(buscado);
+    {
+      map['estado'] = Variable<String>(
+        $RestosTable.$converterestado.toSql(estado),
+      );
+    }
+    if (!nullToAbsent || cerradoEl != null) {
+      map['cerrado_el'] = Variable<String>(cerradoEl);
+    }
+    return map;
+  }
+
+  RestosCompanion toCompanion(bool nullToAbsent) {
+    return RestosCompanion(
+      id: Value(id),
+      recetaId: Value(recetaId),
+      raciones: Value(raciones),
+      lugar: Value(lugar),
+      guardadoEl: Value(guardadoEl),
+      caducaEl: Value(caducaEl),
+      buscado: Value(buscado),
+      estado: Value(estado),
+      cerradoEl: cerradoEl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(cerradoEl),
+    );
+  }
+
+  factory FilaResto.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FilaResto(
+      id: serializer.fromJson<int>(json['id']),
+      recetaId: serializer.fromJson<int>(json['recetaId']),
+      raciones: serializer.fromJson<double>(json['raciones']),
+      lugar: $RestosTable.$converterlugar.fromJson(
+        serializer.fromJson<String>(json['lugar']),
+      ),
+      guardadoEl: serializer.fromJson<String>(json['guardadoEl']),
+      caducaEl: serializer.fromJson<String>(json['caducaEl']),
+      buscado: serializer.fromJson<bool>(json['buscado']),
+      estado: $RestosTable.$converterestado.fromJson(
+        serializer.fromJson<String>(json['estado']),
+      ),
+      cerradoEl: serializer.fromJson<String?>(json['cerradoEl']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'recetaId': serializer.toJson<int>(recetaId),
+      'raciones': serializer.toJson<double>(raciones),
+      'lugar': serializer.toJson<String>(
+        $RestosTable.$converterlugar.toJson(lugar),
+      ),
+      'guardadoEl': serializer.toJson<String>(guardadoEl),
+      'caducaEl': serializer.toJson<String>(caducaEl),
+      'buscado': serializer.toJson<bool>(buscado),
+      'estado': serializer.toJson<String>(
+        $RestosTable.$converterestado.toJson(estado),
+      ),
+      'cerradoEl': serializer.toJson<String?>(cerradoEl),
+    };
+  }
+
+  FilaResto copyWith({
+    int? id,
+    int? recetaId,
+    double? raciones,
+    LugarResto? lugar,
+    String? guardadoEl,
+    String? caducaEl,
+    bool? buscado,
+    EstadoResto? estado,
+    Value<String?> cerradoEl = const Value.absent(),
+  }) => FilaResto(
+    id: id ?? this.id,
+    recetaId: recetaId ?? this.recetaId,
+    raciones: raciones ?? this.raciones,
+    lugar: lugar ?? this.lugar,
+    guardadoEl: guardadoEl ?? this.guardadoEl,
+    caducaEl: caducaEl ?? this.caducaEl,
+    buscado: buscado ?? this.buscado,
+    estado: estado ?? this.estado,
+    cerradoEl: cerradoEl.present ? cerradoEl.value : this.cerradoEl,
+  );
+  FilaResto copyWithCompanion(RestosCompanion data) {
+    return FilaResto(
+      id: data.id.present ? data.id.value : this.id,
+      recetaId: data.recetaId.present ? data.recetaId.value : this.recetaId,
+      raciones: data.raciones.present ? data.raciones.value : this.raciones,
+      lugar: data.lugar.present ? data.lugar.value : this.lugar,
+      guardadoEl: data.guardadoEl.present
+          ? data.guardadoEl.value
+          : this.guardadoEl,
+      caducaEl: data.caducaEl.present ? data.caducaEl.value : this.caducaEl,
+      buscado: data.buscado.present ? data.buscado.value : this.buscado,
+      estado: data.estado.present ? data.estado.value : this.estado,
+      cerradoEl: data.cerradoEl.present ? data.cerradoEl.value : this.cerradoEl,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FilaResto(')
+          ..write('id: $id, ')
+          ..write('recetaId: $recetaId, ')
+          ..write('raciones: $raciones, ')
+          ..write('lugar: $lugar, ')
+          ..write('guardadoEl: $guardadoEl, ')
+          ..write('caducaEl: $caducaEl, ')
+          ..write('buscado: $buscado, ')
+          ..write('estado: $estado, ')
+          ..write('cerradoEl: $cerradoEl')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    recetaId,
+    raciones,
+    lugar,
+    guardadoEl,
+    caducaEl,
+    buscado,
+    estado,
+    cerradoEl,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FilaResto &&
+          other.id == this.id &&
+          other.recetaId == this.recetaId &&
+          other.raciones == this.raciones &&
+          other.lugar == this.lugar &&
+          other.guardadoEl == this.guardadoEl &&
+          other.caducaEl == this.caducaEl &&
+          other.buscado == this.buscado &&
+          other.estado == this.estado &&
+          other.cerradoEl == this.cerradoEl);
+}
+
+class RestosCompanion extends UpdateCompanion<FilaResto> {
+  final Value<int> id;
+  final Value<int> recetaId;
+  final Value<double> raciones;
+  final Value<LugarResto> lugar;
+  final Value<String> guardadoEl;
+  final Value<String> caducaEl;
+  final Value<bool> buscado;
+  final Value<EstadoResto> estado;
+  final Value<String?> cerradoEl;
+  const RestosCompanion({
+    this.id = const Value.absent(),
+    this.recetaId = const Value.absent(),
+    this.raciones = const Value.absent(),
+    this.lugar = const Value.absent(),
+    this.guardadoEl = const Value.absent(),
+    this.caducaEl = const Value.absent(),
+    this.buscado = const Value.absent(),
+    this.estado = const Value.absent(),
+    this.cerradoEl = const Value.absent(),
+  });
+  RestosCompanion.insert({
+    this.id = const Value.absent(),
+    required int recetaId,
+    required double raciones,
+    required LugarResto lugar,
+    required String guardadoEl,
+    required String caducaEl,
+    this.buscado = const Value.absent(),
+    required EstadoResto estado,
+    this.cerradoEl = const Value.absent(),
+  }) : recetaId = Value(recetaId),
+       raciones = Value(raciones),
+       lugar = Value(lugar),
+       guardadoEl = Value(guardadoEl),
+       caducaEl = Value(caducaEl),
+       estado = Value(estado);
+  static Insertable<FilaResto> custom({
+    Expression<int>? id,
+    Expression<int>? recetaId,
+    Expression<double>? raciones,
+    Expression<String>? lugar,
+    Expression<String>? guardadoEl,
+    Expression<String>? caducaEl,
+    Expression<bool>? buscado,
+    Expression<String>? estado,
+    Expression<String>? cerradoEl,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (recetaId != null) 'receta_id': recetaId,
+      if (raciones != null) 'raciones': raciones,
+      if (lugar != null) 'lugar': lugar,
+      if (guardadoEl != null) 'guardado_el': guardadoEl,
+      if (caducaEl != null) 'caduca_el': caducaEl,
+      if (buscado != null) 'buscado': buscado,
+      if (estado != null) 'estado': estado,
+      if (cerradoEl != null) 'cerrado_el': cerradoEl,
+    });
+  }
+
+  RestosCompanion copyWith({
+    Value<int>? id,
+    Value<int>? recetaId,
+    Value<double>? raciones,
+    Value<LugarResto>? lugar,
+    Value<String>? guardadoEl,
+    Value<String>? caducaEl,
+    Value<bool>? buscado,
+    Value<EstadoResto>? estado,
+    Value<String?>? cerradoEl,
+  }) {
+    return RestosCompanion(
+      id: id ?? this.id,
+      recetaId: recetaId ?? this.recetaId,
+      raciones: raciones ?? this.raciones,
+      lugar: lugar ?? this.lugar,
+      guardadoEl: guardadoEl ?? this.guardadoEl,
+      caducaEl: caducaEl ?? this.caducaEl,
+      buscado: buscado ?? this.buscado,
+      estado: estado ?? this.estado,
+      cerradoEl: cerradoEl ?? this.cerradoEl,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (recetaId.present) {
+      map['receta_id'] = Variable<int>(recetaId.value);
+    }
+    if (raciones.present) {
+      map['raciones'] = Variable<double>(raciones.value);
+    }
+    if (lugar.present) {
+      map['lugar'] = Variable<String>(
+        $RestosTable.$converterlugar.toSql(lugar.value),
+      );
+    }
+    if (guardadoEl.present) {
+      map['guardado_el'] = Variable<String>(guardadoEl.value);
+    }
+    if (caducaEl.present) {
+      map['caduca_el'] = Variable<String>(caducaEl.value);
+    }
+    if (buscado.present) {
+      map['buscado'] = Variable<bool>(buscado.value);
+    }
+    if (estado.present) {
+      map['estado'] = Variable<String>(
+        $RestosTable.$converterestado.toSql(estado.value),
+      );
+    }
+    if (cerradoEl.present) {
+      map['cerrado_el'] = Variable<String>(cerradoEl.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RestosCompanion(')
+          ..write('id: $id, ')
+          ..write('recetaId: $recetaId, ')
+          ..write('raciones: $raciones, ')
+          ..write('lugar: $lugar, ')
+          ..write('guardadoEl: $guardadoEl, ')
+          ..write('caducaEl: $caducaEl, ')
+          ..write('buscado: $buscado, ')
+          ..write('estado: $estado, ')
+          ..write('cerradoEl: $cerradoEl')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SobrasTable extends Sobras with TableInfo<$SobrasTable, FilaSobra> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SobrasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _recetaIdMeta = const VerificationMeta(
+    'recetaId',
+  );
+  @override
+  late final GeneratedColumn<int> recetaId = GeneratedColumn<int>(
+    'receta_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES recetas (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _diaMeta = const VerificationMeta('dia');
+  @override
+  late final GeneratedColumn<String> dia = GeneratedColumn<String>(
+    'dia',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<CantidadResto, String> cantidad =
+      GeneratedColumn<String>(
+        'cantidad',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<CantidadResto>($SobrasTable.$convertercantidad);
+  static const VerificationMeta _buscadoMeta = const VerificationMeta(
+    'buscado',
+  );
+  @override
+  late final GeneratedColumn<bool> buscado = GeneratedColumn<bool>(
+    'buscado',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("buscado" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, recetaId, dia, cantidad, buscado];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'sobras';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FilaSobra> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('receta_id')) {
+      context.handle(
+        _recetaIdMeta,
+        recetaId.isAcceptableOrUnknown(data['receta_id']!, _recetaIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recetaIdMeta);
+    }
+    if (data.containsKey('dia')) {
+      context.handle(
+        _diaMeta,
+        dia.isAcceptableOrUnknown(data['dia']!, _diaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_diaMeta);
+    }
+    if (data.containsKey('buscado')) {
+      context.handle(
+        _buscadoMeta,
+        buscado.isAcceptableOrUnknown(data['buscado']!, _buscadoMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FilaSobra map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FilaSobra(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      recetaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}receta_id'],
+      )!,
+      dia: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dia'],
+      )!,
+      cantidad: $SobrasTable.$convertercantidad.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}cantidad'],
+        )!,
+      ),
+      buscado: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}buscado'],
+      )!,
+    );
+  }
+
+  @override
+  $SobrasTable createAlias(String alias) {
+    return $SobrasTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<CantidadResto, String, String> $convertercantidad =
+      const EnumNameConverter<CantidadResto>(CantidadResto.values);
+}
+
+class FilaSobra extends DataClass implements Insertable<FilaSobra> {
+  final int id;
+  final int recetaId;
+
+  /// AAAA-MM-DD.
+  final String dia;
+  final CantidadResto cantidad;
+  final bool buscado;
+  const FilaSobra({
+    required this.id,
+    required this.recetaId,
+    required this.dia,
+    required this.cantidad,
+    required this.buscado,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['receta_id'] = Variable<int>(recetaId);
+    map['dia'] = Variable<String>(dia);
+    {
+      map['cantidad'] = Variable<String>(
+        $SobrasTable.$convertercantidad.toSql(cantidad),
+      );
+    }
+    map['buscado'] = Variable<bool>(buscado);
+    return map;
+  }
+
+  SobrasCompanion toCompanion(bool nullToAbsent) {
+    return SobrasCompanion(
+      id: Value(id),
+      recetaId: Value(recetaId),
+      dia: Value(dia),
+      cantidad: Value(cantidad),
+      buscado: Value(buscado),
+    );
+  }
+
+  factory FilaSobra.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FilaSobra(
+      id: serializer.fromJson<int>(json['id']),
+      recetaId: serializer.fromJson<int>(json['recetaId']),
+      dia: serializer.fromJson<String>(json['dia']),
+      cantidad: $SobrasTable.$convertercantidad.fromJson(
+        serializer.fromJson<String>(json['cantidad']),
+      ),
+      buscado: serializer.fromJson<bool>(json['buscado']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'recetaId': serializer.toJson<int>(recetaId),
+      'dia': serializer.toJson<String>(dia),
+      'cantidad': serializer.toJson<String>(
+        $SobrasTable.$convertercantidad.toJson(cantidad),
+      ),
+      'buscado': serializer.toJson<bool>(buscado),
+    };
+  }
+
+  FilaSobra copyWith({
+    int? id,
+    int? recetaId,
+    String? dia,
+    CantidadResto? cantidad,
+    bool? buscado,
+  }) => FilaSobra(
+    id: id ?? this.id,
+    recetaId: recetaId ?? this.recetaId,
+    dia: dia ?? this.dia,
+    cantidad: cantidad ?? this.cantidad,
+    buscado: buscado ?? this.buscado,
+  );
+  FilaSobra copyWithCompanion(SobrasCompanion data) {
+    return FilaSobra(
+      id: data.id.present ? data.id.value : this.id,
+      recetaId: data.recetaId.present ? data.recetaId.value : this.recetaId,
+      dia: data.dia.present ? data.dia.value : this.dia,
+      cantidad: data.cantidad.present ? data.cantidad.value : this.cantidad,
+      buscado: data.buscado.present ? data.buscado.value : this.buscado,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FilaSobra(')
+          ..write('id: $id, ')
+          ..write('recetaId: $recetaId, ')
+          ..write('dia: $dia, ')
+          ..write('cantidad: $cantidad, ')
+          ..write('buscado: $buscado')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, recetaId, dia, cantidad, buscado);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FilaSobra &&
+          other.id == this.id &&
+          other.recetaId == this.recetaId &&
+          other.dia == this.dia &&
+          other.cantidad == this.cantidad &&
+          other.buscado == this.buscado);
+}
+
+class SobrasCompanion extends UpdateCompanion<FilaSobra> {
+  final Value<int> id;
+  final Value<int> recetaId;
+  final Value<String> dia;
+  final Value<CantidadResto> cantidad;
+  final Value<bool> buscado;
+  const SobrasCompanion({
+    this.id = const Value.absent(),
+    this.recetaId = const Value.absent(),
+    this.dia = const Value.absent(),
+    this.cantidad = const Value.absent(),
+    this.buscado = const Value.absent(),
+  });
+  SobrasCompanion.insert({
+    this.id = const Value.absent(),
+    required int recetaId,
+    required String dia,
+    required CantidadResto cantidad,
+    this.buscado = const Value.absent(),
+  }) : recetaId = Value(recetaId),
+       dia = Value(dia),
+       cantidad = Value(cantidad);
+  static Insertable<FilaSobra> custom({
+    Expression<int>? id,
+    Expression<int>? recetaId,
+    Expression<String>? dia,
+    Expression<String>? cantidad,
+    Expression<bool>? buscado,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (recetaId != null) 'receta_id': recetaId,
+      if (dia != null) 'dia': dia,
+      if (cantidad != null) 'cantidad': cantidad,
+      if (buscado != null) 'buscado': buscado,
+    });
+  }
+
+  SobrasCompanion copyWith({
+    Value<int>? id,
+    Value<int>? recetaId,
+    Value<String>? dia,
+    Value<CantidadResto>? cantidad,
+    Value<bool>? buscado,
+  }) {
+    return SobrasCompanion(
+      id: id ?? this.id,
+      recetaId: recetaId ?? this.recetaId,
+      dia: dia ?? this.dia,
+      cantidad: cantidad ?? this.cantidad,
+      buscado: buscado ?? this.buscado,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (recetaId.present) {
+      map['receta_id'] = Variable<int>(recetaId.value);
+    }
+    if (dia.present) {
+      map['dia'] = Variable<String>(dia.value);
+    }
+    if (cantidad.present) {
+      map['cantidad'] = Variable<String>(
+        $SobrasTable.$convertercantidad.toSql(cantidad.value),
+      );
+    }
+    if (buscado.present) {
+      map['buscado'] = Variable<bool>(buscado.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SobrasCompanion(')
+          ..write('id: $id, ')
+          ..write('recetaId: $recetaId, ')
+          ..write('dia: $dia, ')
+          ..write('cantidad: $cantidad, ')
+          ..write('buscado: $buscado')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ComidasTable extends Comidas with TableInfo<$ComidasTable, FilaComida> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -6107,6 +7032,8 @@ abstract class _$BaseDatos extends GeneratedDatabase {
   late final $GustosRecetaTable gustosReceta = $GustosRecetaTable(this);
   late final $GustosIngredienteTable gustosIngrediente =
       $GustosIngredienteTable(this);
+  late final $RestosTable restos = $RestosTable(this);
+  late final $SobrasTable sobras = $SobrasTable(this);
   late final $ComidasTable comidas = $ComidasTable(this);
   late final $ComidaComensalesTable comidaComensales = $ComidaComensalesTable(
     this,
@@ -6134,6 +7061,8 @@ abstract class _$BaseDatos extends GeneratedDatabase {
     pasos,
     gustosReceta,
     gustosIngrediente,
+    restos,
+    sobras,
     comidas,
     comidaComensales,
     ajustes,
@@ -6226,6 +7155,20 @@ abstract class _$BaseDatos extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('gustos_ingrediente', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'recetas',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('restos', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'recetas',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('sobras', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -7911,6 +8854,44 @@ final class $$RecetasTableReferences
     );
   }
 
+  static MultiTypedResultKey<$RestosTable, List<FilaResto>> _restosRefsTable(
+    _$BaseDatos db,
+  ) => MultiTypedResultKey.fromTable(
+    db.restos,
+    aliasName: 'recetas__id__restos__receta_id',
+  );
+
+  $$RestosTableProcessedTableManager get restosRefs {
+    final manager = $$RestosTableTableManager(
+      $_db,
+      $_db.restos,
+    ).filter((f) => f.recetaId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_restosRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$SobrasTable, List<FilaSobra>> _sobrasRefsTable(
+    _$BaseDatos db,
+  ) => MultiTypedResultKey.fromTable(
+    db.sobras,
+    aliasName: 'recetas__id__sobras__receta_id',
+  );
+
+  $$SobrasTableProcessedTableManager get sobrasRefs {
+    final manager = $$SobrasTableTableManager(
+      $_db,
+      $_db.sobras,
+    ).filter((f) => f.recetaId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_sobrasRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
   static MultiTypedResultKey<$ComidasTable, List<FilaComida>> _comidasRefsTable(
     _$BaseDatos db,
   ) => MultiTypedResultKey.fromTable(
@@ -8205,6 +9186,56 @@ class $$RecetasTableFilterComposer
           }) => $$GustosRecetaTableFilterComposer(
             $db: $db,
             $table: $db.gustosReceta,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> restosRefs(
+    Expression<bool> Function($$RestosTableFilterComposer f) f,
+  ) {
+    final $$RestosTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.restos,
+      getReferencedColumn: (t) => t.recetaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RestosTableFilterComposer(
+            $db: $db,
+            $table: $db.restos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> sobrasRefs(
+    Expression<bool> Function($$SobrasTableFilterComposer f) f,
+  ) {
+    final $$SobrasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.sobras,
+      getReferencedColumn: (t) => t.recetaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SobrasTableFilterComposer(
+            $db: $db,
+            $table: $db.sobras,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -8621,6 +9652,56 @@ class $$RecetasTableAnnotationComposer
     return f(composer);
   }
 
+  Expression<T> restosRefs<T extends Object>(
+    Expression<T> Function($$RestosTableAnnotationComposer a) f,
+  ) {
+    final $$RestosTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.restos,
+      getReferencedColumn: (t) => t.recetaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RestosTableAnnotationComposer(
+            $db: $db,
+            $table: $db.restos,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> sobrasRefs<T extends Object>(
+    Expression<T> Function($$SobrasTableAnnotationComposer a) f,
+  ) {
+    final $$SobrasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.sobras,
+      getReferencedColumn: (t) => t.recetaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SobrasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.sobras,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
   Expression<T> comidasRefs<T extends Object>(
     Expression<T> Function($$ComidasTableAnnotationComposer a) f,
   ) {
@@ -8692,6 +9773,8 @@ class $$RecetasTableTableManager
             bool ingredientesRefs,
             bool pasosRefs,
             bool gustosRecetaRefs,
+            bool restosRefs,
+            bool sobrasRefs,
             bool comidasRefs,
             bool recetaEtiquetasRefs,
           })
@@ -8815,6 +9898,8 @@ class $$RecetasTableTableManager
                 ingredientesRefs = false,
                 pasosRefs = false,
                 gustosRecetaRefs = false,
+                restosRefs = false,
+                sobrasRefs = false,
                 comidasRefs = false,
                 recetaEtiquetasRefs = false,
               }) {
@@ -8826,6 +9911,8 @@ class $$RecetasTableTableManager
                     if (ingredientesRefs) db.ingredientes,
                     if (pasosRefs) db.pasos,
                     if (gustosRecetaRefs) db.gustosReceta,
+                    if (restosRefs) db.restos,
+                    if (sobrasRefs) db.sobras,
                     if (comidasRefs) db.comidas,
                     if (recetaEtiquetasRefs) db.recetaEtiquetas,
                   ],
@@ -8957,6 +10044,46 @@ class $$RecetasTableTableManager
                           referencedColumn: 'receta_id',
                           typedResults: items,
                         ),
+                      if (restosRefs)
+                        await $_getPrefetchedDataByColumns<
+                          FilaReceta,
+                          $RecetasTable,
+                          FilaResto,
+                          $RestosTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$RecetasTableReferences
+                              ._restosRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$RecetasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).restosRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'receta_id',
+                          typedResults: items,
+                        ),
+                      if (sobrasRefs)
+                        await $_getPrefetchedDataByColumns<
+                          FilaReceta,
+                          $RecetasTable,
+                          FilaSobra,
+                          $SobrasTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$RecetasTableReferences
+                              ._sobrasRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$RecetasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).sobrasRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'receta_id',
+                          typedResults: items,
+                        ),
                       if (comidasRefs)
                         await $_getPrefetchedDataByColumns<
                           FilaReceta,
@@ -9024,6 +10151,8 @@ typedef $$RecetasTableProcessedTableManager =
         bool ingredientesRefs,
         bool pasosRefs,
         bool gustosRecetaRefs,
+        bool restosRefs,
+        bool sobrasRefs,
         bool comidasRefs,
         bool recetaEtiquetasRefs,
       })
@@ -11450,6 +12579,701 @@ typedef $$GustosIngredienteTableProcessedTableManager =
       GustosIngredienteData,
       PrefetchHooks Function({bool comensalId, bool baseId})
     >;
+typedef $$RestosTableCreateCompanionBuilder = RestosCompanion Function({
+  Value<int> id,
+  required int recetaId,
+  required double raciones,
+  required LugarResto lugar,
+  required String guardadoEl,
+  required String caducaEl,
+  Value<bool> buscado,
+  required EstadoResto estado,
+  Value<String?> cerradoEl,
+});
+typedef $$RestosTableUpdateCompanionBuilder = RestosCompanion Function({
+  Value<int> id,
+  Value<int> recetaId,
+  Value<double> raciones,
+  Value<LugarResto> lugar,
+  Value<String> guardadoEl,
+  Value<String> caducaEl,
+  Value<bool> buscado,
+  Value<EstadoResto> estado,
+  Value<String?> cerradoEl,
+});
+
+final class $$RestosTableReferences
+    extends BaseReferences<_$BaseDatos, $RestosTable, FilaResto> {
+  $$RestosTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $RecetasTable _recetaIdTable(_$BaseDatos db) =>
+      db.recetas.createAlias('restos__receta_id__recetas__id');
+
+  $$RecetasTableProcessedTableManager get recetaId {
+    final $_column = $_itemColumn<int>('receta_id')!;
+
+    final manager = $$RecetasTableTableManager(
+      $_db,
+      $_db.recetas,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_recetaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$RestosTableFilterComposer extends Composer<_$BaseDatos, $RestosTable> {
+  $$RestosTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get raciones => $composableBuilder(
+    column: $table.raciones,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<LugarResto, LugarResto, String> get lugar =>
+      $composableBuilder(
+        column: $table.lugar,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get guardadoEl => $composableBuilder(
+    column: $table.guardadoEl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get caducaEl => $composableBuilder(
+    column: $table.caducaEl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get buscado => $composableBuilder(
+    column: $table.buscado,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<EstadoResto, EstadoResto, String> get estado =>
+      $composableBuilder(
+        column: $table.estado,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get cerradoEl => $composableBuilder(
+    column: $table.cerradoEl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$RecetasTableFilterComposer get recetaId {
+    final $$RecetasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recetaId,
+      referencedTable: $db.recetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetasTableFilterComposer(
+            $db: $db,
+            $table: $db.recetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RestosTableOrderingComposer
+    extends Composer<_$BaseDatos, $RestosTable> {
+  $$RestosTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get raciones => $composableBuilder(
+    column: $table.raciones,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lugar => $composableBuilder(
+    column: $table.lugar,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get guardadoEl => $composableBuilder(
+    column: $table.guardadoEl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get caducaEl => $composableBuilder(
+    column: $table.caducaEl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get buscado => $composableBuilder(
+    column: $table.buscado,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get estado => $composableBuilder(
+    column: $table.estado,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get cerradoEl => $composableBuilder(
+    column: $table.cerradoEl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$RecetasTableOrderingComposer get recetaId {
+    final $$RecetasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recetaId,
+      referencedTable: $db.recetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetasTableOrderingComposer(
+            $db: $db,
+            $table: $db.recetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RestosTableAnnotationComposer
+    extends Composer<_$BaseDatos, $RestosTable> {
+  $$RestosTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<double> get raciones =>
+      $composableBuilder(column: $table.raciones, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<LugarResto, String> get lugar =>
+      $composableBuilder(column: $table.lugar, builder: (column) => column);
+
+  GeneratedColumn<String> get guardadoEl => $composableBuilder(
+    column: $table.guardadoEl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get caducaEl =>
+      $composableBuilder(column: $table.caducaEl, builder: (column) => column);
+
+  GeneratedColumn<bool> get buscado =>
+      $composableBuilder(column: $table.buscado, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<EstadoResto, String> get estado =>
+      $composableBuilder(column: $table.estado, builder: (column) => column);
+
+  GeneratedColumn<String> get cerradoEl =>
+      $composableBuilder(column: $table.cerradoEl, builder: (column) => column);
+
+  $$RecetasTableAnnotationComposer get recetaId {
+    final $$RecetasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recetaId,
+      referencedTable: $db.recetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$RestosTableTableManager
+    extends
+        RootTableManager<
+          _$BaseDatos,
+          $RestosTable,
+          FilaResto,
+          $$RestosTableFilterComposer,
+          $$RestosTableOrderingComposer,
+          $$RestosTableAnnotationComposer,
+          $$RestosTableCreateCompanionBuilder,
+          $$RestosTableUpdateCompanionBuilder,
+          (FilaResto, $$RestosTableReferences),
+          FilaResto,
+          PrefetchHooks Function({bool recetaId})
+        > {
+  $$RestosTableTableManager(_$BaseDatos db, $RestosTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RestosTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$RestosTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$RestosTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> recetaId = const Value.absent(),
+                Value<double> raciones = const Value.absent(),
+                Value<LugarResto> lugar = const Value.absent(),
+                Value<String> guardadoEl = const Value.absent(),
+                Value<String> caducaEl = const Value.absent(),
+                Value<bool> buscado = const Value.absent(),
+                Value<EstadoResto> estado = const Value.absent(),
+                Value<String?> cerradoEl = const Value.absent(),
+              }) => RestosCompanion(
+                id: id,
+                recetaId: recetaId,
+                raciones: raciones,
+                lugar: lugar,
+                guardadoEl: guardadoEl,
+                caducaEl: caducaEl,
+                buscado: buscado,
+                estado: estado,
+                cerradoEl: cerradoEl,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int recetaId,
+                required double raciones,
+                required LugarResto lugar,
+                required String guardadoEl,
+                required String caducaEl,
+                Value<bool> buscado = const Value.absent(),
+                required EstadoResto estado,
+                Value<String?> cerradoEl = const Value.absent(),
+              }) => RestosCompanion.insert(
+                id: id,
+                recetaId: recetaId,
+                raciones: raciones,
+                lugar: lugar,
+                guardadoEl: guardadoEl,
+                caducaEl: caducaEl,
+                buscado: buscado,
+                estado: estado,
+                cerradoEl: cerradoEl,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$RestosTable, FilaResto>(table),
+                  $$RestosTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({recetaId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (recetaId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.recetaId,
+                        referencedTable: $$RestosTableReferences._recetaIdTable(
+                          db,
+                        ),
+                        referencedColumn: $$RestosTableReferences
+                            ._recetaIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$RestosTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BaseDatos,
+      $RestosTable,
+      FilaResto,
+      $$RestosTableFilterComposer,
+      $$RestosTableOrderingComposer,
+      $$RestosTableAnnotationComposer,
+      $$RestosTableCreateCompanionBuilder,
+      $$RestosTableUpdateCompanionBuilder,
+      (FilaResto, $$RestosTableReferences),
+      FilaResto,
+      PrefetchHooks Function({bool recetaId})
+    >;
+typedef $$SobrasTableCreateCompanionBuilder = SobrasCompanion Function({
+  Value<int> id,
+  required int recetaId,
+  required String dia,
+  required CantidadResto cantidad,
+  Value<bool> buscado,
+});
+typedef $$SobrasTableUpdateCompanionBuilder = SobrasCompanion Function({
+  Value<int> id,
+  Value<int> recetaId,
+  Value<String> dia,
+  Value<CantidadResto> cantidad,
+  Value<bool> buscado,
+});
+
+final class $$SobrasTableReferences
+    extends BaseReferences<_$BaseDatos, $SobrasTable, FilaSobra> {
+  $$SobrasTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $RecetasTable _recetaIdTable(_$BaseDatos db) =>
+      db.recetas.createAlias('sobras__receta_id__recetas__id');
+
+  $$RecetasTableProcessedTableManager get recetaId {
+    final $_column = $_itemColumn<int>('receta_id')!;
+
+    final manager = $$RecetasTableTableManager(
+      $_db,
+      $_db.recetas,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_recetaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SobrasTableFilterComposer extends Composer<_$BaseDatos, $SobrasTable> {
+  $$SobrasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dia => $composableBuilder(
+    column: $table.dia,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<CantidadResto, CantidadResto, String>
+  get cantidad => $composableBuilder(
+    column: $table.cantidad,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<bool> get buscado => $composableBuilder(
+    column: $table.buscado,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$RecetasTableFilterComposer get recetaId {
+    final $$RecetasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recetaId,
+      referencedTable: $db.recetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetasTableFilterComposer(
+            $db: $db,
+            $table: $db.recetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SobrasTableOrderingComposer
+    extends Composer<_$BaseDatos, $SobrasTable> {
+  $$SobrasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dia => $composableBuilder(
+    column: $table.dia,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get cantidad => $composableBuilder(
+    column: $table.cantidad,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get buscado => $composableBuilder(
+    column: $table.buscado,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$RecetasTableOrderingComposer get recetaId {
+    final $$RecetasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recetaId,
+      referencedTable: $db.recetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetasTableOrderingComposer(
+            $db: $db,
+            $table: $db.recetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SobrasTableAnnotationComposer
+    extends Composer<_$BaseDatos, $SobrasTable> {
+  $$SobrasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get dia =>
+      $composableBuilder(column: $table.dia, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<CantidadResto, String> get cantidad =>
+      $composableBuilder(column: $table.cantidad, builder: (column) => column);
+
+  GeneratedColumn<bool> get buscado =>
+      $composableBuilder(column: $table.buscado, builder: (column) => column);
+
+  $$RecetasTableAnnotationComposer get recetaId {
+    final $$RecetasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recetaId,
+      referencedTable: $db.recetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SobrasTableTableManager
+    extends
+        RootTableManager<
+          _$BaseDatos,
+          $SobrasTable,
+          FilaSobra,
+          $$SobrasTableFilterComposer,
+          $$SobrasTableOrderingComposer,
+          $$SobrasTableAnnotationComposer,
+          $$SobrasTableCreateCompanionBuilder,
+          $$SobrasTableUpdateCompanionBuilder,
+          (FilaSobra, $$SobrasTableReferences),
+          FilaSobra,
+          PrefetchHooks Function({bool recetaId})
+        > {
+  $$SobrasTableTableManager(_$BaseDatos db, $SobrasTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SobrasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SobrasTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SobrasTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> recetaId = const Value.absent(),
+                Value<String> dia = const Value.absent(),
+                Value<CantidadResto> cantidad = const Value.absent(),
+                Value<bool> buscado = const Value.absent(),
+              }) => SobrasCompanion(
+                id: id,
+                recetaId: recetaId,
+                dia: dia,
+                cantidad: cantidad,
+                buscado: buscado,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int recetaId,
+                required String dia,
+                required CantidadResto cantidad,
+                Value<bool> buscado = const Value.absent(),
+              }) => SobrasCompanion.insert(
+                id: id,
+                recetaId: recetaId,
+                dia: dia,
+                cantidad: cantidad,
+                buscado: buscado,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SobrasTable, FilaSobra>(table),
+                  $$SobrasTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({recetaId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (recetaId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.recetaId,
+                        referencedTable: $$SobrasTableReferences._recetaIdTable(
+                          db,
+                        ),
+                        referencedColumn: $$SobrasTableReferences
+                            ._recetaIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SobrasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BaseDatos,
+      $SobrasTable,
+      FilaSobra,
+      $$SobrasTableFilterComposer,
+      $$SobrasTableOrderingComposer,
+      $$SobrasTableAnnotationComposer,
+      $$SobrasTableCreateCompanionBuilder,
+      $$SobrasTableUpdateCompanionBuilder,
+      (FilaSobra, $$SobrasTableReferences),
+      FilaSobra,
+      PrefetchHooks Function({bool recetaId})
+    >;
 typedef $$ComidasTableCreateCompanionBuilder = ComidasCompanion Function({
   Value<int> id,
   required String fecha,
@@ -13262,6 +15086,10 @@ class $BaseDatosManager {
       $$GustosRecetaTableTableManager(_db, _db.gustosReceta);
   $$GustosIngredienteTableTableManager get gustosIngrediente =>
       $$GustosIngredienteTableTableManager(_db, _db.gustosIngrediente);
+  $$RestosTableTableManager get restos =>
+      $$RestosTableTableManager(_db, _db.restos);
+  $$SobrasTableTableManager get sobras =>
+      $$SobrasTableTableManager(_db, _db.sobras);
   $$ComidasTableTableManager get comidas =>
       $$ComidasTableTableManager(_db, _db.comidas);
   $$ComidaComensalesTableTableManager get comidaComensales =>
