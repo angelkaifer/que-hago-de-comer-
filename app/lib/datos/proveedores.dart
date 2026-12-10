@@ -46,6 +46,16 @@ final repositorioComprasProvider = Provider<RepositorioComprasSql>(
   (ref) => RepositorioComprasSql(ref.watch(baseDatosProvider)),
 );
 
+/// Señales de gusto y propuestas enseñadas.
+final repositorioSenalesProvider = Provider<RepositorioSenalesSql>(
+  (ref) => RepositorioSenalesSql(ref.watch(baseDatosProvider)),
+);
+
+/// Caso de uso: anotar gestos sueltos («Hoy no», cocinada).
+final anotarGestoProvider = Provider<AnotarGesto>(
+  (ref) => AnotarGesto(ref.watch(repositorioSenalesProvider)),
+);
+
 /// Caso de uso: pedir propuestas.
 final pedirPropuestasProvider = Provider<PedirPropuestas>(
   (ref) => PedirPropuestas(
@@ -54,6 +64,9 @@ final pedirPropuestasProvider = Provider<PedirPropuestas>(
     recetas: ref.watch(repositorioRecetasProvider),
     gustos: ref.watch(repositorioGustosProvider),
     comidas: ref.watch(repositorioComidasProvider),
+    senales: ref.watch(repositorioSenalesProvider),
+    despensa: ref.watch(repositorioDespensaProvider),
+    restos: ref.watch(repositorioRestosProvider),
     pesos: ref.watch(pesosProvider),
   ),
 );
@@ -64,6 +77,7 @@ final registrarComidaProvider = Provider<RegistrarComida>(
     comensales: ref.watch(repositorioComensalesProvider),
     recetas: ref.watch(repositorioRecetasProvider),
     comidas: ref.watch(repositorioComidasProvider),
+    senales: ref.watch(repositorioSenalesProvider),
   ),
 );
 

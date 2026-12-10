@@ -13,6 +13,7 @@ import '../cocina/voz.dart';
 import '../comun/cargando.dart';
 import '../comun/reloj.dart';
 import '../datos/consultas.dart';
+import '../datos/proveedores.dart';
 import '../hoy/peticion.dart';
 import '../l10n/app_localizations.dart';
 import '../recetas/nivel.dart';
@@ -402,6 +403,15 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
                         setState(() => _terminado = true);
                         unawaited(
                           ref.read(queTalProvider.notifier).programar(receta),
+                        );
+                        unawaited(
+                          ref
+                              .read(anotarGestoProvider)
+                              .cocinada(
+                                receta.id,
+                                ref.read(presentesProvider),
+                                Dia.de(ref.read(relojProvider).ahora()),
+                              ),
                         );
                       }
                     : () => _ir(_paso + 1),

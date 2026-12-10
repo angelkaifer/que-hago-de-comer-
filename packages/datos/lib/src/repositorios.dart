@@ -802,3 +802,106 @@ class RepositorioComprasSql implements RepositorioCompras {
   Future<void> borrarArticulo(int id) =>
       (_db.delete(_db.listaCompra)..where((a) => a.id.equals(id))).go();
 }
+
+/// Señales de gusto y propuestas enseñadas en SQLite.
+class RepositorioSenalesSql implements RepositorioSenales {
+  /// Crea el repositorio.
+  RepositorioSenalesSql(this._db);
+
+  final BaseDatos _db;
+
+  @override
+  Future<List<Senal>> senales({required Dia desde}) async => [
+    for (final f
+        in await (_db.select(_db.senales)
+              ..where((s) => s.fecha.isBiggerOrEqualValue(desde.iso))
+              ..orderBy([(s) => OrderingTerm(expression: s.id)]))
+            .get())
+      Senal(
+        comensalId: f.comensalId,
+        recetaId: f.recetaId,
+        tipo: f.tipo,
+        fecha: Dia.parse(f.fecha),
+      ),
+  ];
+
+  @override
+  Future<void> anotar(Iterable<Senal> senales) async {
+    final lista = senales.toList();
+    if (lista.isEmpty) return;
+    await _db.batch(
+      (b) => b.insertAll(_db.senales, [
+        for (final s in lista)
+          SenalesCompanion.insert(
+            comensalId: s.comensalId,
+            recetaId: s.recetaId,
+            tipo: s.tipo,
+            fecha: s.fecha.iso,
+          ),
+      ]),
+    );
+  }
+
+  @override
+  Future<List<PropuestaMostrada>> mostradas({required Dia desde}) async => [
+    for (final f
+        in await (_db.select(_db.propuestasMostradas)
+              ..where((m) => m.dia.isBiggerOrEqualValue(desde.iso))
+              ..orderBy([(m) => OrderingTerm(expression: m.id)]))
+            .get())
+      PropuestaMostrada(
+        id: f.id,
+        dia: Dia.parse(f.dia),
+        momento: f.momento,
+        recetaId: f.recetaId,
+        posicion: f.posicion,
+        ronda: f.ronda,
+        paraProbar: f.paraProbar,
+        cansancio: f.cansancio,
+        elegida: f.elegida,
+      ),
+  ];
+
+  @override
+  Future<void> anotarMostradas(Iterable<PropuestaMostrada> mostradas) async {
+    final lista = mostradas.toList();
+    if (lista.isEmpty) return;
+    await _db.batch(
+      (b) => b.insertAll(_db.propuestasMostradas, [
+        for (final m in lista)
+          PropuestasMostradasCompanion.insert(
+            dia: m.dia.iso,
+            momento: m.momento,
+            recetaId: m.recetaId,
+            posicion: m.posicion,
+            ronda: Value(m.ronda),
+            paraProbar: Value(m.paraProbar),
+            cansancio: Value(m.cansancio),
+            elegida: Value(m.elegida),
+          ),
+      ]),
+    );
+  }
+
+  @override
+  Future<bool> marcarElegida(Dia dia, Momento momento, int recetaId) async {
+    final ultima =
+        await (_db.select(_db.propuestasMostradas)
+              ..where(
+                (m) =>
+                    m.dia.equals(dia.iso) &
+                    m.momento.equalsValue(momento) &
+                    m.recetaId.equals(recetaId),
+              )
+              ..orderBy([
+                (m) => OrderingTerm(expression: m.id, mode: OrderingMode.desc),
+              ])
+              ..limit(1))
+            .getSingleOrNull();
+    if (ultima == null) return false;
+    await (_db.update(_db.propuestasMostradas)
+          ..where((m) => m.id.equals(ultima.id)))
+        .write(const PropuestasMostradasCompanion(elegida: Value(true)));
+    return true;
+  }
+}

@@ -8154,6 +8154,918 @@ class DespensaCompanion extends UpdateCompanion<FilaDespensa> {
   }
 }
 
+class $SenalesTable extends Senales with TableInfo<$SenalesTable, FilaSenal> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SenalesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _comensalIdMeta = const VerificationMeta(
+    'comensalId',
+  );
+  @override
+  late final GeneratedColumn<int> comensalId = GeneratedColumn<int>(
+    'comensal_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES comensales (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _recetaIdMeta = const VerificationMeta(
+    'recetaId',
+  );
+  @override
+  late final GeneratedColumn<int> recetaId = GeneratedColumn<int>(
+    'receta_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES recetas (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<TipoSenal, String> tipo =
+      GeneratedColumn<String>(
+        'tipo',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<TipoSenal>($SenalesTable.$convertertipo);
+  static const VerificationMeta _fechaMeta = const VerificationMeta('fecha');
+  @override
+  late final GeneratedColumn<String> fecha = GeneratedColumn<String>(
+    'fecha',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, comensalId, recetaId, tipo, fecha];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'senales';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FilaSenal> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('comensal_id')) {
+      context.handle(
+        _comensalIdMeta,
+        comensalId.isAcceptableOrUnknown(data['comensal_id']!, _comensalIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_comensalIdMeta);
+    }
+    if (data.containsKey('receta_id')) {
+      context.handle(
+        _recetaIdMeta,
+        recetaId.isAcceptableOrUnknown(data['receta_id']!, _recetaIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recetaIdMeta);
+    }
+    if (data.containsKey('fecha')) {
+      context.handle(
+        _fechaMeta,
+        fecha.isAcceptableOrUnknown(data['fecha']!, _fechaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fechaMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FilaSenal map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FilaSenal(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      comensalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}comensal_id'],
+      )!,
+      recetaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}receta_id'],
+      )!,
+      tipo: $SenalesTable.$convertertipo.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}tipo'],
+        )!,
+      ),
+      fecha: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fecha'],
+      )!,
+    );
+  }
+
+  @override
+  $SenalesTable createAlias(String alias) {
+    return $SenalesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<TipoSenal, String, String> $convertertipo =
+      const EnumNameConverter<TipoSenal>(TipoSenal.values);
+}
+
+class FilaSenal extends DataClass implements Insertable<FilaSenal> {
+  final int id;
+  final int comensalId;
+  final int recetaId;
+  final TipoSenal tipo;
+
+  /// AAAA-MM-DD.
+  final String fecha;
+  const FilaSenal({
+    required this.id,
+    required this.comensalId,
+    required this.recetaId,
+    required this.tipo,
+    required this.fecha,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['comensal_id'] = Variable<int>(comensalId);
+    map['receta_id'] = Variable<int>(recetaId);
+    {
+      map['tipo'] = Variable<String>($SenalesTable.$convertertipo.toSql(tipo));
+    }
+    map['fecha'] = Variable<String>(fecha);
+    return map;
+  }
+
+  SenalesCompanion toCompanion(bool nullToAbsent) {
+    return SenalesCompanion(
+      id: Value(id),
+      comensalId: Value(comensalId),
+      recetaId: Value(recetaId),
+      tipo: Value(tipo),
+      fecha: Value(fecha),
+    );
+  }
+
+  factory FilaSenal.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FilaSenal(
+      id: serializer.fromJson<int>(json['id']),
+      comensalId: serializer.fromJson<int>(json['comensalId']),
+      recetaId: serializer.fromJson<int>(json['recetaId']),
+      tipo: $SenalesTable.$convertertipo.fromJson(
+        serializer.fromJson<String>(json['tipo']),
+      ),
+      fecha: serializer.fromJson<String>(json['fecha']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'comensalId': serializer.toJson<int>(comensalId),
+      'recetaId': serializer.toJson<int>(recetaId),
+      'tipo': serializer.toJson<String>(
+        $SenalesTable.$convertertipo.toJson(tipo),
+      ),
+      'fecha': serializer.toJson<String>(fecha),
+    };
+  }
+
+  FilaSenal copyWith({
+    int? id,
+    int? comensalId,
+    int? recetaId,
+    TipoSenal? tipo,
+    String? fecha,
+  }) => FilaSenal(
+    id: id ?? this.id,
+    comensalId: comensalId ?? this.comensalId,
+    recetaId: recetaId ?? this.recetaId,
+    tipo: tipo ?? this.tipo,
+    fecha: fecha ?? this.fecha,
+  );
+  FilaSenal copyWithCompanion(SenalesCompanion data) {
+    return FilaSenal(
+      id: data.id.present ? data.id.value : this.id,
+      comensalId: data.comensalId.present
+          ? data.comensalId.value
+          : this.comensalId,
+      recetaId: data.recetaId.present ? data.recetaId.value : this.recetaId,
+      tipo: data.tipo.present ? data.tipo.value : this.tipo,
+      fecha: data.fecha.present ? data.fecha.value : this.fecha,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FilaSenal(')
+          ..write('id: $id, ')
+          ..write('comensalId: $comensalId, ')
+          ..write('recetaId: $recetaId, ')
+          ..write('tipo: $tipo, ')
+          ..write('fecha: $fecha')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, comensalId, recetaId, tipo, fecha);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FilaSenal &&
+          other.id == this.id &&
+          other.comensalId == this.comensalId &&
+          other.recetaId == this.recetaId &&
+          other.tipo == this.tipo &&
+          other.fecha == this.fecha);
+}
+
+class SenalesCompanion extends UpdateCompanion<FilaSenal> {
+  final Value<int> id;
+  final Value<int> comensalId;
+  final Value<int> recetaId;
+  final Value<TipoSenal> tipo;
+  final Value<String> fecha;
+  const SenalesCompanion({
+    this.id = const Value.absent(),
+    this.comensalId = const Value.absent(),
+    this.recetaId = const Value.absent(),
+    this.tipo = const Value.absent(),
+    this.fecha = const Value.absent(),
+  });
+  SenalesCompanion.insert({
+    this.id = const Value.absent(),
+    required int comensalId,
+    required int recetaId,
+    required TipoSenal tipo,
+    required String fecha,
+  }) : comensalId = Value(comensalId),
+       recetaId = Value(recetaId),
+       tipo = Value(tipo),
+       fecha = Value(fecha);
+  static Insertable<FilaSenal> custom({
+    Expression<int>? id,
+    Expression<int>? comensalId,
+    Expression<int>? recetaId,
+    Expression<String>? tipo,
+    Expression<String>? fecha,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (comensalId != null) 'comensal_id': comensalId,
+      if (recetaId != null) 'receta_id': recetaId,
+      if (tipo != null) 'tipo': tipo,
+      if (fecha != null) 'fecha': fecha,
+    });
+  }
+
+  SenalesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? comensalId,
+    Value<int>? recetaId,
+    Value<TipoSenal>? tipo,
+    Value<String>? fecha,
+  }) {
+    return SenalesCompanion(
+      id: id ?? this.id,
+      comensalId: comensalId ?? this.comensalId,
+      recetaId: recetaId ?? this.recetaId,
+      tipo: tipo ?? this.tipo,
+      fecha: fecha ?? this.fecha,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (comensalId.present) {
+      map['comensal_id'] = Variable<int>(comensalId.value);
+    }
+    if (recetaId.present) {
+      map['receta_id'] = Variable<int>(recetaId.value);
+    }
+    if (tipo.present) {
+      map['tipo'] = Variable<String>(
+        $SenalesTable.$convertertipo.toSql(tipo.value),
+      );
+    }
+    if (fecha.present) {
+      map['fecha'] = Variable<String>(fecha.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SenalesCompanion(')
+          ..write('id: $id, ')
+          ..write('comensalId: $comensalId, ')
+          ..write('recetaId: $recetaId, ')
+          ..write('tipo: $tipo, ')
+          ..write('fecha: $fecha')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PropuestasMostradasTable extends PropuestasMostradas
+    with TableInfo<$PropuestasMostradasTable, FilaMostrada> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PropuestasMostradasTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _diaMeta = const VerificationMeta('dia');
+  @override
+  late final GeneratedColumn<String> dia = GeneratedColumn<String>(
+    'dia',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Momento, String> momento =
+      GeneratedColumn<String>(
+        'momento',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<Momento>($PropuestasMostradasTable.$convertermomento);
+  static const VerificationMeta _recetaIdMeta = const VerificationMeta(
+    'recetaId',
+  );
+  @override
+  late final GeneratedColumn<int> recetaId = GeneratedColumn<int>(
+    'receta_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES recetas (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _posicionMeta = const VerificationMeta(
+    'posicion',
+  );
+  @override
+  late final GeneratedColumn<int> posicion = GeneratedColumn<int>(
+    'posicion',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _rondaMeta = const VerificationMeta('ronda');
+  @override
+  late final GeneratedColumn<int> ronda = GeneratedColumn<int>(
+    'ronda',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _paraProbarMeta = const VerificationMeta(
+    'paraProbar',
+  );
+  @override
+  late final GeneratedColumn<bool> paraProbar = GeneratedColumn<bool>(
+    'para_probar',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("para_probar" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _cansancioMeta = const VerificationMeta(
+    'cansancio',
+  );
+  @override
+  late final GeneratedColumn<double> cansancio = GeneratedColumn<double>(
+    'cansancio',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _elegidaMeta = const VerificationMeta(
+    'elegida',
+  );
+  @override
+  late final GeneratedColumn<bool> elegida = GeneratedColumn<bool>(
+    'elegida',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("elegida" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    dia,
+    momento,
+    recetaId,
+    posicion,
+    ronda,
+    paraProbar,
+    cansancio,
+    elegida,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'propuestas_mostradas';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FilaMostrada> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('dia')) {
+      context.handle(
+        _diaMeta,
+        dia.isAcceptableOrUnknown(data['dia']!, _diaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_diaMeta);
+    }
+    if (data.containsKey('receta_id')) {
+      context.handle(
+        _recetaIdMeta,
+        recetaId.isAcceptableOrUnknown(data['receta_id']!, _recetaIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_recetaIdMeta);
+    }
+    if (data.containsKey('posicion')) {
+      context.handle(
+        _posicionMeta,
+        posicion.isAcceptableOrUnknown(data['posicion']!, _posicionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_posicionMeta);
+    }
+    if (data.containsKey('ronda')) {
+      context.handle(
+        _rondaMeta,
+        ronda.isAcceptableOrUnknown(data['ronda']!, _rondaMeta),
+      );
+    }
+    if (data.containsKey('para_probar')) {
+      context.handle(
+        _paraProbarMeta,
+        paraProbar.isAcceptableOrUnknown(data['para_probar']!, _paraProbarMeta),
+      );
+    }
+    if (data.containsKey('cansancio')) {
+      context.handle(
+        _cansancioMeta,
+        cansancio.isAcceptableOrUnknown(data['cansancio']!, _cansancioMeta),
+      );
+    }
+    if (data.containsKey('elegida')) {
+      context.handle(
+        _elegidaMeta,
+        elegida.isAcceptableOrUnknown(data['elegida']!, _elegidaMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FilaMostrada map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FilaMostrada(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      dia: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dia'],
+      )!,
+      momento: $PropuestasMostradasTable.$convertermomento.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}momento'],
+        )!,
+      ),
+      recetaId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}receta_id'],
+      )!,
+      posicion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}posicion'],
+      )!,
+      ronda: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}ronda'],
+      )!,
+      paraProbar: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}para_probar'],
+      )!,
+      cansancio: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}cansancio'],
+      )!,
+      elegida: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}elegida'],
+      )!,
+    );
+  }
+
+  @override
+  $PropuestasMostradasTable createAlias(String alias) {
+    return $PropuestasMostradasTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<Momento, String, String> $convertermomento =
+      const EnumNameConverter<Momento>(Momento.values);
+}
+
+class FilaMostrada extends DataClass implements Insertable<FilaMostrada> {
+  final int id;
+
+  /// AAAA-MM-DD.
+  final String dia;
+  final Momento momento;
+  final int recetaId;
+  final int posicion;
+  final int ronda;
+  final bool paraProbar;
+  final double cansancio;
+  final bool elegida;
+  const FilaMostrada({
+    required this.id,
+    required this.dia,
+    required this.momento,
+    required this.recetaId,
+    required this.posicion,
+    required this.ronda,
+    required this.paraProbar,
+    required this.cansancio,
+    required this.elegida,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['dia'] = Variable<String>(dia);
+    {
+      map['momento'] = Variable<String>(
+        $PropuestasMostradasTable.$convertermomento.toSql(momento),
+      );
+    }
+    map['receta_id'] = Variable<int>(recetaId);
+    map['posicion'] = Variable<int>(posicion);
+    map['ronda'] = Variable<int>(ronda);
+    map['para_probar'] = Variable<bool>(paraProbar);
+    map['cansancio'] = Variable<double>(cansancio);
+    map['elegida'] = Variable<bool>(elegida);
+    return map;
+  }
+
+  PropuestasMostradasCompanion toCompanion(bool nullToAbsent) {
+    return PropuestasMostradasCompanion(
+      id: Value(id),
+      dia: Value(dia),
+      momento: Value(momento),
+      recetaId: Value(recetaId),
+      posicion: Value(posicion),
+      ronda: Value(ronda),
+      paraProbar: Value(paraProbar),
+      cansancio: Value(cansancio),
+      elegida: Value(elegida),
+    );
+  }
+
+  factory FilaMostrada.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FilaMostrada(
+      id: serializer.fromJson<int>(json['id']),
+      dia: serializer.fromJson<String>(json['dia']),
+      momento: $PropuestasMostradasTable.$convertermomento.fromJson(
+        serializer.fromJson<String>(json['momento']),
+      ),
+      recetaId: serializer.fromJson<int>(json['recetaId']),
+      posicion: serializer.fromJson<int>(json['posicion']),
+      ronda: serializer.fromJson<int>(json['ronda']),
+      paraProbar: serializer.fromJson<bool>(json['paraProbar']),
+      cansancio: serializer.fromJson<double>(json['cansancio']),
+      elegida: serializer.fromJson<bool>(json['elegida']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'dia': serializer.toJson<String>(dia),
+      'momento': serializer.toJson<String>(
+        $PropuestasMostradasTable.$convertermomento.toJson(momento),
+      ),
+      'recetaId': serializer.toJson<int>(recetaId),
+      'posicion': serializer.toJson<int>(posicion),
+      'ronda': serializer.toJson<int>(ronda),
+      'paraProbar': serializer.toJson<bool>(paraProbar),
+      'cansancio': serializer.toJson<double>(cansancio),
+      'elegida': serializer.toJson<bool>(elegida),
+    };
+  }
+
+  FilaMostrada copyWith({
+    int? id,
+    String? dia,
+    Momento? momento,
+    int? recetaId,
+    int? posicion,
+    int? ronda,
+    bool? paraProbar,
+    double? cansancio,
+    bool? elegida,
+  }) => FilaMostrada(
+    id: id ?? this.id,
+    dia: dia ?? this.dia,
+    momento: momento ?? this.momento,
+    recetaId: recetaId ?? this.recetaId,
+    posicion: posicion ?? this.posicion,
+    ronda: ronda ?? this.ronda,
+    paraProbar: paraProbar ?? this.paraProbar,
+    cansancio: cansancio ?? this.cansancio,
+    elegida: elegida ?? this.elegida,
+  );
+  FilaMostrada copyWithCompanion(PropuestasMostradasCompanion data) {
+    return FilaMostrada(
+      id: data.id.present ? data.id.value : this.id,
+      dia: data.dia.present ? data.dia.value : this.dia,
+      momento: data.momento.present ? data.momento.value : this.momento,
+      recetaId: data.recetaId.present ? data.recetaId.value : this.recetaId,
+      posicion: data.posicion.present ? data.posicion.value : this.posicion,
+      ronda: data.ronda.present ? data.ronda.value : this.ronda,
+      paraProbar: data.paraProbar.present
+          ? data.paraProbar.value
+          : this.paraProbar,
+      cansancio: data.cansancio.present ? data.cansancio.value : this.cansancio,
+      elegida: data.elegida.present ? data.elegida.value : this.elegida,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FilaMostrada(')
+          ..write('id: $id, ')
+          ..write('dia: $dia, ')
+          ..write('momento: $momento, ')
+          ..write('recetaId: $recetaId, ')
+          ..write('posicion: $posicion, ')
+          ..write('ronda: $ronda, ')
+          ..write('paraProbar: $paraProbar, ')
+          ..write('cansancio: $cansancio, ')
+          ..write('elegida: $elegida')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    dia,
+    momento,
+    recetaId,
+    posicion,
+    ronda,
+    paraProbar,
+    cansancio,
+    elegida,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FilaMostrada &&
+          other.id == this.id &&
+          other.dia == this.dia &&
+          other.momento == this.momento &&
+          other.recetaId == this.recetaId &&
+          other.posicion == this.posicion &&
+          other.ronda == this.ronda &&
+          other.paraProbar == this.paraProbar &&
+          other.cansancio == this.cansancio &&
+          other.elegida == this.elegida);
+}
+
+class PropuestasMostradasCompanion extends UpdateCompanion<FilaMostrada> {
+  final Value<int> id;
+  final Value<String> dia;
+  final Value<Momento> momento;
+  final Value<int> recetaId;
+  final Value<int> posicion;
+  final Value<int> ronda;
+  final Value<bool> paraProbar;
+  final Value<double> cansancio;
+  final Value<bool> elegida;
+  const PropuestasMostradasCompanion({
+    this.id = const Value.absent(),
+    this.dia = const Value.absent(),
+    this.momento = const Value.absent(),
+    this.recetaId = const Value.absent(),
+    this.posicion = const Value.absent(),
+    this.ronda = const Value.absent(),
+    this.paraProbar = const Value.absent(),
+    this.cansancio = const Value.absent(),
+    this.elegida = const Value.absent(),
+  });
+  PropuestasMostradasCompanion.insert({
+    this.id = const Value.absent(),
+    required String dia,
+    required Momento momento,
+    required int recetaId,
+    required int posicion,
+    this.ronda = const Value.absent(),
+    this.paraProbar = const Value.absent(),
+    this.cansancio = const Value.absent(),
+    this.elegida = const Value.absent(),
+  }) : dia = Value(dia),
+       momento = Value(momento),
+       recetaId = Value(recetaId),
+       posicion = Value(posicion);
+  static Insertable<FilaMostrada> custom({
+    Expression<int>? id,
+    Expression<String>? dia,
+    Expression<String>? momento,
+    Expression<int>? recetaId,
+    Expression<int>? posicion,
+    Expression<int>? ronda,
+    Expression<bool>? paraProbar,
+    Expression<double>? cansancio,
+    Expression<bool>? elegida,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (dia != null) 'dia': dia,
+      if (momento != null) 'momento': momento,
+      if (recetaId != null) 'receta_id': recetaId,
+      if (posicion != null) 'posicion': posicion,
+      if (ronda != null) 'ronda': ronda,
+      if (paraProbar != null) 'para_probar': paraProbar,
+      if (cansancio != null) 'cansancio': cansancio,
+      if (elegida != null) 'elegida': elegida,
+    });
+  }
+
+  PropuestasMostradasCompanion copyWith({
+    Value<int>? id,
+    Value<String>? dia,
+    Value<Momento>? momento,
+    Value<int>? recetaId,
+    Value<int>? posicion,
+    Value<int>? ronda,
+    Value<bool>? paraProbar,
+    Value<double>? cansancio,
+    Value<bool>? elegida,
+  }) {
+    return PropuestasMostradasCompanion(
+      id: id ?? this.id,
+      dia: dia ?? this.dia,
+      momento: momento ?? this.momento,
+      recetaId: recetaId ?? this.recetaId,
+      posicion: posicion ?? this.posicion,
+      ronda: ronda ?? this.ronda,
+      paraProbar: paraProbar ?? this.paraProbar,
+      cansancio: cansancio ?? this.cansancio,
+      elegida: elegida ?? this.elegida,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (dia.present) {
+      map['dia'] = Variable<String>(dia.value);
+    }
+    if (momento.present) {
+      map['momento'] = Variable<String>(
+        $PropuestasMostradasTable.$convertermomento.toSql(momento.value),
+      );
+    }
+    if (recetaId.present) {
+      map['receta_id'] = Variable<int>(recetaId.value);
+    }
+    if (posicion.present) {
+      map['posicion'] = Variable<int>(posicion.value);
+    }
+    if (ronda.present) {
+      map['ronda'] = Variable<int>(ronda.value);
+    }
+    if (paraProbar.present) {
+      map['para_probar'] = Variable<bool>(paraProbar.value);
+    }
+    if (cansancio.present) {
+      map['cansancio'] = Variable<double>(cansancio.value);
+    }
+    if (elegida.present) {
+      map['elegida'] = Variable<bool>(elegida.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PropuestasMostradasCompanion(')
+          ..write('id: $id, ')
+          ..write('dia: $dia, ')
+          ..write('momento: $momento, ')
+          ..write('recetaId: $recetaId, ')
+          ..write('posicion: $posicion, ')
+          ..write('ronda: $ronda, ')
+          ..write('paraProbar: $paraProbar, ')
+          ..write('cansancio: $cansancio, ')
+          ..write('elegida: $elegida')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$BaseDatos extends GeneratedDatabase {
   _$BaseDatos(QueryExecutor e) : super(e);
   $BaseDatosManager get managers => $BaseDatosManager(this);
@@ -8192,6 +9104,9 @@ abstract class _$BaseDatos extends GeneratedDatabase {
     this,
   );
   late final $DespensaTable despensa = $DespensaTable(this);
+  late final $SenalesTable senales = $SenalesTable(this);
+  late final $PropuestasMostradasTable propuestasMostradas =
+      $PropuestasMostradasTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -8220,6 +9135,8 @@ abstract class _$BaseDatos extends GeneratedDatabase {
     etiquetas,
     recetaEtiquetas,
     despensa,
+    senales,
+    propuestasMostradas,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -8363,6 +9280,27 @@ abstract class _$BaseDatos extends GeneratedDatabase {
       ),
       result: [TableUpdate('despensa', kind: UpdateKind.delete)],
     ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'comensales',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('senales', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'recetas',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('senales', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'recetas',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('propuestas_mostradas', kind: UpdateKind.delete)],
+    ),
   ]);
 }
 
@@ -8480,6 +9418,25 @@ final class $$ComensalesTableReferences
     final cache = $_typedResult.readTableOrNull(
       _comidaComensalesRefsTable($_db),
     );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$SenalesTable, List<FilaSenal>> _senalesRefsTable(
+    _$BaseDatos db,
+  ) => MultiTypedResultKey.fromTable(
+    db.senales,
+    aliasName: 'comensales__id__senales__comensal_id',
+  );
+
+  $$SenalesTableProcessedTableManager get senalesRefs {
+    final manager = $$SenalesTableTableManager(
+      $_db,
+      $_db.senales,
+    ).filter((f) => f.comensalId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_senalesRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -8637,6 +9594,31 @@ class $$ComensalesTableFilterComposer
           }) => $$ComidaComensalesTableFilterComposer(
             $db: $db,
             $table: $db.comidaComensales,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> senalesRefs(
+    Expression<bool> Function($$SenalesTableFilterComposer f) f,
+  ) {
+    final $$SenalesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.senales,
+      getReferencedColumn: (t) => t.comensalId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SenalesTableFilterComposer(
+            $db: $db,
+            $table: $db.senales,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -8835,6 +9817,31 @@ class $$ComensalesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> senalesRefs<T extends Object>(
+    Expression<T> Function($$SenalesTableAnnotationComposer a) f,
+  ) {
+    final $$SenalesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.senales,
+      getReferencedColumn: (t) => t.comensalId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SenalesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.senales,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ComensalesTableTableManager
@@ -8856,6 +9863,7 @@ class $$ComensalesTableTableManager
             bool gustosRecetaRefs,
             bool gustosIngredienteRefs,
             bool comidaComensalesRefs,
+            bool senalesRefs,
           })
         > {
   $$ComensalesTableTableManager(_$BaseDatos db, $ComensalesTable table)
@@ -8912,6 +9920,7 @@ class $$ComensalesTableTableManager
                 gustosRecetaRefs = false,
                 gustosIngredienteRefs = false,
                 comidaComensalesRefs = false,
+                senalesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -8921,6 +9930,7 @@ class $$ComensalesTableTableManager
                     if (gustosRecetaRefs) db.gustosReceta,
                     if (gustosIngredienteRefs) db.gustosIngrediente,
                     if (comidaComensalesRefs) db.comidaComensales,
+                    if (senalesRefs) db.senales,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -9025,6 +10035,26 @@ class $$ComensalesTableTableManager
                           referencedColumn: 'comensal_id',
                           typedResults: items,
                         ),
+                      if (senalesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          FilaComensal,
+                          $ComensalesTable,
+                          FilaSenal,
+                          $SenalesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ComensalesTableReferences
+                              ._senalesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ComensalesTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).senalesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'comensal_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -9051,6 +10081,7 @@ typedef $$ComensalesTableProcessedTableManager =
         bool gustosRecetaRefs,
         bool gustosIngredienteRefs,
         bool comidaComensalesRefs,
+        bool senalesRefs,
       })
     >;
 typedef $$ComensalAlergenosTableCreateCompanionBuilder =
@@ -10095,6 +11126,46 @@ final class $$RecetasTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$SenalesTable, List<FilaSenal>> _senalesRefsTable(
+    _$BaseDatos db,
+  ) => MultiTypedResultKey.fromTable(
+    db.senales,
+    aliasName: 'recetas__id__senales__receta_id',
+  );
+
+  $$SenalesTableProcessedTableManager get senalesRefs {
+    final manager = $$SenalesTableTableManager(
+      $_db,
+      $_db.senales,
+    ).filter((f) => f.recetaId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_senalesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$PropuestasMostradasTable, List<FilaMostrada>>
+  _propuestasMostradasRefsTable(_$BaseDatos db) =>
+      MultiTypedResultKey.fromTable(
+        db.propuestasMostradas,
+        aliasName: 'recetas__id__propuestas_mostradas__receta_id',
+      );
+
+  $$PropuestasMostradasTableProcessedTableManager get propuestasMostradasRefs {
+    final manager = $$PropuestasMostradasTableTableManager(
+      $_db,
+      $_db.propuestasMostradas,
+    ).filter((f) => f.recetaId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _propuestasMostradasRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$RecetasTableFilterComposer
@@ -10451,6 +11522,56 @@ class $$RecetasTableFilterComposer
           }) => $$RecetaEtiquetasTableFilterComposer(
             $db: $db,
             $table: $db.recetaEtiquetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> senalesRefs(
+    Expression<bool> Function($$SenalesTableFilterComposer f) f,
+  ) {
+    final $$SenalesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.senales,
+      getReferencedColumn: (t) => t.recetaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SenalesTableFilterComposer(
+            $db: $db,
+            $table: $db.senales,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> propuestasMostradasRefs(
+    Expression<bool> Function($$PropuestasMostradasTableFilterComposer f) f,
+  ) {
+    final $$PropuestasMostradasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.propuestasMostradas,
+      getReferencedColumn: (t) => t.recetaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PropuestasMostradasTableFilterComposer(
+            $db: $db,
+            $table: $db.propuestasMostradas,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -10916,6 +12037,57 @@ class $$RecetasTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> senalesRefs<T extends Object>(
+    Expression<T> Function($$SenalesTableAnnotationComposer a) f,
+  ) {
+    final $$SenalesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.senales,
+      getReferencedColumn: (t) => t.recetaId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SenalesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.senales,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> propuestasMostradasRefs<T extends Object>(
+    Expression<T> Function($$PropuestasMostradasTableAnnotationComposer a) f,
+  ) {
+    final $$PropuestasMostradasTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.propuestasMostradas,
+          getReferencedColumn: (t) => t.recetaId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$PropuestasMostradasTableAnnotationComposer(
+                $db: $db,
+                $table: $db.propuestasMostradas,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$RecetasTableTableManager
@@ -10942,6 +12114,8 @@ class $$RecetasTableTableManager
             bool sobrasRefs,
             bool comidasRefs,
             bool recetaEtiquetasRefs,
+            bool senalesRefs,
+            bool propuestasMostradasRefs,
           })
         > {
   $$RecetasTableTableManager(_$BaseDatos db, $RecetasTable table)
@@ -11067,6 +12241,8 @@ class $$RecetasTableTableManager
                 sobrasRefs = false,
                 comidasRefs = false,
                 recetaEtiquetasRefs = false,
+                senalesRefs = false,
+                propuestasMostradasRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -11080,6 +12256,8 @@ class $$RecetasTableTableManager
                     if (sobrasRefs) db.sobras,
                     if (comidasRefs) db.comidas,
                     if (recetaEtiquetasRefs) db.recetaEtiquetas,
+                    if (senalesRefs) db.senales,
+                    if (propuestasMostradasRefs) db.propuestasMostradas,
                   ],
                   addJoins:
                       <
@@ -11289,6 +12467,46 @@ class $$RecetasTableTableManager
                           referencedColumn: 'receta_id',
                           typedResults: items,
                         ),
+                      if (senalesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          FilaReceta,
+                          $RecetasTable,
+                          FilaSenal,
+                          $SenalesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$RecetasTableReferences
+                              ._senalesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$RecetasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).senalesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'receta_id',
+                          typedResults: items,
+                        ),
+                      if (propuestasMostradasRefs)
+                        await $_getPrefetchedDataByColumns<
+                          FilaReceta,
+                          $RecetasTable,
+                          FilaMostrada,
+                          $PropuestasMostradasTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$RecetasTableReferences
+                              ._propuestasMostradasRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$RecetasTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).propuestasMostradasRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'receta_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -11320,6 +12538,8 @@ typedef $$RecetasTableProcessedTableManager =
         bool sobrasRefs,
         bool comidasRefs,
         bool recetaEtiquetasRefs,
+        bool senalesRefs,
+        bool propuestasMostradasRefs,
       })
     >;
 typedef $$RecetaAlergenosTableCreateCompanionBuilder =
@@ -17267,6 +18487,799 @@ typedef $$DespensaTableProcessedTableManager =
       FilaDespensa,
       PrefetchHooks Function({bool baseId})
     >;
+typedef $$SenalesTableCreateCompanionBuilder = SenalesCompanion Function({
+  Value<int> id,
+  required int comensalId,
+  required int recetaId,
+  required TipoSenal tipo,
+  required String fecha,
+});
+typedef $$SenalesTableUpdateCompanionBuilder = SenalesCompanion Function({
+  Value<int> id,
+  Value<int> comensalId,
+  Value<int> recetaId,
+  Value<TipoSenal> tipo,
+  Value<String> fecha,
+});
+
+final class $$SenalesTableReferences
+    extends BaseReferences<_$BaseDatos, $SenalesTable, FilaSenal> {
+  $$SenalesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $ComensalesTable _comensalIdTable(_$BaseDatos db) =>
+      db.comensales.createAlias('senales__comensal_id__comensales__id');
+
+  $$ComensalesTableProcessedTableManager get comensalId {
+    final $_column = $_itemColumn<int>('comensal_id')!;
+
+    final manager = $$ComensalesTableTableManager(
+      $_db,
+      $_db.comensales,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_comensalIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $RecetasTable _recetaIdTable(_$BaseDatos db) =>
+      db.recetas.createAlias('senales__receta_id__recetas__id');
+
+  $$RecetasTableProcessedTableManager get recetaId {
+    final $_column = $_itemColumn<int>('receta_id')!;
+
+    final manager = $$RecetasTableTableManager(
+      $_db,
+      $_db.recetas,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_recetaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$SenalesTableFilterComposer
+    extends Composer<_$BaseDatos, $SenalesTable> {
+  $$SenalesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<TipoSenal, TipoSenal, String> get tipo =>
+      $composableBuilder(
+        column: $table.tipo,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get fecha => $composableBuilder(
+    column: $table.fecha,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ComensalesTableFilterComposer get comensalId {
+    final $$ComensalesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.comensalId,
+      referencedTable: $db.comensales,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ComensalesTableFilterComposer(
+            $db: $db,
+            $table: $db.comensales,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$RecetasTableFilterComposer get recetaId {
+    final $$RecetasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recetaId,
+      referencedTable: $db.recetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetasTableFilterComposer(
+            $db: $db,
+            $table: $db.recetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SenalesTableOrderingComposer
+    extends Composer<_$BaseDatos, $SenalesTable> {
+  $$SenalesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tipo => $composableBuilder(
+    column: $table.tipo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fecha => $composableBuilder(
+    column: $table.fecha,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ComensalesTableOrderingComposer get comensalId {
+    final $$ComensalesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.comensalId,
+      referencedTable: $db.comensales,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ComensalesTableOrderingComposer(
+            $db: $db,
+            $table: $db.comensales,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$RecetasTableOrderingComposer get recetaId {
+    final $$RecetasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recetaId,
+      referencedTable: $db.recetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetasTableOrderingComposer(
+            $db: $db,
+            $table: $db.recetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SenalesTableAnnotationComposer
+    extends Composer<_$BaseDatos, $SenalesTable> {
+  $$SenalesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<TipoSenal, String> get tipo =>
+      $composableBuilder(column: $table.tipo, builder: (column) => column);
+
+  GeneratedColumn<String> get fecha =>
+      $composableBuilder(column: $table.fecha, builder: (column) => column);
+
+  $$ComensalesTableAnnotationComposer get comensalId {
+    final $$ComensalesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.comensalId,
+      referencedTable: $db.comensales,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ComensalesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.comensales,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$RecetasTableAnnotationComposer get recetaId {
+    final $$RecetasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recetaId,
+      referencedTable: $db.recetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$SenalesTableTableManager
+    extends
+        RootTableManager<
+          _$BaseDatos,
+          $SenalesTable,
+          FilaSenal,
+          $$SenalesTableFilterComposer,
+          $$SenalesTableOrderingComposer,
+          $$SenalesTableAnnotationComposer,
+          $$SenalesTableCreateCompanionBuilder,
+          $$SenalesTableUpdateCompanionBuilder,
+          (FilaSenal, $$SenalesTableReferences),
+          FilaSenal,
+          PrefetchHooks Function({bool comensalId, bool recetaId})
+        > {
+  $$SenalesTableTableManager(_$BaseDatos db, $SenalesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SenalesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SenalesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SenalesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> comensalId = const Value.absent(),
+                Value<int> recetaId = const Value.absent(),
+                Value<TipoSenal> tipo = const Value.absent(),
+                Value<String> fecha = const Value.absent(),
+              }) => SenalesCompanion(
+                id: id,
+                comensalId: comensalId,
+                recetaId: recetaId,
+                tipo: tipo,
+                fecha: fecha,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int comensalId,
+                required int recetaId,
+                required TipoSenal tipo,
+                required String fecha,
+              }) => SenalesCompanion.insert(
+                id: id,
+                comensalId: comensalId,
+                recetaId: recetaId,
+                tipo: tipo,
+                fecha: fecha,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SenalesTable, FilaSenal>(table),
+                  $$SenalesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({comensalId = false, recetaId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (comensalId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.comensalId,
+                        referencedTable: $$SenalesTableReferences
+                            ._comensalIdTable(db),
+                        referencedColumn: $$SenalesTableReferences
+                            ._comensalIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (recetaId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.recetaId,
+                        referencedTable: $$SenalesTableReferences
+                            ._recetaIdTable(db),
+                        referencedColumn: $$SenalesTableReferences
+                            ._recetaIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SenalesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BaseDatos,
+      $SenalesTable,
+      FilaSenal,
+      $$SenalesTableFilterComposer,
+      $$SenalesTableOrderingComposer,
+      $$SenalesTableAnnotationComposer,
+      $$SenalesTableCreateCompanionBuilder,
+      $$SenalesTableUpdateCompanionBuilder,
+      (FilaSenal, $$SenalesTableReferences),
+      FilaSenal,
+      PrefetchHooks Function({bool comensalId, bool recetaId})
+    >;
+typedef $$PropuestasMostradasTableCreateCompanionBuilder =
+    PropuestasMostradasCompanion Function({
+      Value<int> id,
+      required String dia,
+      required Momento momento,
+      required int recetaId,
+      required int posicion,
+      Value<int> ronda,
+      Value<bool> paraProbar,
+      Value<double> cansancio,
+      Value<bool> elegida,
+    });
+typedef $$PropuestasMostradasTableUpdateCompanionBuilder =
+    PropuestasMostradasCompanion Function({
+      Value<int> id,
+      Value<String> dia,
+      Value<Momento> momento,
+      Value<int> recetaId,
+      Value<int> posicion,
+      Value<int> ronda,
+      Value<bool> paraProbar,
+      Value<double> cansancio,
+      Value<bool> elegida,
+    });
+
+final class $$PropuestasMostradasTableReferences
+    extends
+        BaseReferences<_$BaseDatos, $PropuestasMostradasTable, FilaMostrada> {
+  $$PropuestasMostradasTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $RecetasTable _recetaIdTable(_$BaseDatos db) =>
+      db.recetas.createAlias('propuestas_mostradas__receta_id__recetas__id');
+
+  $$RecetasTableProcessedTableManager get recetaId {
+    final $_column = $_itemColumn<int>('receta_id')!;
+
+    final manager = $$RecetasTableTableManager(
+      $_db,
+      $_db.recetas,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_recetaIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PropuestasMostradasTableFilterComposer
+    extends Composer<_$BaseDatos, $PropuestasMostradasTable> {
+  $$PropuestasMostradasTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dia => $composableBuilder(
+    column: $table.dia,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<Momento, Momento, String> get momento =>
+      $composableBuilder(
+        column: $table.momento,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<int> get posicion => $composableBuilder(
+    column: $table.posicion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get ronda => $composableBuilder(
+    column: $table.ronda,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get paraProbar => $composableBuilder(
+    column: $table.paraProbar,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get cansancio => $composableBuilder(
+    column: $table.cansancio,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get elegida => $composableBuilder(
+    column: $table.elegida,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$RecetasTableFilterComposer get recetaId {
+    final $$RecetasTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recetaId,
+      referencedTable: $db.recetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetasTableFilterComposer(
+            $db: $db,
+            $table: $db.recetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PropuestasMostradasTableOrderingComposer
+    extends Composer<_$BaseDatos, $PropuestasMostradasTable> {
+  $$PropuestasMostradasTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dia => $composableBuilder(
+    column: $table.dia,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get momento => $composableBuilder(
+    column: $table.momento,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get posicion => $composableBuilder(
+    column: $table.posicion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get ronda => $composableBuilder(
+    column: $table.ronda,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get paraProbar => $composableBuilder(
+    column: $table.paraProbar,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get cansancio => $composableBuilder(
+    column: $table.cansancio,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get elegida => $composableBuilder(
+    column: $table.elegida,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$RecetasTableOrderingComposer get recetaId {
+    final $$RecetasTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recetaId,
+      referencedTable: $db.recetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetasTableOrderingComposer(
+            $db: $db,
+            $table: $db.recetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PropuestasMostradasTableAnnotationComposer
+    extends Composer<_$BaseDatos, $PropuestasMostradasTable> {
+  $$PropuestasMostradasTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get dia =>
+      $composableBuilder(column: $table.dia, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<Momento, String> get momento =>
+      $composableBuilder(column: $table.momento, builder: (column) => column);
+
+  GeneratedColumn<int> get posicion =>
+      $composableBuilder(column: $table.posicion, builder: (column) => column);
+
+  GeneratedColumn<int> get ronda =>
+      $composableBuilder(column: $table.ronda, builder: (column) => column);
+
+  GeneratedColumn<bool> get paraProbar => $composableBuilder(
+    column: $table.paraProbar,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get cansancio =>
+      $composableBuilder(column: $table.cansancio, builder: (column) => column);
+
+  GeneratedColumn<bool> get elegida =>
+      $composableBuilder(column: $table.elegida, builder: (column) => column);
+
+  $$RecetasTableAnnotationComposer get recetaId {
+    final $$RecetasTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.recetaId,
+      referencedTable: $db.recetas,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$RecetasTableAnnotationComposer(
+            $db: $db,
+            $table: $db.recetas,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PropuestasMostradasTableTableManager
+    extends
+        RootTableManager<
+          _$BaseDatos,
+          $PropuestasMostradasTable,
+          FilaMostrada,
+          $$PropuestasMostradasTableFilterComposer,
+          $$PropuestasMostradasTableOrderingComposer,
+          $$PropuestasMostradasTableAnnotationComposer,
+          $$PropuestasMostradasTableCreateCompanionBuilder,
+          $$PropuestasMostradasTableUpdateCompanionBuilder,
+          (FilaMostrada, $$PropuestasMostradasTableReferences),
+          FilaMostrada,
+          PrefetchHooks Function({bool recetaId})
+        > {
+  $$PropuestasMostradasTableTableManager(
+    _$BaseDatos db,
+    $PropuestasMostradasTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PropuestasMostradasTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PropuestasMostradasTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$PropuestasMostradasTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> dia = const Value.absent(),
+                Value<Momento> momento = const Value.absent(),
+                Value<int> recetaId = const Value.absent(),
+                Value<int> posicion = const Value.absent(),
+                Value<int> ronda = const Value.absent(),
+                Value<bool> paraProbar = const Value.absent(),
+                Value<double> cansancio = const Value.absent(),
+                Value<bool> elegida = const Value.absent(),
+              }) => PropuestasMostradasCompanion(
+                id: id,
+                dia: dia,
+                momento: momento,
+                recetaId: recetaId,
+                posicion: posicion,
+                ronda: ronda,
+                paraProbar: paraProbar,
+                cansancio: cansancio,
+                elegida: elegida,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String dia,
+                required Momento momento,
+                required int recetaId,
+                required int posicion,
+                Value<int> ronda = const Value.absent(),
+                Value<bool> paraProbar = const Value.absent(),
+                Value<double> cansancio = const Value.absent(),
+                Value<bool> elegida = const Value.absent(),
+              }) => PropuestasMostradasCompanion.insert(
+                id: id,
+                dia: dia,
+                momento: momento,
+                recetaId: recetaId,
+                posicion: posicion,
+                ronda: ronda,
+                paraProbar: paraProbar,
+                cansancio: cansancio,
+                elegida: elegida,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PropuestasMostradasTable, FilaMostrada>(table),
+                  $$PropuestasMostradasTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({recetaId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (recetaId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.recetaId,
+                        referencedTable: $$PropuestasMostradasTableReferences
+                            ._recetaIdTable(db),
+                        referencedColumn: $$PropuestasMostradasTableReferences
+                            ._recetaIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PropuestasMostradasTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BaseDatos,
+      $PropuestasMostradasTable,
+      FilaMostrada,
+      $$PropuestasMostradasTableFilterComposer,
+      $$PropuestasMostradasTableOrderingComposer,
+      $$PropuestasMostradasTableAnnotationComposer,
+      $$PropuestasMostradasTableCreateCompanionBuilder,
+      $$PropuestasMostradasTableUpdateCompanionBuilder,
+      (FilaMostrada, $$PropuestasMostradasTableReferences),
+      FilaMostrada,
+      PrefetchHooks Function({bool recetaId})
+    >;
 
 class $BaseDatosManager {
   final _$BaseDatos _db;
@@ -17317,4 +19330,8 @@ class $BaseDatosManager {
       $$RecetaEtiquetasTableTableManager(_db, _db.recetaEtiquetas);
   $$DespensaTableTableManager get despensa =>
       $$DespensaTableTableManager(_db, _db.despensa);
+  $$SenalesTableTableManager get senales =>
+      $$SenalesTableTableManager(_db, _db.senales);
+  $$PropuestasMostradasTableTableManager get propuestasMostradas =>
+      $$PropuestasMostradasTableTableManager(_db, _db.propuestasMostradas);
 }

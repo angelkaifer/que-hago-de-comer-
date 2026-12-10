@@ -116,6 +116,26 @@ final ultimaVezProvider = FutureProvider<Map<int, Dia>>((ref) async {
   return ref.watch(repositorioComidasProvider).ultimaVezPorReceta();
 });
 
+/// Lo aprendido de los gustos de la familia (señales y opiniones).
+///
+/// Depende del historial y de los gustos para recalcularse cuando cambian.
+final aprendizajeProvider = FutureProvider<Aprendizaje>((ref) async {
+  await ref.watch(historialProvider(1).future);
+  final hoy = Dia.de(ref.watch(relojProvider).ahora());
+  final desde = hoy.sumar(-PedirPropuestas.diasAprendizaje);
+  final senales = ref.watch(repositorioSenalesProvider);
+  return prepararAprendizaje(
+    senales: await senales.senales(desde: desde),
+    gustos: await ref.watch(gustosRecetaProvider.future),
+    recetas: await ref.watch(recetasProvider.future),
+    comensales: [
+      for (final c in await ref.watch(comensalesTodosProvider.future)) c.id,
+    ],
+    comidas: await ref.watch(repositorioComidasProvider).entre(desde, hoy),
+    hoy: hoy,
+  );
+});
+
 /// Fichas del recetario: cada receta con gustos, alergias, última vez y
 /// despensa.
 final fichasRecetarioProvider = FutureProvider<List<FichaRecetario>>((
@@ -130,5 +150,6 @@ final fichasRecetarioProvider = FutureProvider<List<FichaRecetario>>((
     despensa: despensa.probable,
     catalogo: despensa.catalogo.values,
     hoy: Dia.de(ref.watch(relojProvider).ahora()),
+    aprendizaje: await ref.watch(aprendizajeProvider.future),
   );
 });

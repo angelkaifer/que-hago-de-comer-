@@ -11,6 +11,7 @@ import '../datos/proveedores.dart';
 import '../hoy/apunte.dart';
 import '../hoy/peticion.dart';
 import '../l10n/app_localizations.dart';
+import '../recetas/nivel.dart';
 
 /// Tres propuestas explicadas para el momento elegido en Hoy.
 class PropuestasPantalla extends ConsumerStatefulWidget {
@@ -29,6 +30,9 @@ class _PropuestasState extends ConsumerState<PropuestasPantalla> {
   late List<Comensal> _comensales;
   int? _minutos;
   bool _preparado = false;
+  bool _sorprendeme = false;
+  final Set<int> _apartadas = {};
+  final Set<int> _respondidas = {};
 
   @override
   void initState() {
@@ -44,6 +48,7 @@ class _PropuestasState extends ConsumerState<PropuestasPantalla> {
       _momento = peticion.momentoEn(ref.read(relojProvider).ahora());
       _presentes = ref.read(presentesProvider);
       _minutos = peticion.minutos;
+      await ref.read(cocineroProvider.future);
       _preparado = true;
     }
     return ref
@@ -53,13 +58,38 @@ class _PropuestasState extends ConsumerState<PropuestasPantalla> {
           momento: _momento,
           minutosMaximos: _minutos,
           yaMostradas: _mostradas,
+          nivelCocinero: ref.read(quienCocinaProvider)?.nivelCocina,
+          sorprendeme: _sorprendeme,
         );
   }
 
-  void _otrasTres(List<Propuesta> actuales) => setState(() {
-    _mostradas.addAll(actuales.map((p) => p.receta.id));
-    _resultado = _pedir();
-  });
+  void _otrasTres(List<Propuesta> actuales, {bool sorprendeme = false}) =>
+      setState(() {
+        _mostradas.addAll(actuales.map((p) => p.receta.id));
+        _sorprendeme = sorprendeme;
+        _resultado = _pedir();
+      });
+
+  /// «Hoy no»: la aparta unos días sin tocar el gusto de fondo.
+  Future<void> _hoyNo(Receta receta) async {
+    final dia = Dia.de(ref.read(relojProvider).ahora());
+    await ref.read(anotarGestoProvider).hoyNo(receta.id, _presentes, dia);
+    if (!mounted) return;
+    setState(() => _apartadas.add(receta.id));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(Textos.of(context).hoyNoHecho)));
+  }
+
+  /// Responde «¿Te queda…?» y la despensa aprende.
+  Future<void> _responder(int baseId, {required bool hay}) async {
+    final dia = Dia.de(ref.read(relojProvider).ahora());
+    await ref
+        .read(gestionarDespensaProvider)
+        .responder(baseId, hay: hay, hoy: dia);
+    ref.invalidate(despensaProvider);
+    if (mounted) setState(() => _respondidas.add(baseId));
+  }
 
   Future<void> _elegir(Receta receta) async {
     final dia = Dia.de(ref.read(relojProvider).ahora());
@@ -141,16 +171,38 @@ class _PropuestasState extends ConsumerState<PropuestasPantalla> {
                   ),
                 ),
               for (final p in resultado.propuestas)
-                _Tarjeta(
-                  propuesta: p,
-                  alElegir: () => _elegir(p.receta),
-                  alVer: () => context.push('/receta/${p.receta.id}'),
-                ),
+                if (!_apartadas.contains(p.receta.id))
+                  _Tarjeta(
+                    propuesta: p,
+                    preguntar: [
+                      for (final b in p.preguntar)
+                        if (!_respondidas.contains(b)) b,
+                    ],
+                    alElegir: () => _elegir(p.receta),
+                    alVer: () => context.push('/receta/${p.receta.id}'),
+                    alHoyNo: () => _hoyNo(p.receta),
+                    alResponder: _responder,
+                  ),
               const SizedBox(height: 8),
               if (resultado.propuestas.isNotEmpty)
-                OutlinedButton(
-                  onPressed: () => _otrasTres(resultado.propuestas),
-                  child: Text(textos.otrasTres),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => _otrasTres(resultado.propuestas),
+                        child: Text(textos.otrasTres),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            _otrasTres(resultado.propuestas, sorprendeme: true),
+                        icon: const Icon(Icons.auto_awesome_outlined),
+                        label: Text(textos.sorprendeme),
+                      ),
+                    ),
+                  ],
                 ),
               TextButton(
                 onPressed: () => context.go('/recetario'),
@@ -166,22 +218,33 @@ class _PropuestasState extends ConsumerState<PropuestasPantalla> {
   }
 }
 
-class _Tarjeta extends StatelessWidget {
+class _Tarjeta extends ConsumerWidget {
   const _Tarjeta({
     required this.propuesta,
+    required this.preguntar,
     required this.alElegir,
     required this.alVer,
+    required this.alHoyNo,
+    required this.alResponder,
   });
 
   final Propuesta propuesta;
+  final List<int> preguntar;
   final VoidCallback alElegir;
   final VoidCallback alVer;
+  final VoidCallback alHoyNo;
+  final Future<void> Function(int baseId, {required bool hay}) alResponder;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final textos = Textos.of(context);
     final tema = Theme.of(context);
     final receta = propuesta.receta;
+    final catalogo = ref.watch(despensaProvider).value?.catalogo ?? const {};
+    final pregunta = preguntar
+        .map((b) => (b, catalogo[b]?.nombre))
+        .where((p) => p.$2 != null)
+        .firstOrNull;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -189,6 +252,18 @@ class _Tarjeta extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (propuesta.paraProbar)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Tooltip(
+                  message: textos.paraProbarAyuda,
+                  child: Chip(
+                    avatar: const Icon(Icons.auto_awesome_outlined, size: 18),
+                    label: Text(textos.paraProbar),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+              ),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -218,8 +293,25 @@ class _Tarjeta extends StatelessWidget {
                   child: Text(textos.hacemosEsta),
                 ),
                 TextButton(onPressed: alVer, child: Text(textos.verReceta)),
+                TextButton(onPressed: alHoyNo, child: Text(textos.hoyNo)),
               ],
             ),
+            if (pregunta case (final baseId, final nombre?)) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(child: Text(textos.teQueda(nombre))),
+                  TextButton(
+                    onPressed: () => alResponder(baseId, hay: true),
+                    child: Text(textos.si),
+                  ),
+                  TextButton(
+                    onPressed: () => alResponder(baseId, hay: false),
+                    child: Text(textos.no),
+                  ),
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -241,6 +333,7 @@ class _Descartes extends StatelessWidget {
     Filtro.tiempo => textos.filtroTiempo,
     Filtro.yaComidaHoy => textos.filtroYaHoy,
     Filtro.yaMostrada => textos.filtroMostrada,
+    Filtro.conResto => textos.filtroConResto,
   };
 
   @override

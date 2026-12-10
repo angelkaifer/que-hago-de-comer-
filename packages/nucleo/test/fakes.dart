@@ -179,3 +179,83 @@ class MemoriaDespensa implements RepositorioDespensa {
   @override
   Future<List<ArticuloDespensa>> todo() async => datos.values.toList();
 }
+
+class MemoriaSenales implements RepositorioSenales {
+  final List<Senal> datos = [];
+  final List<PropuestaMostrada> vistas = [];
+
+  @override
+  Future<void> anotar(Iterable<Senal> senales) async => datos.addAll(senales);
+
+  @override
+  Future<void> anotarMostradas(Iterable<PropuestaMostrada> mostradas) async {
+    for (final m in mostradas) {
+      vistas.add(
+        PropuestaMostrada(
+          id: vistas.length + 1,
+          dia: m.dia,
+          momento: m.momento,
+          recetaId: m.recetaId,
+          posicion: m.posicion,
+          ronda: m.ronda,
+          paraProbar: m.paraProbar,
+          cansancio: m.cansancio,
+          elegida: m.elegida,
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<bool> marcarElegida(Dia dia, Momento momento, int recetaId) async {
+    final i = vistas.lastIndexWhere(
+      (m) => m.dia == dia && m.momento == momento && m.recetaId == recetaId,
+    );
+    if (i < 0) return false;
+    final m = vistas[i];
+    vistas[i] = PropuestaMostrada(
+      id: m.id,
+      dia: m.dia,
+      momento: m.momento,
+      recetaId: m.recetaId,
+      posicion: m.posicion,
+      ronda: m.ronda,
+      paraProbar: m.paraProbar,
+      cansancio: m.cansancio,
+      elegida: true,
+    );
+    return true;
+  }
+
+  @override
+  Future<List<PropuestaMostrada>> mostradas({required Dia desde}) async =>
+      vistas.where((m) => m.dia.compareTo(desde) >= 0).toList();
+
+  @override
+  Future<List<Senal>> senales({required Dia desde}) async =>
+      datos.where((s) => s.fecha.compareTo(desde) >= 0).toList();
+}
+
+class MemoriaRestos implements RepositorioRestos {
+  final List<Resto> datos = [];
+
+  @override
+  Future<void> anotarSobra(
+    int recetaId,
+    Dia dia,
+    CantidadResto cantidad, {
+    bool buscado = false,
+  }) async {}
+
+  @override
+  Future<Resto> guardar(Resto resto) async {
+    datos.add(resto);
+    return resto;
+  }
+
+  @override
+  Future<List<bool>> sobrasDe(int recetaId) async => const [];
+
+  @override
+  Future<List<Resto>> todos() async => datos;
+}

@@ -99,6 +99,7 @@ class OpinionesComensales extends ConsumerWidget {
                   ),
                 ),
                 for (final (gusto, etiqueta) in [
+                  (GustoReceta.leEncanta, textos.leEncanta),
                   (GustoReceta.leGusta, textos.leGusta),
                   (GustoReceta.noLeGusta, textos.noLeGusta),
                 ])

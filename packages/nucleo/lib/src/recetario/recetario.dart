@@ -1,3 +1,4 @@
+import '../aprendizaje/aprendizaje.dart';
 import '../aprendizaje/despensa_probable.dart';
 import '../dominio/alergeno.dart';
 import '../dominio/comensal.dart';
@@ -76,6 +77,8 @@ class FichaRecetario {
   ///   cobertura: parte de los ingredientes que probablemente hay (0..1), o
   ///     null si no se sabe nada de la despensa.
   ///   faltan: ingredientes que probablemente no hay.
+  ///   afinidad: afinidad media aprendida de los comensales (−1..1), o null
+  ///     si no se aprende.
   const FichaRecetario({
     required this.receta,
     this.gustan = const [],
@@ -85,6 +88,7 @@ class FichaRecetario {
     this.dietasRotas = const [],
     this.cobertura,
     this.faltan = const [],
+    this.afinidad,
   });
 
   /// Receta.
@@ -111,6 +115,9 @@ class FichaRecetario {
   /// Ingredientes que probablemente faltan, por nombre.
   final List<String> faltan;
 
+  /// Afinidad media aprendida de los comensales activos.
+  final double? afinidad;
+
   /// Indica si la puede comer toda la familia.
   bool get aptaParaTodos =>
       choques.isEmpty && dietasRotas.isEmpty && receta.alergenosRevisados;
@@ -127,7 +134,11 @@ class FichaRecetario {
 
   /// Cuánto gusta a los comensales activos, de -1 (a todos los que opinan
   /// les disgusta) a 1 (a todos les gusta); 0 si nadie ha opinado.
+  ///
+  /// Con aprendizaje manda la afinidad media, que ya incluye las opiniones
+  /// y lo deducido de recetas parecidas.
   double get gusto {
+    if (afinidad case final a?) return a.clamp(-1, 1).toDouble();
     final opinan = gustan.length + noGustan.length;
     return opinan == 0 ? 0 : (gustan.length - noGustan.length) / opinan;
   }
@@ -176,6 +187,8 @@ class FichaRecetario {
 ///   despensa: despensa probable, o null si no se usa.
 ///   catalogo: ingredientes base (para nombrar lo que falta).
 ///   hoy: día de referencia (dietas vigentes).
+///   aprendizaje: afinidades aprendidas; quien no opinó pero tiene afinidad
+///     alta (≥ 0,5) cuenta como «le gusta».
 ///
 /// Returns:
 ///   Una ficha por receta, en el mismo orden.
@@ -187,6 +200,7 @@ List<FichaRecetario> fichasRecetario({
   DespensaProbable? despensa,
   Iterable<IngredienteBase> catalogo = const [],
   required Dia hoy,
+  Aprendizaje? aprendizaje,
 }) {
   final nombres = {for (final b in catalogo) b.id: b.nombre};
   final conDespensa = despensa != null && despensa.conocidos.isNotEmpty;
@@ -196,7 +210,10 @@ List<FichaRecetario> fichasRecetario({
         receta: r,
         gustan: [
           for (final c in comensales)
-            if (gustos[(c.id, r.id)] == GustoReceta.leGusta) c.nombre,
+            if (gustos[(c.id, r.id)]?.gusta ??
+                (aprendizaje != null &&
+                    aprendizaje.modelo.afinidad(c.id, r.id) >= 0.5))
+              c.nombre,
         ],
         noGustan: [
           for (final c in comensales)
@@ -223,6 +240,12 @@ List<FichaRecetario> fichasRecetario({
         faltan: conDespensa
             ? [for (final b in despensa.faltan(r)) ?nombres[b]]
             : const [],
+        afinidad: aprendizaje == null || comensales.isEmpty
+            ? null
+            : comensales
+                      .map((c) => aprendizaje.modelo.afinidad(c.id, r.id))
+                      .fold(0.0, (a, b) => a + b) /
+                  comensales.length,
       ),
   ];
 }

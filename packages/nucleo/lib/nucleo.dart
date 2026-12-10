@@ -4,6 +4,7 @@
 /// exterior (hora, persistencia, descargas) lo pide a través de los puertos.
 library;
 
+export 'src/aprendizaje/aprendizaje.dart';
 export 'src/aprendizaje/armonia.dart';
 export 'src/aprendizaje/descubrimiento.dart';
 export 'src/aprendizaje/despensa_probable.dart';
