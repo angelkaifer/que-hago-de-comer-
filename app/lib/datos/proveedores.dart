@@ -41,6 +41,11 @@ final repositorioRestosProvider = Provider<RepositorioRestosSql>(
   (ref) => RepositorioRestosSql(ref.watch(baseDatosProvider)),
 );
 
+/// Gasto, tickets y lista de la compra.
+final repositorioComprasProvider = Provider<RepositorioComprasSql>(
+  (ref) => RepositorioComprasSql(ref.watch(baseDatosProvider)),
+);
+
 /// Caso de uso: pedir propuestas.
 final pedirPropuestasProvider = Provider<PedirPropuestas>(
   (ref) => PedirPropuestas(

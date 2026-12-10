@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
 
 import '../ajustes/avisos.dart';
+import '../ajustes/modo_sencillo.dart';
 import '../ajustes/preferencia_tema.dart';
 import '../ajustes/servicios.dart';
 import '../ajustes/variedad.dart';
@@ -143,6 +144,15 @@ class AjustesPantalla extends ConsumerWidget {
                   title: Text(textos.temaClaro),
                 ),
               ],
+            ),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(textos.modoSencillo),
+            subtitle: Text(textos.modoSencilloDetalle),
+            value: ref.watch(modoSencilloProvider).value ?? false,
+            onChanged: (v) => unawaited(
+              ref.read(modoSencilloProvider.notifier).fijar(activo: v),
             ),
           ),
           TituloBloque(textos.avisos),

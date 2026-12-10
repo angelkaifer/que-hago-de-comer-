@@ -1,0 +1,795 @@
+/// Compras de la casa: tickets con precio, gasto por partida, mermas y la
+/// lista de la compra.
+///
+/// El gasto cuenta la comida y lo que se usa para comer en la cocina
+/// (servilletas, papel de cocina, film, papel de horno…). La droguería
+/// (limpieza, higiene) no se registra: no es gasto de comer.
+library;
+
+import 'package:meta/meta.dart';
+
+import 'dia.dart';
+import 'error_dominio.dart';
+import 'ingrediente.dart';
+
+/// Partida de gasto, que también es la sección del súper en la lista.
+///
+/// El orden es el de un recorrido típico de supermercado en España.
+enum CategoriaGasto {
+  /// Fruta y verdura.
+  frutaVerdura,
+
+  /// Pan y bollería.
+  pan,
+
+  /// Carne y charcutería.
+  carne,
+
+  /// Pescado y marisco.
+  pescado,
+
+  /// Leche, yogures, queso y huevos.
+  lacteosHuevos,
+
+  /// Legumbre, pasta, arroz, conservas, aceite y especias.
+  despensa,
+
+  /// Congelados.
+  congelados,
+
+  /// Agua, zumos y otras bebidas.
+  bebidas,
+
+  /// Menaje de cocina: servilletas, papel de cocina, film, aluminio.
+  menaje,
+
+  /// Comida que no encaja en las anteriores.
+  otros,
+}
+
+/// Qué es una línea de ticket para el gasto.
+enum DestinoLinea {
+  /// Cuenta como gasto en su partida.
+  gasto,
+
+  /// Droguería o limpieza: no se registra.
+  drogueria,
+
+  /// No es un producto (total, IVA, forma de pago…).
+  ninguno,
+}
+
+const _palabrasDrogueria = [
+  'detergente',
+  'lejia',
+  'suavizante',
+  'champu',
+  'gel de ducha',
+  'gel ducha',
+  'gel bano',
+  'desodorante',
+  'dentifrico',
+  'pasta dent',
+  'cepillo dent',
+  'friegasuelos',
+  'lavavajillas',
+  'limpiador',
+  'limpia',
+  'colonia',
+  'compresa',
+  'tampon',
+  'panal',
+  'papel higien',
+  'higienico',
+  'bolsa basura',
+  'bolsas basura',
+  'basura',
+  'estropajo',
+  'bayeta',
+  'insecticida',
+  'ambientador',
+  'jabon',
+  'maquinilla',
+  'cuchilla',
+  'toallitas',
+  'quitagrasas',
+  'amoniaco',
+  'fregona',
+];
+
+const _palabrasMenaje = [
+  'servilleta',
+  'papel cocina',
+  'rollo cocina',
+  'papel de cocina',
+  'film',
+  'aluminio',
+  'papel horno',
+  'papel de horno',
+  'bolsa congel',
+  'bolsas congel',
+  'bolsa zip',
+  'vaso',
+  'plato desech',
+  'mantel',
+];
+
+const _palabrasNoProducto = [
+  'total',
+  'subtotal',
+  'iva',
+  'base imp',
+  'tarjeta',
+  'efectivo',
+  'entregado',
+  'cambio',
+  'importe',
+  'factura',
+  'nif',
+  'cif',
+  'gracias',
+  'ticket',
+  'operacion',
+  'devolucion',
+  'ahorro',
+  'descuento',
+  'cupon',
+  'puntos',
+];
+
+const _palabrasCategoria = <CategoriaGasto, List<String>>{
+  CategoriaGasto.congelados: ['congelad', 'ultracong'],
+  CategoriaGasto.pescado: [
+    'merluza',
+    'bacalao',
+    'salmon',
+    'atun fresco',
+    'dorada',
+    'lubina',
+    'sardina',
+    'boqueron',
+    'gamba',
+    'langostino',
+    'mejillon',
+    'almeja',
+    'calamar',
+    'sepia',
+    'pulpo',
+    'pescado',
+    'rape',
+    'emperador',
+    'pescadilla',
+  ],
+  CategoriaGasto.carne: [
+    'pollo',
+    'pechuga',
+    'muslo',
+    'ternera',
+    'cerdo',
+    'lomo',
+    'chuleta',
+    'cordero',
+    'pavo',
+    'carne',
+    'picada',
+    'filete',
+    'jamon',
+    'chorizo',
+    'salchich',
+    'bacon',
+    'beicon',
+    'morcilla',
+    'fuet',
+    'salchichon',
+    'costilla',
+    'hamburguesa',
+  ],
+  CategoriaGasto.lacteosHuevos: [
+    'leche',
+    'yogur',
+    'queso',
+    'huevo',
+    'nata',
+    'mantequilla',
+    'kefir',
+    'cuajada',
+    'natillas',
+  ],
+  CategoriaGasto.pan: [
+    'pan ',
+    'pan de',
+    'barra',
+    'baguette',
+    'chapata',
+    'bolleria',
+    'magdalena',
+    'croissant',
+    'galleta',
+    'tostada',
+  ],
+  CategoriaGasto.bebidas: [
+    'agua',
+    'zumo',
+    'refresco',
+    'cerveza',
+    'vino',
+    'cola',
+    'gaseosa',
+    'bebida',
+  ],
+  CategoriaGasto.frutaVerdura: [
+    'manzana',
+    'platano',
+    'naranja',
+    'mandarina',
+    'pera',
+    'uva',
+    'fresa',
+    'melon',
+    'sandia',
+    'kiwi',
+    'limon',
+    'tomate',
+    'lechuga',
+    'cebolla',
+    'ajo',
+    'patata',
+    'zanahoria',
+    'pimiento',
+    'calabacin',
+    'berenjena',
+    'pepino',
+    'judia verde',
+    'espinaca',
+    'brocoli',
+    'coliflor',
+    'puerro',
+    'champinon',
+    'seta',
+    'aguacate',
+    'fruta',
+    'verdura',
+    'ensalada',
+    'calabaza',
+    'acelga',
+  ],
+  CategoriaGasto.despensa: [
+    'aceite',
+    'arroz',
+    'macarron',
+    'espagueti',
+    'fideo',
+    'pasta',
+    'lenteja',
+    'garbanzo',
+    'alubia',
+    'judia',
+    'harina',
+    'azucar',
+    'sal ',
+    'atun',
+    'conserva',
+    'tomate frito',
+    'caldo',
+    'especia',
+    'pimenton',
+    'vinagre',
+    'cafe',
+    'cacao',
+    'cereales',
+    'aceituna',
+    'legumbre',
+  ],
+};
+
+/// Una línea de ticket ya interpretada.
+@immutable
+class LineaTicket {
+  /// Crea la línea.
+  ///
+  /// Args:
+  ///   texto: texto tal cual se leyó («LECHE ENT 1L»).
+  ///   importe: precio en euros, si se leyó.
+  ///   destino: si cuenta como gasto.
+  ///   categoria: partida propuesta.
+  ///   baseId: ingrediente reconocido, si lo hay.
+  const LineaTicket({
+    required this.texto,
+    required this.importe,
+    required this.destino,
+    required this.categoria,
+    this.baseId,
+  });
+
+  /// Texto leído.
+  final String texto;
+
+  /// Precio en euros, o null si no se leyó.
+  final double? importe;
+
+  /// Si cuenta como gasto.
+  final DestinoLinea destino;
+
+  /// Partida propuesta.
+  final CategoriaGasto categoria;
+
+  /// Ingrediente reconocido.
+  final int? baseId;
+
+  /// Copia con cambios (las correcciones de la persona).
+  ///
+  /// Args:
+  ///   importe: precio corregido.
+  ///   destino: destino corregido.
+  ///   categoria: partida corregida.
+  ///
+  /// Returns:
+  ///   La línea corregida.
+  LineaTicket copiar({
+    double? importe,
+    DestinoLinea? destino,
+    CategoriaGasto? categoria,
+  }) => LineaTicket(
+    texto: texto,
+    importe: importe ?? this.importe,
+    destino: destino ?? this.destino,
+    categoria: categoria ?? this.categoria,
+    baseId: baseId,
+  );
+}
+
+final _precioFinal = RegExp(r'(-?\d{1,4}[.,]\d{2})\s*(?:€|eur|[a-c])?\s*$');
+
+/// Clave con la que se recuerda una corrección: el texto sin cifras ni
+/// tildes, en minúsculas.
+///
+/// Args:
+///   texto: texto de la línea.
+///
+/// Returns:
+///   La clave.
+String claveTicket(String texto) =>
+    normalizar(texto.replaceAll(RegExp(r'[0-9.,€%*x]+'), ' '))
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+
+/// Longitud de la palabra clave más larga que empieza una palabra del
+/// texto, o 0 si no hay ninguna.
+int _coincidencia(String texto, List<String> palabras) {
+  final t = ' $texto ';
+  var mejor = 0;
+  for (final p in palabras) {
+    if (p.length > mejor && t.contains(' $p')) mejor = p.length;
+  }
+  return mejor;
+}
+
+bool _contiene(String texto, List<String> palabras) =>
+    _coincidencia(texto, palabras) > 0;
+
+/// Destino y partida de un texto de producto por palabras clave.
+///
+/// Args:
+///   texto: texto de la línea.
+///   baseId: ingrediente reconocido, que hace que sea comida.
+///
+/// Returns:
+///   El destino y la partida propuestos.
+(DestinoLinea, CategoriaGasto) clasificarProducto(String texto, {int? baseId}) {
+  final t = claveTicket(texto);
+  if (t.isEmpty || _contiene(t, _palabrasNoProducto)) {
+    return (DestinoLinea.ninguno, CategoriaGasto.otros);
+  }
+  if (_contiene(t, _palabrasMenaje)) {
+    return (DestinoLinea.gasto, CategoriaGasto.menaje);
+  }
+  if (baseId == null && _contiene(t, _palabrasDrogueria)) {
+    return (DestinoLinea.drogueria, CategoriaGasto.otros);
+  }
+  var categoria = CategoriaGasto.otros;
+  var mejor = 0;
+  for (final MapEntry(:key, :value) in _palabrasCategoria.entries) {
+    final n = _coincidencia(t, value);
+    if (n > mejor) (categoria, mejor) = (key, n);
+  }
+  return (DestinoLinea.gasto, categoria);
+}
+
+/// Lo que la casa ya corrigió de otros tickets.
+typedef Aprendido = ({DestinoLinea destino, CategoriaGasto categoria});
+
+/// Interpreta el texto de un ticket: cada línea con su precio, destino y
+/// partida.
+///
+/// Las líneas sin letras (solo cifras) se descartan. Si un precio quedó en
+/// una línea suelta, se asigna al producto anterior que no tenía (el
+/// reconocimiento de texto a veces separa columnas). Las correcciones
+/// anteriores de la casa mandan sobre las palabras clave.
+///
+/// Args:
+///   texto: texto leído del ticket, una línea por renglón.
+///   catalogo: ingredientes base.
+///   aprendido: correcciones por [claveTicket].
+///
+/// Returns:
+///   Las líneas de producto, sin totales ni formas de pago.
+List<LineaTicket> leerTicket(
+  String texto,
+  Iterable<IngredienteBase> catalogo, {
+  Map<String, Aprendido> aprendido = const {},
+}) {
+  final lineas = <LineaTicket>[];
+  for (final bruta in texto.split('\n')) {
+    final linea = bruta.trim();
+    if (linea.isEmpty) continue;
+    final precio = _precioFinal.firstMatch(linea.toLowerCase());
+    final importe = precio == null
+        ? null
+        : double.parse(precio.group(1)!.replaceAll(',', '.'));
+    final nombre = precio == null
+        ? linea
+        : linea.substring(0, precio.start).trim();
+    if (!RegExp('[a-zA-ZñÑáéíóú]{2,}').hasMatch(nombre)) {
+      // Precio suelto: para el último producto sin precio.
+      final i = lineas.lastIndexWhere((l) => l.importe == null);
+      if (importe != null && i >= 0) {
+        lineas[i] = LineaTicket(
+          texto: lineas[i].texto,
+          importe: importe,
+          destino: lineas[i].destino,
+          categoria: lineas[i].categoria,
+          baseId: lineas[i].baseId,
+        );
+      }
+      continue;
+    }
+    final baseId = reconocerIngrediente(nombre, catalogo);
+    final previo = aprendido[claveTicket(nombre)];
+    final (destino, categoria) = previo == null
+        ? clasificarProducto(nombre, baseId: baseId)
+        : (previo.destino, previo.categoria);
+    if (destino == DestinoLinea.ninguno) continue;
+    lineas.add(
+      LineaTicket(
+        texto: nombre,
+        importe: importe,
+        destino: destino,
+        categoria: categoria,
+        baseId: destino == DestinoLinea.gasto ? baseId : null,
+      ),
+    );
+  }
+  return lineas;
+}
+
+/// Tipo de movimiento de gasto.
+enum TipoGasto {
+  /// Compra (entrada).
+  compra,
+
+  /// Se estropeó y se tiró (merma), valorada al último precio.
+  merma,
+}
+
+/// Un apunte de gasto.
+@immutable
+class Gasto {
+  /// Crea el apunte.
+  ///
+  /// Args:
+  ///   id: identificador (0 si es nuevo).
+  ///   dia: día de la compra o de la merma.
+  ///   texto: producto.
+  ///   categoria: partida.
+  ///   importe: euros, cero o más.
+  ///   tipo: compra o merma.
+  ///   baseId: ingrediente, si se reconoció.
+  ///
+  /// Throws:
+  ///   ErrorDominio: si el importe es negativo o el texto está vacío.
+  Gasto({
+    required this.id,
+    required this.dia,
+    required String texto,
+    required this.categoria,
+    required this.importe,
+    this.tipo = TipoGasto.compra,
+    this.baseId,
+  }) : texto = textoObligatorio(texto, 'El producto') {
+    exigir(importe >= 0, 'El importe no puede ser negativo.');
+  }
+
+  /// Identificador.
+  final int id;
+
+  /// Día.
+  final Dia dia;
+
+  /// Producto.
+  final String texto;
+
+  /// Partida.
+  final CategoriaGasto categoria;
+
+  /// Euros.
+  final double importe;
+
+  /// Compra o merma.
+  final TipoGasto tipo;
+
+  /// Ingrediente.
+  final int? baseId;
+}
+
+/// Gastos de las líneas confirmadas de un ticket.
+///
+/// Args:
+///   lineas: líneas revisadas por la persona.
+///   dia: día de la compra.
+///
+/// Returns:
+///   Un gasto por línea que cuenta y tiene precio.
+List<Gasto> gastosDeTicket(Iterable<LineaTicket> lineas, Dia dia) => [
+  for (final l in lineas)
+    if (l.destino == DestinoLinea.gasto && l.importe != null && l.importe! > 0)
+      Gasto(
+        id: 0,
+        dia: dia,
+        texto: l.texto,
+        categoria: l.categoria,
+        importe: l.importe!,
+        baseId: l.baseId,
+      ),
+];
+
+/// Último precio pagado por cada ingrediente.
+///
+/// Args:
+///   gastos: gastos, en cualquier orden.
+///
+/// Returns:
+///   Euros por ingrediente base.
+Map<int, double> ultimosPrecios(Iterable<Gasto> gastos) {
+  final ordenados = [
+    for (final g in gastos)
+      if (g.tipo == TipoGasto.compra && g.baseId != null) g,
+  ]..sort((a, b) => a.dia.compareTo(b.dia));
+  return {for (final g in ordenados) g.baseId!: g.importe};
+}
+
+/// Merma de un ingrediente que se estropeó, valorada a su último precio.
+///
+/// Args:
+///   base: ingrediente.
+///   precios: últimos precios.
+///   dia: día en que se tiró.
+///
+/// Returns:
+///   El gasto de merma, o null si nunca se compró con ticket.
+Gasto? mermaDe(IngredienteBase base, Map<int, double> precios, Dia dia) {
+  final precio = precios[base.id];
+  if (precio == null) return null;
+  final (_, categoria) = clasificarProducto(base.nombre, baseId: base.id);
+  return Gasto(
+    id: 0,
+    dia: dia,
+    texto: base.nombre,
+    categoria: categoria,
+    importe: precio,
+    tipo: TipoGasto.merma,
+    baseId: base.id,
+  );
+}
+
+/// Gasto de un mes.
+@immutable
+class ResumenGasto {
+  /// Crea el resumen.
+  const ResumenGasto({
+    required this.porCategoria,
+    required this.total,
+    required this.totalAnterior,
+    required this.mermas,
+  });
+
+  /// Compras por partida, de mayor a menor.
+  final Map<CategoriaGasto, double> porCategoria;
+
+  /// Total de compras del mes.
+  final double total;
+
+  /// Total de compras del mes anterior.
+  final double totalAnterior;
+
+  /// Euros de lo que se estropeó.
+  final double mermas;
+
+  /// Variación respecto al mes anterior, en tanto por uno; null si el mes
+  /// anterior no hubo gasto apuntado.
+  double? get variacion =>
+      totalAnterior == 0 ? null : (total - totalAnterior) / totalAnterior;
+}
+
+/// Resume el gasto de un mes.
+///
+/// Args:
+///   gastos: todos los gastos.
+///   anio: año.
+///   mes: mes (1-12).
+///
+/// Returns:
+///   El resumen del mes con la comparación con el anterior.
+ResumenGasto resumirGasto(Iterable<Gasto> gastos, int anio, int mes) {
+  final anterior = mes == 1 ? (anio - 1, 12) : (anio, mes - 1);
+  final porCategoria = <CategoriaGasto, double>{};
+  var total = 0.0;
+  var totalAnterior = 0.0;
+  var mermas = 0.0;
+  for (final g in gastos) {
+    final esteMes = g.dia.anio == anio && g.dia.mes == mes;
+    final mesAnterior = (g.dia.anio, g.dia.mes) == anterior;
+    if (g.tipo == TipoGasto.merma) {
+      if (esteMes) mermas += g.importe;
+      continue;
+    }
+    if (esteMes) {
+      total += g.importe;
+      porCategoria[g.categoria] = (porCategoria[g.categoria] ?? 0) + g.importe;
+    } else if (mesAnterior) {
+      totalAnterior += g.importe;
+    }
+  }
+  final ordenado = porCategoria.entries.toList()
+    ..sort((a, b) => b.value.compareTo(a.value));
+  return ResumenGasto(
+    porCategoria: Map.fromEntries(ordenado),
+    total: total,
+    totalAnterior: totalAnterior,
+    mermas: mermas,
+  );
+}
+
+/// Por qué está algo en la lista de la compra.
+enum OrigenLista {
+  /// Lo apuntó la persona.
+  manual,
+
+  /// Es básico de la casa y probablemente se acabó.
+  basico,
+
+  /// Falta para una receta que se quiere cocinar.
+  receta,
+}
+
+/// Un artículo de la lista de la compra.
+@immutable
+class ArticuloLista {
+  /// Crea el artículo.
+  ///
+  /// Args:
+  ///   id: identificador (0 si es nuevo).
+  ///   texto: lo que hay que comprar.
+  ///   seccion: sección del súper.
+  ///   origen: por qué está en la lista.
+  ///   comprado: ya está en el carro.
+  ///   baseId: ingrediente, si se reconoce.
+  ///
+  /// Throws:
+  ///   ErrorDominio: si el texto está vacío.
+  ArticuloLista({
+    required this.id,
+    required String texto,
+    required this.seccion,
+    this.origen = OrigenLista.manual,
+    this.comprado = false,
+    this.baseId,
+  }) : texto = textoObligatorio(texto, 'El artículo');
+
+  /// Identificador.
+  final int id;
+
+  /// Lo que hay que comprar.
+  final String texto;
+
+  /// Sección del súper.
+  final CategoriaGasto seccion;
+
+  /// Por qué está.
+  final OrigenLista origen;
+
+  /// En el carro.
+  final bool comprado;
+
+  /// Ingrediente.
+  final int? baseId;
+
+  /// Copia marcada o desmarcada.
+  ///
+  /// Args:
+  ///   comprado: nuevo estado.
+  ///
+  /// Returns:
+  ///   El artículo cambiado.
+  ArticuloLista marcar({required bool comprado}) => ArticuloLista(
+    id: id,
+    texto: texto,
+    seccion: seccion,
+    origen: origen,
+    comprado: comprado,
+    baseId: baseId,
+  );
+}
+
+/// Crea un artículo de la lista a partir de lo que se escribe.
+///
+/// Args:
+///   texto: «tomates», «leche».
+///   catalogo: ingredientes base.
+///   origen: por qué se añade.
+///
+/// Returns:
+///   El artículo con su sección y su ingrediente.
+ArticuloLista articuloDeTexto(
+  String texto,
+  Iterable<IngredienteBase> catalogo, {
+  OrigenLista origen = OrigenLista.manual,
+}) {
+  final baseId = reconocerIngrediente(texto, catalogo);
+  final (_, seccion) = clasificarProducto(texto, baseId: baseId);
+  return ArticuloLista(
+    id: 0,
+    texto: texto.trim(),
+    seccion: seccion,
+    origen: origen,
+    baseId: baseId,
+  );
+}
+
+/// Añade artículos a la lista sin repetir lo que ya está por comprar.
+///
+/// Args:
+///   lista: lista actual.
+///   nuevos: artículos a añadir.
+///
+/// Returns:
+///   Solo los nuevos que no estaban ya (por ingrediente o por texto).
+List<ArticuloLista> sinRepetir(
+  Iterable<ArticuloLista> lista,
+  Iterable<ArticuloLista> nuevos,
+) {
+  final ids = {
+    for (final a in lista)
+      if (!a.comprado && a.baseId != null) a.baseId,
+  };
+  final textos = {
+    for (final a in lista)
+      if (!a.comprado) normalizar(a.texto),
+  };
+  final salida = <ArticuloLista>[];
+  for (final n in nuevos) {
+    final clave = normalizar(n.texto);
+    if ((n.baseId != null && ids.contains(n.baseId)) ||
+        textos.contains(clave)) {
+      continue;
+    }
+    if (n.baseId != null) ids.add(n.baseId);
+    textos.add(clave);
+    salida.add(n);
+  }
+  return salida;
+}
+
+/// Lista ordenada para la tienda: primero lo pendiente por secciones y al
+/// final lo que ya está en el carro.
+///
+/// Args:
+///   lista: artículos.
+///
+/// Returns:
+///   La lista ordenada.
+List<ArticuloLista> ordenarParaTienda(Iterable<ArticuloLista> lista) =>
+    lista.toList()..sort((a, b) {
+      if (a.comprado != b.comprado) return a.comprado ? 1 : -1;
+      final s = a.seccion.index.compareTo(b.seccion.index);
+      return s != 0 ? s : normalizar(a.texto).compareTo(normalizar(b.texto));
+    });

@@ -8,6 +8,8 @@ import '../comun/cargando.dart';
 import '../comun/reloj.dart';
 import '../datos/consultas.dart';
 import '../datos/proveedores.dart';
+import '../despensa/compras.dart';
+import '../despensa/textos_compras.dart';
 import '../importar/lector_entradas.dart';
 import '../l10n/app_localizations.dart';
 
@@ -84,15 +86,29 @@ class _Contenido extends ConsumerWidget {
         foto.path,
       ]);
       if (!context.mounted) return;
-      await _apuntar(
-        context,
-        ref,
-        documento.lineas.map((l) => l.texto).join('\n'),
-        ticket: true,
+      await context.push(
+        '/despensa/ticket',
+        extra: documento.lineas.map((l) => l.texto).join('\n'),
       );
     } on ErrorDominio catch (e) {
       if (context.mounted) _avisar(context, e.mensaje);
     }
+  }
+
+  Future<void> _estropeado(
+    BuildContext context,
+    WidgetRef ref,
+    IngredienteBase base,
+  ) async {
+    final textos = Textos.of(context);
+    final merma = await seEstropeo(ref, base);
+    if (!context.mounted) return;
+    _avisar(
+      context,
+      merma == null
+          ? textos.estropeadoSinPrecio(base.nombre)
+          : textos.estropeado(base.nombre, euros(merma.importe)),
+    );
   }
 
   Future<void> _cambiar(
@@ -136,6 +152,7 @@ class _Contenido extends ConsumerWidget {
                     estado.probable.articulo(b.id)?.estado ==
                     EstadoDespensa.siempre,
                 cambiar: (e) => _cambiar(ref, b, e),
+                estropeado: () => _estropeado(context, ref, b),
               ),
           ],
         ),
@@ -226,6 +243,26 @@ class _Contenido extends ConsumerWidget {
             ),
           ],
         ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => context.push('/despensa/lista'),
+                icon: const Icon(Icons.checklist),
+                label: Text(textos.listaCompra),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => context.push('/despensa/gasto'),
+                icon: const Icon(Icons.euro),
+                label: Text(textos.gastoTitulo),
+              ),
+            ),
+          ],
+        ),
         if (seguras.isNotEmpty) seccion(textos.despensaHay, seguras),
         if (dudosas.isNotEmpty) seccion(textos.despensaQuiza, dudosas),
         if (faltan.isNotEmpty) seccion(textos.despensaFalta, faltan),
@@ -249,17 +286,22 @@ class _Contenido extends ConsumerWidget {
   }
 }
 
+/// Valor del menú para «Se estropeó».
+const _estropeado = 99;
+
 /// Un ingrediente de la despensa; al pulsarlo se cambia su estado.
 class _Articulo extends StatelessWidget {
   const _Articulo({
     required this.base,
     required this.siempre,
     required this.cambiar,
+    required this.estropeado,
   });
 
   final IngredienteBase base;
   final bool siempre;
   final void Function(EstadoDespensa?) cambiar;
+  final VoidCallback estropeado;
 
   @override
   Widget build(BuildContext context) {
@@ -267,9 +309,13 @@ class _Articulo extends StatelessWidget {
     // «Olvidar» no tiene estado: se usa la lista de estados más un hueco.
     return PopupMenuButton<int>(
       tooltip: base.nombre,
-      onSelected: (i) => cambiar(
-        i < EstadoDespensa.values.length ? EstadoDespensa.values[i] : null,
-      ),
+      onSelected: (i) => i == _estropeado
+          ? estropeado()
+          : cambiar(
+              i < EstadoDespensa.values.length
+                  ? EstadoDespensa.values[i]
+                  : null,
+            ),
       itemBuilder: (context) => [
         PopupMenuItem(
           value: EstadoDespensa.tengo.index,
@@ -283,6 +329,7 @@ class _Articulo extends StatelessWidget {
           value: EstadoDespensa.siempre.index,
           child: Text(textos.siempreHay),
         ),
+        PopupMenuItem(value: _estropeado, child: Text(textos.seEstropeo)),
         PopupMenuItem(
           value: EstadoDespensa.values.length,
           child: Text(textos.olvidar),

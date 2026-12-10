@@ -14,6 +14,7 @@ import '../comun/reloj.dart';
 import '../comun/textos_dominio.dart';
 import '../datos/consultas.dart';
 import '../datos/proveedores.dart';
+import '../despensa/compras.dart';
 import '../hoy/apunte.dart';
 import '../hoy/peticion.dart';
 import '../l10n/app_localizations.dart';
@@ -219,6 +220,25 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
                               () => _tachados.contains(i)
                                   ? _tachados.remove(i)
                                   : _tachados.add(i),
+                            ),
+                          ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: () async {
+                                final textos = Textos.of(context);
+                                final mensajero = ScaffoldMessenger.of(context);
+                                final n = await anadirFaltaReceta(ref, receta);
+                                mensajero
+                                  ..hideCurrentSnackBar()
+                                  ..showSnackBar(
+                                    SnackBar(
+                                      content: Text(textos.anadidosALista(n)),
+                                    ),
+                                  );
+                              },
+                              icon: const Icon(Icons.add_shopping_cart),
+                              label: Text(textos.anadirFaltaALista),
                             ),
                           ),
                         ],

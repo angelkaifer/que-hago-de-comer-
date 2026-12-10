@@ -7,16 +7,19 @@ import 'pantallas/bienvenida_pantalla.dart';
 import 'pantallas/comensal_formulario_pantalla.dart';
 import 'pantallas/comensales_pantalla.dart';
 import 'pantallas/despensa_pantalla.dart';
+import 'pantallas/gasto_pantalla.dart';
 import 'pantallas/historial_pantalla.dart';
 import 'pantallas/hoy_pantalla.dart';
 import 'pantallas/importar_pantalla.dart';
 import 'pantallas/importar_revisar_pantalla.dart';
+import 'pantallas/lista_compra_pantalla.dart';
 import 'pantallas/marco_principal.dart';
 import 'pantallas/modo_cocina_pantalla.dart';
 import 'pantallas/propuestas_pantalla.dart';
 import 'pantallas/receta_formulario_pantalla.dart';
 import 'pantallas/receta_pantalla.dart';
 import 'pantallas/recetario_pantalla.dart';
+import 'pantallas/ticket_pantalla.dart';
 import 'recetas/glosario_vista.dart';
 import 'restos/restos_vistas.dart';
 
@@ -75,6 +78,19 @@ GoRouter crearRutas() => GoRouter(
                 GoRoute(
                   path: 'siempre',
                   builder: (context, state) => const DespensaSiemprePantalla(),
+                ),
+                GoRoute(
+                  path: 'ticket',
+                  builder: (context, state) =>
+                      TicketPantalla(texto: state.extra! as String),
+                ),
+                GoRoute(
+                  path: 'lista',
+                  builder: (context, state) => const ListaCompraPantalla(),
+                ),
+                GoRoute(
+                  path: 'gasto',
+                  builder: (context, state) => const GastoPantalla(),
                 ),
               ],
             ),

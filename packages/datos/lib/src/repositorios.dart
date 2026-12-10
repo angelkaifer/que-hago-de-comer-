@@ -705,3 +705,100 @@ class RepositorioRestosSql implements RepositorioRestos {
       f.cantidad != CantidadResto.nada && !f.buscado,
   ];
 }
+
+/// Gasto, correcciones de tickets y lista de la compra en SQLite.
+class RepositorioComprasSql implements RepositorioCompras {
+  /// Crea el repositorio.
+  RepositorioComprasSql(this._db);
+
+  final BaseDatos _db;
+
+  @override
+  Future<List<Gasto>> gastos() async => [
+    for (final f in await (_db.select(
+      _db.gastos,
+    )..orderBy([(g) => OrderingTerm(expression: g.id)])).get())
+      Gasto(
+        id: f.id,
+        dia: Dia.parse(f.dia),
+        texto: f.texto,
+        categoria: f.categoria,
+        importe: f.importe,
+        tipo: f.tipo,
+        baseId: f.baseId,
+      ),
+  ];
+
+  @override
+  Future<void> anotarGastos(Iterable<Gasto> gastos) => _db.batch(
+    (b) => b.insertAll(_db.gastos, [
+      for (final g in gastos)
+        GastosCompanion.insert(
+          dia: g.dia.iso,
+          texto: g.texto,
+          categoria: g.categoria,
+          importe: g.importe,
+          tipo: g.tipo,
+          baseId: Value(g.baseId),
+        ),
+    ]),
+  );
+
+  @override
+  Future<Map<String, Aprendido>> aprendido() async => {
+    for (final f in await _db.select(_db.ticketAprendido).get())
+      f.clave: (destino: f.destino, categoria: f.categoria),
+  };
+
+  @override
+  Future<void> aprender(
+    String clave,
+    DestinoLinea destino,
+    CategoriaGasto categoria,
+  ) => _db
+      .into(_db.ticketAprendido)
+      .insertOnConflictUpdate(
+        TicketAprendidoCompanion.insert(
+          clave: clave,
+          destino: destino,
+          categoria: categoria,
+        ),
+      );
+
+  @override
+  Future<List<ArticuloLista>> lista() async => [
+    for (final f in await (_db.select(
+      _db.listaCompra,
+    )..orderBy([(a) => OrderingTerm(expression: a.id)])).get())
+      ArticuloLista(
+        id: f.id,
+        texto: f.texto,
+        seccion: f.seccion,
+        origen: f.origen,
+        comprado: f.comprado,
+        baseId: f.baseId,
+      ),
+  ];
+
+  @override
+  Future<void> guardarArticulo(ArticuloLista articulo) async {
+    final datos = ListaCompraCompanion(
+      texto: Value(articulo.texto),
+      seccion: Value(articulo.seccion),
+      origen: Value(articulo.origen),
+      comprado: Value(articulo.comprado),
+      baseId: Value(articulo.baseId),
+    );
+    if (articulo.id == 0) {
+      await _db.into(_db.listaCompra).insert(datos);
+    } else {
+      await (_db.update(
+        _db.listaCompra,
+      )..where((a) => a.id.equals(articulo.id))).write(datos);
+    }
+  }
+
+  @override
+  Future<void> borrarArticulo(int id) =>
+      (_db.delete(_db.listaCompra)..where((a) => a.id.equals(id))).go();
+}

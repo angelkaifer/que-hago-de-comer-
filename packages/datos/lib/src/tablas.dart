@@ -310,3 +310,47 @@ class Sobras extends Table {
   TextColumn get cantidad => textEnum<CantidadResto>()();
   BoolColumn get buscado => boolean().withDefault(const Constant(false))();
 }
+
+/// Gasto de la casa: compras de tickets y mermas (esquema 6).
+@DataClassName('FilaGasto')
+class Gastos extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// AAAA-MM-DD.
+  TextColumn get dia => text()();
+  TextColumn get texto => text()();
+  TextColumn get categoria => textEnum<CategoriaGasto>()();
+  RealColumn get importe => real()();
+  TextColumn get tipo => textEnum<TipoGasto>()();
+  IntColumn get baseId => integer().nullable().references(
+    IngredientesBase,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+}
+
+/// Cómo clasificó la casa cada línea de ticket (esquema 6).
+@DataClassName('FilaTicketAprendido')
+class TicketAprendido extends Table {
+  TextColumn get clave => text()();
+  TextColumn get destino => textEnum<DestinoLinea>()();
+  TextColumn get categoria => textEnum<CategoriaGasto>()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {clave};
+}
+
+/// Lista de la compra (esquema 6).
+@DataClassName('FilaListaCompra')
+class ListaCompra extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get texto => text()();
+  TextColumn get seccion => textEnum<CategoriaGasto>()();
+  TextColumn get origen => textEnum<OrigenLista>()();
+  BoolColumn get comprado => boolean().withDefault(const Constant(false))();
+  IntColumn get baseId => integer().nullable().references(
+    IngredientesBase,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+}

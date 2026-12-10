@@ -25,7 +25,7 @@ void main() {
         "'propia', 1, 0, 'x', 'x')",
       );
       final db = BaseDatos(esquema.newConnection());
-      await verificador.migrateAndValidate(db, 5);
+      await verificador.migrateAndValidate(db, 6);
       final r = (await RepositorioRecetasSql(db, _marca).todas()).single;
       expect(r.titulo, 'Lentejas');
       expect(r.temporada, Temporada.todoElAno);
@@ -46,7 +46,7 @@ void main() {
       "4, 'propia', 1, 0, 'frio', 'x', 'x')",
     );
     final db = BaseDatos(esquema.newConnection());
-    await verificador.migrateAndValidate(db, 5);
+    await verificador.migrateAndValidate(db, 6);
     final r = (await RepositorioRecetasSql(db, _marca).todas()).single;
     expect(r.temporada, Temporada.frio);
     expect(r.estilo, isNull);
@@ -79,7 +79,7 @@ void main() {
         "4, 'propia', 1, 0, 'frio', 'x', 'x')",
       );
     final db = BaseDatos(esquema.newConnection());
-    await verificador.migrateAndValidate(db, 5);
+    await verificador.migrateAndValidate(db, 6);
     final recetas = RepositorioRecetasSql(db, _marca);
     final r = (await recetas.todas()).single;
     expect(r.guion, isNull);
@@ -112,7 +112,7 @@ void main() {
       "4, 'propia', 1, 0, 'frio', 'x', 'x')",
     );
     final db = BaseDatos(esquema.newConnection());
-    await verificador.migrateAndValidate(db, 5);
+    await verificador.migrateAndValidate(db, 6);
     final restos = RepositorioRestosSql(db);
     expect(await restos.todos(), isEmpty);
     final receta = (await RepositorioRecetasSql(db, _marca).todas()).single;
@@ -140,6 +140,50 @@ void main() {
       buscado: true,
     );
     expect(await restos.sobrasDe(receta.id), [true, false, false]);
+    await db.close();
+  });
+
+  test('de la versión 5 a la 6: gasto, tickets y lista', () async {
+    final verificador = SchemaVerifier(GeneratedHelper());
+    final esquema = await verificador.schemaAt(5);
+    esquema.rawDatabase.execute(
+      'INSERT INTO ingredientes_base (nombre, sinonimos, basico) '
+      "VALUES ('leche', '', 0)",
+    );
+    final db = BaseDatos(esquema.newConnection());
+    await verificador.migrateAndValidate(db, 6);
+    final compras = RepositorioComprasSql(db);
+    final hoy = Dia(2026, 12, 10);
+    final catalogo = await RepositorioRecetasSql(db, _marca).ingredientesBase();
+    expect(await compras.gastos(), isEmpty);
+
+    await compras.anotarGastos(
+      gastosDeTicket(leerTicket('LECHE ENT 1L 0,95', catalogo), hoy),
+    );
+    final gasto = (await compras.gastos()).single;
+    expect(gasto.importe, 0.95);
+    expect(gasto.baseId, catalogo.single.id);
+    expect(gasto.categoria, CategoriaGasto.lacteosHuevos);
+    expect(gasto.dia, hoy);
+
+    await compras.aprender(
+      'limpia',
+      DestinoLinea.drogueria,
+      CategoriaGasto.otros,
+    );
+    await compras.aprender('limpia', DestinoLinea.gasto, CategoriaGasto.menaje);
+    expect(
+      (await compras.aprendido())['limpia']?.categoria,
+      CategoriaGasto.menaje,
+    );
+
+    await compras.guardarArticulo(articuloDeTexto('leche', catalogo));
+    final articulo = (await compras.lista()).single;
+    expect(articulo.baseId, catalogo.single.id);
+    await compras.guardarArticulo(articulo.marcar(comprado: true));
+    expect((await compras.lista()).single.comprado, isTrue);
+    await compras.borrarArticulo(articulo.id);
+    expect(await compras.lista(), isEmpty);
     await db.close();
   });
 

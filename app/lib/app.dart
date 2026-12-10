@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'ajustes/modo_sencillo.dart';
 import 'ajustes/preferencia_tema.dart';
 import 'importar/canal_compartir.dart';
 import 'l10n/app_localizations.dart';
@@ -51,7 +52,21 @@ class _AppState extends ConsumerState<App> {
   @override
   Widget build(BuildContext context) {
     final preferencia = ref.watch(preferenciaTemaProvider);
+    final sencillo = ref.watch(modoSencilloProvider).value ?? false;
     return MaterialApp.router(
+      builder: (context, hijo) {
+        if (!sencillo) return hijo!;
+        final media = MediaQuery.of(context);
+        final escala = media.textScaler.scale(1);
+        return MediaQuery(
+          data: media.copyWith(
+            textScaler: TextScaler.linear(
+              escala < escalaModoSencillo ? escalaModoSencillo : escala,
+            ),
+          ),
+          child: hijo!,
+        );
+      },
       onGenerateTitle: (context) => Textos.of(context).appTitulo,
       theme: temaClaro,
       darkTheme: temaOscuro,
