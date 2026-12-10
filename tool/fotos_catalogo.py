@@ -135,6 +135,53 @@ def limpiar_html(texto: str) -> str:
     return html.unescape(re.sub(r"<[^>]+>", "", texto or "")).strip()
 
 
+VACIAS = {
+    "con", "de", "del", "la", "las", "los", "el", "al", "a", "en", "y",
+    "with", "and", "the", "of", "in",
+}
+
+
+def raices(texto: str) -> list[str]:
+    """Palabras significativas de un texto, sin tildes y recortadas.
+
+    Se recortan a cinco letras para que singular y plural coincidan
+    («garbanzo»/«garbanzos», «sandwich»/«sándwiches»).
+
+    Args:
+        texto: término de búsqueda o descripción de la foto.
+
+    Returns:
+        Las raíces en orden de aparición.
+    """
+    plano = unicodedata.normalize("NFKD", texto.lower())
+    plano = "".join(c for c in plano if not unicodedata.combining(c))
+    palabras = re.findall(r"[a-z]+", plano)
+    return [w[:5] for w in palabras if w not in VACIAS and len(w) > 2]
+
+
+def es_pertinente(termino: str, descripcion: str) -> bool:
+    """Indica si una foto describe de verdad el plato buscado.
+
+    La búsqueda de Commons devuelve a veces fotos que solo comparten una
+    palabra suelta (una dorada que resulta ser un mono «golden»). Se exige
+    que aparezca la primera palabra del término y al menos la mitad de
+    todas.
+
+    Args:
+        termino: búsqueda en Commons.
+        descripcion: nombre del fichero y descripción de la foto.
+
+    Returns:
+        True si la foto es del plato.
+    """
+    buscadas = raices(termino)
+    if not buscadas:
+        return True
+    presentes = set(raices(descripcion))
+    aciertos = sum(1 for r in buscadas if r in presentes)
+    return buscadas[0] in presentes and aciertos * 2 >= len(buscadas)
+
+
 def buscar_foto(termino: str) -> dict | None:
     """Primera foto apaisada con licencia admitida para un término.
 
@@ -164,12 +211,20 @@ def buscar_foto(termino: str) -> dict | None:
         info = (pagina.get("imageinfo") or [{}])[0]
         meta = info.get("extmetadata") or {}
         licencia = limpiar_html((meta.get("LicenseShortName") or {}).get("value"))
+        descripcion = " ".join(
+            [
+                pagina.get("title", "").replace("_", " "),
+                limpiar_html((meta.get("ObjectName") or {}).get("value")),
+                limpiar_html((meta.get("ImageDescription") or {}).get("value")),
+            ]
+        )
         ancho, alto = info.get("width", 0), info.get("height", 1)
         if (
             info.get("mime") != "image/jpeg"
             or not LICENCIAS.match(licencia)
             or ancho < ANCHO
             or not 1.1 <= ancho / alto <= 2.0
+            or not es_pertinente(termino, descripcion)
         ):
             continue
         return {
