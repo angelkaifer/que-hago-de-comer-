@@ -44,11 +44,14 @@ void main() {
     await asentar(tester);
     expect(find.text('Lentejas estofadas'), findsOneWidget);
 
-    await tocar(tester, find.widgetWithText(ChoiceChip, '≤ 20 min'));
+    await tocar(tester, find.text('Tiempo'));
+    await tocar(tester, find.text('≤ 20 min').last);
     expect(find.text('Lentejas estofadas'), findsNothing);
 
-    await tocar(tester, find.widgetWithText(ChoiceChip, 'Cualquier tiempo'));
-    await tocar(tester, find.widgetWithText(ChoiceChip, 'Cena'));
+    await tocar(tester, find.text('≤ 20 min'));
+    await tocar(tester, find.text('Cualquier tiempo').last);
+    await tocar(tester, find.text('Momento'));
+    await tocar(tester, find.text('Cena').last);
     expect(find.text('Lentejas estofadas'), findsNothing);
   });
 

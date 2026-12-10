@@ -380,7 +380,7 @@
   "filtroDieta": "No cumplen una dieta",
   "filtroIngrediente": "Llevan un ingrediente que alguien no come",
   "filtroSinRevisar": "Tienen los alérgenos sin revisar",
-  "filtroTiempo": "No caben en el tiempo",
+  "filtroTiempo": "Tiempo",
   "filtroYaHoy": "Ya se comieron hoy",
   "filtroMostrada": "Ya te los he propuesto",
   "cualquierTiempo": "Cualquier tiempo",
@@ -535,7 +535,6 @@
   "despensaQuiza": "Puede que quede",
   "despensaFalta": "Se acabó o hace mucho",
   "despensaComoFunciona": "La app no ve tu nevera: calcula lo que probablemente queda según lo que compras, lo que cocinas y lo que dura cada cosa. Toca un ingrediente para corregirlo.",
-  "ordenar": "Ordenar",
   "nuncaHecha": "Nunca hecha",
   "hoyHecha": "Hecha hoy",
   "haceDias": "{n, plural, =1{Hace 1 día} other{Hace {n} días}}",
@@ -583,5 +582,14 @@
     }
   },
   "dietaNoCumple": "dieta",
-  "buscarRecetaIngredientes": "Buscar por nombre o ingredientes (calabacín, huevo)"
+  "buscarRecetaIngredientes": "Buscar por nombre o ingredientes (calabacín, huevo)",
+  "ordenarPor": "Ordenar por",
+  "ordenAscendente": "Orden ascendente",
+  "ordenDescendente": "Orden descendente",
+  "escribirReceta": "Escribir receta",
+  "escribirRecetaDetalle": "La apuntas tú, paso a paso",
+  "importarReceta": "Importar receta",
+  "importarRecetaDetalle": "Desde un enlace, una foto, un PDF o un texto",
+  "filtroIngredientes": "Ingredientes",
+  "filtroMomento": "Momento"
 }

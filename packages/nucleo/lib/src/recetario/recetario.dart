@@ -25,13 +25,10 @@ enum FiltroRecetario {
   gustanATodos('Gustan a todos'),
 
   /// No se ha hecho en el último mes (o nunca).
-  haceTiempo('Hace tiempo'),
-
-  /// Lista en media hora o menos.
-  rapidas('Rápidas'),
+  haceTiempo('Hace tiempo que no coméis'),
 
   /// La despensa cubre casi todo.
-  conLoQueHay('Con lo que hay');
+  conLoQueHay('Con lo que hay en casa');
 
   const FiltroRecetario(this.etiqueta);
 
@@ -42,25 +39,28 @@ enum FiltroRecetario {
 /// Orden del recetario.
 enum OrdenRecetario {
   /// Por título.
-  alfabetico('A-Z'),
+  alfabetico('Alfabéticamente', ascendentePorDefecto: true),
 
-  /// Las que más tiempo llevan sin hacerse primero.
-  haceMasTiempo('Hace más tiempo'),
+  /// Por lo que se cree que gustará a la familia: gustos marcados de los
+  /// comensales activos.
+  gustarMas('Creemos que podría gustarle más', ascendentePorDefecto: false),
 
-  /// Las que gustan a más gente primero.
-  masGustan('Gustan más'),
+  /// Por minutos de elaboración.
+  tiempo('Tiempo de elaboración', ascendentePorDefecto: false);
 
-  /// Las más rápidas primero.
-  rapidas('Más rápidas'),
-
-  /// Las que mejor cubre la despensa primero.
-  conLoQueHay('Con lo que hay');
-
-  const OrdenRecetario(this.etiqueta);
+  const OrdenRecetario(this.etiqueta, {required this.ascendentePorDefecto});
 
   /// Texto para mostrar.
   final String etiqueta;
+
+  /// Sentido con el que se elige: de la A a la Z en el alfabético; de más
+  /// a menos en los demás.
+  final bool ascendentePorDefecto;
 }
+
+/// Tope de días sin comerla que cuenta para «hace tiempo que no coméis»;
+/// una receta nunca hecha cuenta como este tope.
+const diasOlvidoMaximo = 90;
 
 /// Lo que se muestra de una receta en la tarjeta del recetario.
 class FichaRecetario {
@@ -125,6 +125,29 @@ class FichaRecetario {
   int? diasDesde(Dia hoy) =>
       ultimaVez == null ? null : hoy.diasDesde(ultimaVez!);
 
+  /// Cuánto gusta a los comensales activos, de -1 (a todos los que opinan
+  /// les disgusta) a 1 (a todos les gusta); 0 si nadie ha opinado.
+  double get gusto {
+    final opinan = gustan.length + noGustan.length;
+    return opinan == 0 ? 0 : (gustan.length - noGustan.length) / opinan;
+  }
+
+  /// Puntuación de «hace tiempo que no coméis»: los días sin comerla (hasta
+  /// [diasOlvidoMaximo]) multiplicados por un factor de 0,5 a 1,5 según lo
+  /// que gusta. Así sale antes un plato querido olvidado que uno que no
+  /// gusta y lleva el mismo tiempo sin hacerse.
+  ///
+  /// Args:
+  ///   hoy: día de referencia.
+  ///
+  /// Returns:
+  ///   La puntuación; mayor, más recomendable recuperarla.
+  double olvido(Dia hoy) {
+    final dias = diasDesde(hoy) ?? diasOlvidoMaximo;
+    return (dias > diasOlvidoMaximo ? diasOlvidoMaximo : dias) *
+        (1 + gusto / 2);
+  }
+
   /// Indica si cumple un filtro.
   ///
   /// Args:
@@ -138,7 +161,6 @@ class FichaRecetario {
     FiltroRecetario.gustanATodos => gustan.isNotEmpty && noGustan.isEmpty,
     FiltroRecetario.haceTiempo =>
       (diasDesde(hoy) ?? diasHaceTiempo) >= diasHaceTiempo,
-    FiltroRecetario.rapidas => receta.minutos <= minutosRapida,
     FiltroRecetario.conLoQueHay => (cobertura ?? 0) >= coberturaConLoQueHay,
   };
 }
@@ -207,10 +229,14 @@ List<FichaRecetario> fichasRecetario({
 
 /// Filtra y ordena las fichas del recetario.
 ///
+/// Con el filtro «hace tiempo que no coméis» activo manda su puntuación
+/// ([FichaRecetario.olvido]) y el orden elegido solo desempata.
+///
 /// Args:
 ///   fichas: fichas preparadas con [fichasRecetario].
 ///   filtros: filtros rápidos activos (se combinan con «y»).
 ///   orden: criterio de orden.
+///   ascendente: sentido del orden; por defecto, el del criterio.
 ///   hoy: día de referencia.
 ///
 /// Returns:
@@ -220,30 +246,28 @@ List<FichaRecetario> filtrarRecetario(
   List<FichaRecetario> fichas, {
   Set<FiltroRecetario> filtros = const {},
   OrdenRecetario orden = OrdenRecetario.alfabetico,
+  bool? ascendente,
   required Dia hoy,
 }) {
   final lista = [
     for (final f in fichas)
       if (filtros.every((filtro) => f.cumple(filtro, hoy))) f,
   ];
+  final sentido = (ascendente ?? orden.ascendentePorDefecto) ? 1 : -1;
   int titulo(FichaRecetario a, FichaRecetario b) =>
       normalizar(a.receta.titulo).compareTo(normalizar(b.receta.titulo));
   int criterio(FichaRecetario a, FichaRecetario b) => switch (orden) {
-    OrdenRecetario.alfabetico => 0,
-    // Nunca hecha cuenta como la que más tiempo lleva.
-    OrdenRecetario.haceMasTiempo => (b.diasDesde(hoy) ?? 1 << 30).compareTo(
-      a.diasDesde(hoy) ?? 1 << 30,
-    ),
-    OrdenRecetario.masGustan => (b.gustan.length - b.noGustan.length).compareTo(
-      a.gustan.length - a.noGustan.length,
-    ),
-    OrdenRecetario.rapidas => a.receta.minutos.compareTo(b.receta.minutos),
-    OrdenRecetario.conLoQueHay => (b.cobertura ?? 0).compareTo(
-      a.cobertura ?? 0,
-    ),
+    OrdenRecetario.alfabetico => titulo(a, b),
+    OrdenRecetario.gustarMas => a.gusto.compareTo(b.gusto),
+    OrdenRecetario.tiempo => a.receta.minutos.compareTo(b.receta.minutos),
   };
+  final porOlvido = filtros.contains(FiltroRecetario.haceTiempo);
   return lista..sort((a, b) {
-    final c = criterio(a, b);
+    if (porOlvido) {
+      final o = b.olvido(hoy).compareTo(a.olvido(hoy));
+      if (o != 0) return o;
+    }
+    final c = sentido * criterio(a, b);
     return c != 0 ? c : titulo(a, b);
   });
 }
