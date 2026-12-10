@@ -7,7 +7,7 @@ import 'ingredientes.dart';
 import 'recetas.dart';
 
 /// Versión del recetario inicial; súbela al cambiar la semilla.
-const versionSemilla = 2;
+const versionSemilla = 3;
 
 const _claveVersion = 'version_semilla';
 
@@ -17,8 +17,11 @@ const _claveVersion = 'version_semilla';
 /// Al poner al día solo se añade lo que falta (ingredientes por nombre y
 /// recetas por título, también archivadas) y se completan la foto y la
 /// temporada de las recetas de serie que no las tienen: nunca se toca lo
-/// que el usuario ha cambiado o borrado de su recetario. Con la versión
-/// actual no hace nada, así se puede llamar en cada arranque.
+/// que el usuario ha cambiado o borrado de su recetario. La excepción son
+/// los alérgenos, por seguridad: a toda receta de serie se le añaden los
+/// que declara la semilla y le falten (nunca se quita ninguno) y pierde las
+/// dietas que esos alérgenos rompen. Con la versión actual no hace nada,
+/// así se puede llamar en cada arranque.
 ///
 /// Args:
 ///   db: base de datos abierta.
@@ -60,18 +63,9 @@ Future<bool> sembrar(BaseDatos db, [MarcaTiempo? marca]) async {
       final ya = existentes[normalizar(s.titulo)];
       if (ya == null) {
         await recetas.guardar(nueva);
-      } else if (ya.origen == OrigenReceta.semilla &&
-          (ya.foto == null && nueva.foto != null ||
-              ya.temporada == Temporada.todoElAno &&
-                  nueva.temporada != Temporada.todoElAno)) {
-        await recetas.guardar(
-          ya.copiar(
-            foto: ya.foto ?? nueva.foto,
-            temporada: ya.temporada == Temporada.todoElAno
-                ? nueva.temporada
-                : ya.temporada,
-          ),
-        );
+      } else if (ya.origen == OrigenReceta.semilla) {
+        final puesta = ponerAlDia(ya, nueva);
+        if (!identical(puesta, ya)) await recetas.guardar(puesta);
       }
     }
     await db
@@ -84,6 +78,38 @@ Future<bool> sembrar(BaseDatos db, [MarcaTiempo? marca]) async {
         );
   });
   return true;
+}
+
+/// Pone al día una receta de serie con la versión actual de la semilla.
+///
+/// Completa la foto y la temporada si faltan y añade los alérgenos que la
+/// semilla declara y la receta no tiene, sin quitar ninguno: un alérgeno de
+/// menos puede poner en riesgo a un comensal. Las dietas que esos alérgenos
+/// rompen se retiran; las que el usuario quitó no vuelven.
+///
+/// Args:
+///   ya: receta de serie guardada en la base.
+///   nueva: la misma receta según la semilla actual.
+///
+/// Returns:
+///   La receta puesta al día, o [ya] tal cual si no había nada que cambiar.
+Receta ponerAlDia(Receta ya, Receta nueva) {
+  final faltan = nueva.alergenos.difference(ya.alergenos);
+  final sinFoto = ya.foto == null && nueva.foto != null;
+  final sinTemporada =
+      ya.temporada == Temporada.todoElAno &&
+      nueva.temporada != Temporada.todoElAno;
+  if (faltan.isEmpty && !sinFoto && !sinTemporada) return ya;
+  final alergenos = {...ya.alergenos, ...faltan};
+  return ya.copiar(
+    foto: ya.foto ?? nueva.foto,
+    temporada: sinTemporada ? nueva.temporada : ya.temporada,
+    alergenos: alergenos,
+    dietasQueCumple: faltan.isEmpty
+        ? ya.dietasQueCumple
+        // Sin carne, solo cuentan las dietas que excluyen los alérgenos.
+        : ya.dietasQueCumple.intersection(dietasDeducidas(alergenos, '')),
+  );
 }
 
 /// Convierte una receta de la semilla en una receta del dominio.
