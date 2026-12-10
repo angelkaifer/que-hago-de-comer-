@@ -219,7 +219,10 @@ Casca el huevo y fríelo echándole aceite por encima.'''),
       expect(r.recetas[1].foto, 'p2-img1');
       expect(r.recetas[0].foto, isNull);
       expect(r.recetas[0].pasos, hasLength(1));
-      expect(r.recetas[0].pasos.single, endsWith('antes de servir el Gazpacho.'));
+      expect(
+        r.recetas[0].pasos.single,
+        endsWith('antes de servir el Gazpacho.'),
+      );
       expect(r.recetas[0].notas.single, startsWith('Una receta fresquísima'));
       expect(r.recetas[2].paginas, (3, 3));
     });
