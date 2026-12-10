@@ -20,6 +20,8 @@ void main() {
         CategoriaGasto.menaje,
       ));
       expect(clasificarProducto('PAPEL COCINA 2R').$2, CategoriaGasto.menaje);
+      expect(clasificarProducto('SARTEN 24CM').$2, CategoriaGasto.menaje);
+      expect(clasificarProducto('CUBIERTOS 24P').$2, CategoriaGasto.menaje);
       expect(clasificarProducto('DETERGENTE LIQ').$1, DestinoLinea.drogueria);
       expect(clasificarProducto('BOLSAS BASURA').$1, DestinoLinea.drogueria);
       expect(clasificarProducto('TOTAL').$1, DestinoLinea.ninguno);

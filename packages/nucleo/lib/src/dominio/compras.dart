@@ -2,7 +2,7 @@
 /// lista de la compra.
 ///
 /// El gasto cuenta la comida y lo que se usa para comer en la cocina
-/// (servilletas, papel de cocina, film, papel de horno…). La droguería
+/// (servilletas, papel de cocina, film, sartenes, cubiertos…). La droguería
 /// (limpieza, higiene) no se registra: no es gasto de comer.
 library;
 
@@ -40,7 +40,8 @@ enum CategoriaGasto {
   /// Agua, zumos y otras bebidas.
   bebidas,
 
-  /// Menaje de cocina: servilletas, papel de cocina, film, aluminio.
+  /// Menaje de cocina: servilletas, papel de cocina, film, sartenes,
+  /// cubiertos.
   menaje,
 
   /// Comida que no encaja en las anteriores.
@@ -110,8 +111,20 @@ const _palabrasMenaje = [
   'bolsas congel',
   'bolsa zip',
   'vaso',
-  'plato desech',
+  'plato',
+  'taza',
   'mantel',
+  'sarten',
+  'cazuela',
+  'olla',
+  'cazo',
+  'cubierto',
+  'cuchara',
+  'tenedor',
+  'cuchillo',
+  'tupper',
+  'fiambrera',
+  'bandeja horno',
 ];
 
 const _palabrasNoProducto = [
