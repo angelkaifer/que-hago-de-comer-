@@ -8,6 +8,7 @@ import '../comun/cargando.dart';
 import '../datos/consultas.dart';
 import '../datos/proveedores.dart';
 import '../l10n/app_localizations.dart';
+import '../recetas/editor_pasos.dart';
 import '../recetas/fotos.dart';
 
 /// Alta o edición de una receta.
@@ -78,9 +79,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
   late final _ingredientes = TextEditingController(
     text: widget.inicial?.ingredientes.map((l) => l.texto).join('\n'),
   );
-  late final _pasos = TextEditingController(
-    text: widget.inicial?.pasos.join('\n'),
-  );
+  late List<String> _pasos = [...?widget.inicial?.pasos];
   late GrupoPlato _grupo = widget.inicial?.grupo ?? GrupoPlato.otro;
   late bool _comida = widget.inicial?.aptaComida ?? true;
   late bool _cena = widget.inicial?.aptaCena ?? true;
@@ -101,7 +100,6 @@ class _FormularioState extends ConsumerState<_Formulario> {
       _minutos,
       _raciones,
       _ingredientes,
-      _pasos,
       _nota,
       _etiquetas,
     ]) {
@@ -162,7 +160,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
         ingredientes: [
           for (final l in _lineas(_ingredientes)) LineaIngrediente(texto: l),
         ],
-        pasos: _lineas(_pasos),
+        pasos: _pasos,
         nota: _nota.text,
         foto: _foto,
         temporada: _temporada,
@@ -308,12 +306,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
               decoration: InputDecoration(labelText: textos.ingredientesCampo),
             ),
             const SizedBox(height: 16),
-            TextFormField(
-              controller: _pasos,
-              minLines: 4,
-              maxLines: null,
-              decoration: InputDecoration(labelText: textos.pasosCampo),
-            ),
+            EditorPasos(inicial: _pasos, alCambiar: (pasos) => _pasos = pasos),
             const SizedBox(height: 16),
             TextFormField(
               controller: _nota,

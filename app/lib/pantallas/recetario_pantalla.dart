@@ -29,6 +29,15 @@ class _RecetarioState extends ConsumerState<RecetarioPantalla> {
   Momento? _momento;
   final Set<FiltroRecetario> _filtros = {};
   OrdenRecetario _orden = OrdenRecetario.alfabetico;
+  bool _ascendente = OrdenRecetario.alfabetico.ascendentePorDefecto;
+
+  /// Filtros que van como chip a la vista; «con lo que hay» va en el
+  /// desplegable de ingredientes.
+  static const _chips = [
+    FiltroRecetario.aptasParaTodos,
+    FiltroRecetario.gustanATodos,
+    FiltroRecetario.haceTiempo,
+  ];
 
   /// Términos de búsqueda por ingredientes: «calabacín, huevo» o
   /// «calabacín y huevo».
@@ -45,29 +54,73 @@ class _RecetarioState extends ConsumerState<RecetarioPantalla> {
       (normalizar(r.titulo).contains(normalizar(_texto.trim())) ||
           porIngredientes.contains(r.id));
 
-  Widget _fila<T>(
-    List<T?> valores,
-    T? elegido,
-    String Function(T?) etiqueta,
-    ValueChanged<T?> elegir,
-  ) => SizedBox(
-    height: 48,
-    child: ListView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      children: [
-        for (final v in valores)
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(
-              label: Text(etiqueta(v)),
-              selected: elegido == v,
-              onSelected: (_) => setState(() => elegir(v)),
+  /// Chip con desplegable: muestra el encabezado o, si hay algo elegido,
+  /// lo elegido.
+  Widget _desplegable<T>({
+    required String encabezado,
+    required List<(T?, String)> opciones,
+    required T? elegido,
+    required ValueChanged<T?> elegir,
+  }) {
+    final activo = elegido != null;
+    final etiqueta = activo
+        ? opciones.firstWhere((o) => o.$1 == elegido).$2
+        : encabezado;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: PopupMenuButton<(T?,)>(
+        tooltip: encabezado,
+        onSelected: (o) => setState(() => elegir(o.$1)),
+        itemBuilder: (context) => [
+          for (final (valor, texto) in opciones)
+            CheckedPopupMenuItem(
+              value: (valor,),
+              checked: valor == elegido,
+              child: Text(texto),
             ),
+        ],
+        child: Chip(
+          avatar: activo ? const Icon(Icons.check, size: 18) : null,
+          label: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [Text(etiqueta), const Icon(Icons.arrow_drop_down)],
           ),
-      ],
-    ),
-  );
+          backgroundColor: activo
+              ? Theme.of(context).colorScheme.secondaryContainer
+              : null,
+        ),
+      ),
+    );
+  }
+
+  /// Menú de «Nueva receta»: escribirla a mano o importarla.
+  Future<void> _nuevaReceta(BuildContext context) async {
+    final textos = Textos.of(context);
+    final ruta = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.edit_note),
+              title: Text(textos.escribirReceta),
+              subtitle: Text(textos.escribirRecetaDetalle),
+              onTap: () => Navigator.pop(context, '/recetario/nueva'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.download),
+              title: Text(textos.importarReceta),
+              subtitle: Text(textos.importarRecetaDetalle),
+              onTap: () => Navigator.pop(context, '/importar'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ruta != null && context.mounted) await context.push(ruta);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -76,29 +129,9 @@ class _RecetarioState extends ConsumerState<RecetarioPantalla> {
     final conDespensa = ref.watch(despensaProvider).value?.vacia == false;
     final catalogo = ref.watch(ingredientesBaseProvider).value ?? const [];
     return Scaffold(
-      appBar: AppBar(
-        title: Text(textos.navRecetario),
-        actions: [
-          PopupMenuButton<OrdenRecetario>(
-            tooltip: textos.ordenar,
-            icon: const Icon(Icons.sort),
-            initialValue: _orden,
-            onSelected: (o) => setState(() => _orden = o),
-            itemBuilder: (context) => [
-              for (final o in OrdenRecetario.values)
-                if (o != OrdenRecetario.conLoQueHay || conDespensa)
-                  PopupMenuItem(value: o, child: Text(o.etiqueta)),
-            ],
-          ),
-          IconButton(
-            tooltip: textos.importarTitulo,
-            onPressed: () => context.push('/importar'),
-            icon: const Icon(Icons.link),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: Text(textos.navRecetario)),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/recetario/nueva'),
+        onPressed: () => _nuevaReceta(context),
         icon: const Icon(Icons.add),
         label: Text(textos.nuevaReceta),
       ),
@@ -120,6 +153,7 @@ class _RecetarioState extends ConsumerState<RecetarioPantalla> {
             ],
             filtros: _filtros,
             orden: _orden,
+            ascendente: _ascendente,
             hoy: hoy,
           );
           return ListView(
@@ -135,49 +169,121 @@ class _RecetarioState extends ConsumerState<RecetarioPantalla> {
                   onChanged: (t) => setState(() => _texto = t),
                 ),
               ),
-              SizedBox(
-                height: 48,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
                   children: [
-                    for (final f in FiltroRecetario.values)
-                      if (f != FiltroRecetario.conLoQueHay || conDespensa)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: FilterChip(
-                            label: Text(f.etiqueta),
-                            selected: _filtros.contains(f),
-                            onSelected: (si) => setState(
-                              () => si ? _filtros.add(f) : _filtros.remove(f),
-                            ),
+                    PopupMenuButton<OrdenRecetario>(
+                      tooltip: textos.ordenarPor,
+                      initialValue: _orden,
+                      onSelected: (o) => setState(() {
+                        _orden = o;
+                        _ascendente = o.ascendentePorDefecto;
+                      }),
+                      itemBuilder: (context) => [
+                        for (final o in OrdenRecetario.values)
+                          CheckedPopupMenuItem(
+                            value: o,
+                            checked: o == _orden,
+                            child: Text(o.etiqueta),
                           ),
+                      ],
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              textos.ordenarPor,
+                              style: Theme.of(context).textTheme.labelLarge,
+                            ),
+                            const Icon(Icons.arrow_drop_down),
+                          ],
                         ),
+                      ),
+                    ),
+                    Flexible(
+                      child: Text(
+                        _orden.etiqueta,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: _ascendente
+                          ? textos.ordenAscendente
+                          : textos.ordenDescendente,
+                      onPressed: () =>
+                          setState(() => _ascendente = !_ascendente),
+                      icon: Icon(
+                        _ascendente ? Icons.arrow_upward : Icons.arrow_downward,
+                        size: 20,
+                      ),
+                    ),
                   ],
                 ),
               ),
-              _fila<GrupoPlato>(
-                [null, ...GrupoPlato.values],
-                _grupo,
-                (g) => g?.etiqueta ?? textos.todos,
-                (g) => _grupo = g,
-              ),
-              _fila<int>(
-                [null, 20, 40, 60],
-                _minutos,
-                (m) =>
-                    m == null ? textos.cualquierTiempo : textos.hastaMinutos(m),
-                (m) => _minutos = m,
-              ),
-              _fila<Momento>(
-                [null, ...Momento.values],
-                _momento,
-                (m) => switch (m) {
-                  null => textos.cualquierMomento,
-                  Momento.comida => textos.momentoComida,
-                  Momento.cena => textos.momentoCena,
-                },
-                (m) => _momento = m,
+              // Una sola fila: los tres filtros rápidos y los desplegables.
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    for (final f in _chips)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: FilterChip(
+                          label: Text(f.etiqueta),
+                          selected: _filtros.contains(f),
+                          onSelected: (si) => setState(
+                            () => si ? _filtros.add(f) : _filtros.remove(f),
+                          ),
+                        ),
+                      ),
+                    _desplegable<Object>(
+                      encabezado: textos.filtroIngredientes,
+                      opciones: [
+                        (null, textos.todos),
+                        if (conDespensa)
+                          (
+                            FiltroRecetario.conLoQueHay,
+                            FiltroRecetario.conLoQueHay.etiqueta,
+                          ),
+                        for (final g in GrupoPlato.values) (g, g.etiqueta),
+                      ],
+                      elegido: _filtros.contains(FiltroRecetario.conLoQueHay)
+                          ? FiltroRecetario.conLoQueHay
+                          : _grupo,
+                      elegir: (v) {
+                        _filtros.remove(FiltroRecetario.conLoQueHay);
+                        _grupo = v is GrupoPlato ? v : null;
+                        if (v == FiltroRecetario.conLoQueHay) {
+                          _filtros.add(FiltroRecetario.conLoQueHay);
+                        }
+                      },
+                    ),
+                    _desplegable<int>(
+                      encabezado: textos.filtroTiempo,
+                      opciones: [
+                        (null, textos.cualquierTiempo),
+                        for (final m in [20, 30, 45, 60])
+                          (m, textos.hastaMinutos(m)),
+                      ],
+                      elegido: _minutos,
+                      elegir: (m) => _minutos = m,
+                    ),
+                    _desplegable<Momento>(
+                      encabezado: textos.filtroMomento,
+                      opciones: [
+                        (null, textos.cualquierMomento),
+                        (Momento.comida, textos.momentoComida),
+                        (Momento.cena, textos.momentoCena),
+                      ],
+                      elegido: _momento,
+                      elegir: (m) => _momento = m,
+                    ),
+                  ],
+                ),
               ),
               if (visibles.isEmpty)
                 Padding(

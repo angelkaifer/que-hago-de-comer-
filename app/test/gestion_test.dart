@@ -18,7 +18,8 @@ void main() {
     expect(find.text('Lentejas con chorizo'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField), '');
-    await tocar(tester, find.widgetWithText(ChoiceChip, 'Pescado'));
+    await tocar(tester, find.text('Ingredientes'));
+    await tocar(tester, find.text('Pescado').last);
     expect(find.text('Lentejas estofadas'), findsNothing);
   });
 
@@ -26,6 +27,7 @@ void main() {
     final db = await abrir(tester, hoy, comensales: familia);
     await tocar(tester, find.text('Recetario'));
     await tocar(tester, find.text('Nueva receta'));
+    await tocar(tester, find.text('Escribir receta'));
 
     await escribir(
       tester,
@@ -39,8 +41,8 @@ void main() {
     );
     await escribir(
       tester,
-      find.widgetWithText(TextFormField, 'Pasos (uno por línea)'),
-      'Cuece.\nTritura.',
+      find.widgetWithText(TextField, 'Empieza aquí a escribir'),
+      '\u200BCuece.\nTritura.',
     );
     await tocar(tester, find.text('Guardar'));
 

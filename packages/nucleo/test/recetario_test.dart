@@ -125,29 +125,56 @@ void main() {
       'Crema de calabacín',
       'Merluza rebozada',
     ]);
-    expect(con({FiltroRecetario.rapidas, FiltroRecetario.conLoQueHay}), [
+    expect(con({FiltroRecetario.conLoQueHay}), [
       'Crema de calabacín',
       'Tortilla de calabacín',
     ]);
   });
 
-  test('órdenes', () {
+  test('órdenes con su sentido por defecto y el contrario', () {
     final todas = fichas(con: despensa);
-    List<String> por(OrdenRecetario o) => [
-      for (final x in filtrarRecetario(todas, orden: o, hoy: hoy))
+    List<String> por(OrdenRecetario o, [bool? asc]) => [
+      for (final x in filtrarRecetario(
+        todas,
+        orden: o,
+        ascendente: asc,
+        hoy: hoy,
+      ))
         x.receta.titulo,
     ];
     expect(por(OrdenRecetario.alfabetico).first, 'Crema de calabacín');
-    expect(por(OrdenRecetario.haceMasTiempo), [
-      'Crema de calabacín',
-      'Merluza rebozada',
+    expect(
+      por(OrdenRecetario.alfabetico, false).first,
       'Tortilla de calabacín',
-    ]);
-    expect(por(OrdenRecetario.masGustan).first, 'Tortilla de calabacín');
-    expect(por(OrdenRecetario.rapidas).last, 'Merluza rebozada');
-    expect(por(OrdenRecetario.conLoQueHay).last, 'Merluza rebozada');
-    expect(FiltroRecetario.rapidas.etiqueta, 'Rápidas');
-    expect(OrdenRecetario.rapidas.etiqueta, 'Más rápidas');
+    );
+    expect(por(OrdenRecetario.gustarMas).first, 'Tortilla de calabacín');
+    expect(por(OrdenRecetario.tiempo).first, 'Merluza rebozada');
+    expect(por(OrdenRecetario.tiempo, true).last, 'Merluza rebozada');
+    expect(OrdenRecetario.alfabetico.ascendentePorDefecto, isTrue);
+    expect(OrdenRecetario.tiempo.ascendentePorDefecto, isFalse);
+    expect(FiltroRecetario.haceTiempo.etiqueta, 'Hace tiempo que no coméis');
+  });
+
+  test('«hace tiempo que no coméis» antepone lo olvidado que gusta', () {
+    final r = recetas.first;
+    FichaRecetario f(int? dias, {int gustan = 0, int noGustan = 0}) =>
+        FichaRecetario(
+          receta: r,
+          gustan: List.filled(gustan, 'A'),
+          noGustan: List.filled(noGustan, 'B'),
+          ultimaVez: dias == null ? null : hoy.sumar(-dias),
+        );
+    expect(f(null).olvido(hoy), diasOlvidoMaximo);
+    expect(f(400).olvido(hoy), diasOlvidoMaximo);
+    expect(f(40, gustan: 2).olvido(hoy), 60);
+    expect(f(40, noGustan: 1).olvido(hoy), 20);
+    expect(f(10).gusto, 0);
+    final orden = filtrarRecetario(
+      [f(40, noGustan: 1), f(40, gustan: 2), f(35)],
+      filtros: {FiltroRecetario.haceTiempo},
+      hoy: hoy,
+    );
+    expect([for (final x in orden) x.olvido(hoy)], [60, 35, 20]);
   });
 
   test('buscar por ingredientes, con sinónimos o texto libre', () {
