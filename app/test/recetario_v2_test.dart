@@ -168,8 +168,14 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'calabacín, huevo');
     await asentar(tester);
+    await buscar(tester, find.text('Tortilla de calabacín'));
     expect(find.text('Tortilla de calabacín'), findsOneWidget);
     expect(find.text('Crema de calabacín'), findsNothing);
+    final lista = find.byWidgetPredicate(
+      (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+    );
+    tester.state<ScrollableState>(lista.first).position.jumpTo(0);
+    await tester.pump();
 
     await tester.enterText(find.byType(TextField), 'macarrones');
     await asentar(tester);

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
@@ -215,6 +216,52 @@ class AlmacenFotosLocal implements AlmacenFotos {
   }
 }
 
+/// Autor y licencia de una foto del recetario inicial.
+class CreditoFoto {
+  /// Crea el crédito.
+  ///
+  /// Args:
+  ///   autor: autor de la foto.
+  ///   licencia: licencia abreviada («CC BY-SA 4.0»).
+  ///   fuente: página de la foto en Wikimedia Commons.
+  const CreditoFoto({
+    required this.autor,
+    required this.licencia,
+    required this.fuente,
+  });
+
+  /// Autor.
+  final String autor;
+
+  /// Licencia.
+  final String licencia;
+
+  /// Página de origen.
+  final String fuente;
+}
+
+/// Créditos de las fotos de serie, por referencia `asset:` de la foto.
+final creditosFotosProvider = FutureProvider<Map<String, CreditoFoto>>((
+  ref,
+) async {
+  final datos = jsonDecode(
+    await rootBundle.loadString('assets/recetas/creditos.json'),
+  ) as Map<String, Object?>;
+  return {
+    for (final MapEntry(:key, :value) in datos.entries)
+      if (value case {
+        'autor': final String autor,
+        'licencia': final String licencia,
+        'fuente': final String fuente,
+      })
+        '${prefijoAsset}assets/recetas/$key.jpg': CreditoFoto(
+          autor: autor,
+          licencia: licencia,
+          fuente: fuente,
+        ),
+  };
+});
+
 /// Almacén de fotos de la app; se resuelve la carpeta al arrancar.
 final almacenFotosProvider = Provider<AlmacenFotos>(
   (ref) =>
@@ -229,7 +276,17 @@ class FotoReceta extends ConsumerWidget {
   ///   foto: referencia guardada en la receta.
   ///   alto: alto de la imagen.
   ///   radio: radio de las esquinas.
-  const FotoReceta(this.foto, {this.alto = 200, this.radio = 16, super.key});
+  ///   credito: muestra el autor y la licencia de las fotos de serie.
+  const FotoReceta(
+    this.foto, {
+    this.alto = 200,
+    this.radio = 16,
+    this.credito = false,
+    super.key,
+  });
+
+  /// Muestra el crédito de la foto.
+  final bool credito;
 
   /// Referencia de la foto.
   final String? foto;
@@ -244,7 +301,9 @@ class FotoReceta extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final foto = this.foto;
     if (foto == null) return const SizedBox.shrink();
-    return ClipRRect(
+    final creditos = credito ? ref.watch(creditosFotosProvider).value : null;
+    final autoria = creditos == null ? null : creditos[foto];
+    final imagen = ClipRRect(
       borderRadius: BorderRadius.circular(radio),
       child: Image(
         image: ref.watch(almacenFotosProvider).imagen(foto),
@@ -254,6 +313,22 @@ class FotoReceta extends ConsumerWidget {
         // Si el fichero ya no está, la receta se ve igual que sin foto.
         errorBuilder: (_, _, _) => const SizedBox.shrink(),
       ),
+    );
+    if (autoria == null) return imagen;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        imagen,
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            'Foto: ${autoria.autor} · ${autoria.licencia} · Wikimedia Commons',
+            style: Theme.of(context).textTheme.labelSmall,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -2,35 +2,45 @@ import 'package:nucleo/nucleo.dart';
 
 import '../base_datos.dart';
 import '../repositorios.dart';
+import 'fotos.dart';
 import 'ingredientes.dart';
 import 'recetas.dart';
 
 /// Versión del recetario inicial; súbela al cambiar la semilla.
-const versionSemilla = 1;
+const versionSemilla = 2;
 
 const _claveVersion = 'version_semilla';
 
-/// Siembra el catálogo de ingredientes y el recetario inicial una sola vez.
+/// Siembra el catálogo de ingredientes y el recetario inicial, o lo pone al
+/// día si la base tiene una versión anterior de la semilla.
 ///
-/// Si la base ya tiene la versión actual de la semilla no hace nada, así se
-/// puede llamar en cada arranque.
+/// Al poner al día solo se añade lo que falta (ingredientes por nombre y
+/// recetas por título, también archivadas) y se completan la foto y la
+/// temporada de las recetas de serie que no las tienen: nunca se toca lo
+/// que el usuario ha cambiado o borrado de su recetario. Con la versión
+/// actual no hace nada, así se puede llamar en cada arranque.
 ///
 /// Args:
 ///   db: base de datos abierta.
 ///   marca: marca de tiempo para `creada_en`; por defecto, la hora UTC actual.
 ///
 /// Returns:
-///   true si sembró; false si ya estaba sembrada.
+///   true si sembró o puso al día; false si ya estaba al día.
 Future<bool> sembrar(BaseDatos db, [MarcaTiempo? marca]) async {
   final actual = await (db.select(
     db.ajustes,
   )..where((a) => a.clave.equals(_claveVersion))).getSingleOrNull();
-  if (actual != null) return false;
+  final version = int.tryParse(actual?.valor ?? '') ?? 0;
+  if (version >= versionSemilla) return false;
   final recetas = marca == null
       ? RepositorioRecetasSql(db)
       : RepositorioRecetasSql(db, marca);
   await db.transaction(() async {
+    final nombres = {
+      for (final b in await recetas.ingredientesBase()) b.nombre,
+    };
     for (final (nombre, sinonimos, basico) in ingredientesSemilla) {
+      if (nombres.contains(normalizar(nombre))) continue;
       await recetas.guardarIngredienteBase(
         IngredienteBase(
           id: 0,
@@ -41,12 +51,32 @@ Future<bool> sembrar(BaseDatos db, [MarcaTiempo? marca]) async {
       );
     }
     final catalogo = await recetas.ingredientesBase();
+    final existentes = {
+      for (final r in await recetas.todas(conArchivadas: true))
+        normalizar(r.titulo): r,
+    };
     for (final s in recetasSemilla) {
-      await recetas.guardar(recetaDeSemilla(s, catalogo));
+      final nueva = recetaDeSemilla(s, catalogo);
+      final ya = existentes[normalizar(s.titulo)];
+      if (ya == null) {
+        await recetas.guardar(nueva);
+      } else if (ya.origen == OrigenReceta.semilla &&
+          (ya.foto == null && nueva.foto != null ||
+              ya.temporada == Temporada.todoElAno &&
+                  nueva.temporada != Temporada.todoElAno)) {
+        await recetas.guardar(
+          ya.copiar(
+            foto: ya.foto ?? nueva.foto,
+            temporada: ya.temporada == Temporada.todoElAno
+                ? nueva.temporada
+                : ya.temporada,
+          ),
+        );
+      }
     }
     await db
         .into(db.ajustes)
-        .insert(
+        .insertOnConflictUpdate(
           AjustesCompanion.insert(
             clave: _claveVersion,
             valor: '$versionSemilla',
@@ -96,6 +126,8 @@ Receta recetaDeSemilla(SemillaReceta s, List<IngredienteBase> catalogo) {
         ),
     ],
     pasos: s.pasos,
+    temporada: temporadaSugerida(s.titulo, s.ingredientes),
+    foto: fotoSemilla(s.titulo),
   );
 }
 

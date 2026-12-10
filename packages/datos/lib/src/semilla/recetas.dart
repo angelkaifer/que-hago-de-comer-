@@ -3,6 +3,14 @@
 // Cada receta declara sus alérgenos y si lleva carne o cerdo; las dietas que
 // cumple se deducen de ahí al sembrar (ver `semilla.dart`).
 
+import 'recetas_mas.dart';
+
+/// Recetario inicial completo, por versiones de la semilla.
+const recetasSemilla = <SemillaReceta>[
+  ...recetasSemillaV1,
+  ...recetasSemillaV2,
+];
+
 /// Receta de la semilla.
 class SemillaReceta {
   const SemillaReceta(
@@ -36,7 +44,7 @@ class SemillaReceta {
   final int raciones;
 }
 
-const recetasSemilla = <SemillaReceta>[
+const recetasSemillaV1 = <SemillaReceta>[
   // Legumbres
   SemillaReceta(
     'Lentejas estofadas',
@@ -176,7 +184,7 @@ const recetasSemilla = <SemillaReceta>[
     'legumbre',
     15,
     'cc',
-    ['pescado'],
+    ['pescado', 'sulfitos'],
     '',
     [
       '400 g de garbanzos cocidos',
@@ -304,7 +312,7 @@ const recetasSemilla = <SemillaReceta>[
     'pasta',
     40,
     'c',
-    ['gluten', 'crustaceos', 'moluscos'],
+    ['gluten', 'crustaceos', 'moluscos', 'pescado'],
     '',
     [
       '400 g de fideos gruesos',
@@ -433,7 +441,7 @@ const recetasSemilla = <SemillaReceta>[
     'arroz',
     45,
     'c',
-    ['moluscos', 'crustaceos'],
+    ['moluscos', 'crustaceos', 'pescado'],
     '',
     [
       '400 g de arroz',
@@ -764,7 +772,7 @@ const recetasSemilla = <SemillaReceta>[
     'pescado',
     20,
     'cc',
-    ['pescado'],
+    ['pescado', 'sulfitos'],
     '',
     [
       '1 kg de sardinas',
@@ -1009,7 +1017,7 @@ const recetasSemilla = <SemillaReceta>[
     'verdura',
     15,
     'cc',
-    ['huevo', 'pescado'],
+    ['huevo', 'pescado', 'sulfitos'],
     '',
     [
       '1 lechuga',
@@ -1074,7 +1082,7 @@ const recetasSemilla = <SemillaReceta>[
     'verdura',
     20,
     'n',
-    ['frutosCascara'],
+    ['frutosCascara', 'sulfitos'],
     '',
     [
       '600 g de espinacas',

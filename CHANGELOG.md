@@ -4,6 +4,10 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 
 ## [Sin publicar]
 
+### Corregido
+
+- Alérgenos de serie: sulfitos en los platos con vinagre y pescado en los arroces y la fideuá con caldo de pescado. Una prueba comprueba ahora que los alérgenos declarados cubren los que delatan los ingredientes.
+
 ### Añadido
 
 - Monorepo con workspace de Dart: paquete `nucleo` (Dart puro) y app Flutter para Android e iOS.
@@ -14,7 +18,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Motor de propuestas (R1–R5): filtros duros, puntuación con pesos configurables, tres propuestas de grupos distintos y sus motivos.
 - Casos de uso `PedirPropuestas`, `RegistrarComida` (con dieta estricta solo se cambia por recetas que la cumplan), `GuardarReceta`, `GuardarComensal` y `Valorar`.
 - Persistencia local SQLite con drift (paquete `datos`): 15 tablas con claves foráneas, restricciones e índices, repositorios que implementan los puertos del núcleo y volcado del esquema v1.
-- Recetario inicial de 60 platos caseros y catálogo de ingredientes base; las dietas de cada plato se deducen de sus alérgenos y de si lleva carne o cerdo.
+- Recetario inicial de 124 platos caseros (64 nuevos en la versión 2 de la semilla, con temporada sugerida) y catálogo de ingredientes base; las dietas de cada plato se deducen de sus alérgenos y de si lleva carne o cerdo.
 - La app abre la base al arrancar, siembra el recetario la primera vez y recuerda el tema elegido.
 - Primer uso: alta de quienes comen y sus alergias en dos pasos.
 - Hoy: momento, quién come (con aviso de alergias), tiempo disponible y lo comido esta semana.
@@ -36,6 +40,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Las recetas importadas guardan la foto de la fuente (imagen de la web o foto del PDF) cuando se puede obtener; si no, se guardan sin foto.
 - La copia en JSON incluye las fotos propias; al arrancar se recogen las fotos que ya no usa ninguna receta.
 - Recetario con tarjetas: foto, última vez que se hizo, a quién gusta y a quién no, quién no puede comerla (alergia o dieta estricta) y qué falta en casa. Búsqueda por nombre o por varios ingredientes («calabacín, huevo»), filtros rápidos combinables (aptas para todos, gustan a todos, hace tiempo, rápidas, con lo que hay) y orden.
+- Al actualizar la app, el recetario de serie se pone al día sin tocar lo del usuario: añade los platos e ingredientes nuevos y completa foto y temporada de los platos de serie.
+- Herramienta y flujo manual de GitHub Actions para descargar fotos con licencia libre de Wikimedia Commons para el recetario inicial, con créditos (autor y licencia) visibles en la ficha y hoja de revisión.
 - Despensa probable: se marca una vez lo que siempre hay; la compra se apunta escrita o dictada, o leyendo el ticket con la cámara; una pregunta al día sobre el ingrediente que más recetas desbloquea; lo cocinado pasa a «puede que quede» y cada ingrediente pierde certeza según lo que suele durar.
 - Ajustes: avisos automáticos de comida y cena con hora configurable, avisos diarios con nombre (p. ej. «Merienda 18:00»), exportar y restaurar una copia en JSON, borrar todos los datos y licencias.
 - Copia automática del sistema activada en Android (`allowBackup`).

@@ -343,7 +343,7 @@ class _Cabecera extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (receta.foto != null) ...[
-            FotoReceta(receta.foto, alto: 210),
+            FotoReceta(receta.foto, alto: 210, credito: true),
             const SizedBox(height: 14),
           ],
           Text(

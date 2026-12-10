@@ -161,6 +161,8 @@ const _excepciones = <Alergeno, List<String>>{
     'mantequilla vegana',
   ],
   Alergeno.cacahuete: ['manitas'],
+  // La nuez moscada es una especia, no un fruto de cáscara.
+  Alergeno.frutosCascara: ['nuez moscada'],
 };
 
 const _carne = [
