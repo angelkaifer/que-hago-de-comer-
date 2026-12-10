@@ -888,5 +888,32 @@
   "modoSencilloDetalle": "Letra más grande y menos opciones en Hoy.",
   "invitacionDespensa": "¿Te ayudo con la despensa?",
   "invitacionDespensaDetalle": "Sabré qué tienes en casa, qué falta comprar y cuánto gastáis. Sin contar nada: se aprende al comprar y cocinar.",
-  "vamos": "Vamos"
+  "vamos": "Vamos",
+  "leEncanta": "Le encanta",
+  "motivoLeToca": "Esta vez le toca a {nombre}.",
+  "@motivoLeToca": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  },
+  "motivoEnCasa": "Tienes casi todo en casa.",
+  "motivoTemporada": "Es de temporada.",
+  "motivoFacil": "Sencilla para quien cocina.",
+  "motivoFaltaTipo": "Últimamente coméis poco de esto.",
+  "filtroConResto": "Tenéis un resto en la nevera",
+  "paraProbar": "Para probar",
+  "paraProbarAyuda": "Algo nuevo que encaja con vuestros gustos.",
+  "hoyNo": "Hoy no",
+  "hoyNoHecho": "Apartada unos días.",
+  "sorprendeme": "Sorpréndeme",
+  "teQueda": "¿Te queda {ingrediente}?",
+  "@teQueda": {
+    "placeholders": {
+      "ingrediente": {
+        "type": "String"
+      }
+    }
+  }
 }

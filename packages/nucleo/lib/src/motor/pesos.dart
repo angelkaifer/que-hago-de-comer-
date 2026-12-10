@@ -24,7 +24,39 @@ class Pesos {
     this.estiloRepetido = -4,
     this.diasEstiloRepetido = 1,
     this.tecnicaRepetidaHoy = -3,
+    this.gustoFamilia = 8,
+    this.leToca = 1.2,
+    this.calibracion = 4,
+    this.novedad = 8,
+    this.temporadaSi = 1,
+    this.temporadaNo = -2,
+    this.despensaMax = 3,
+    this.exigenteParaNovato = -2,
   });
+
+  /// Escala de la combinación justa de afinidades (−1 a +1) a puntos.
+  final double gustoFamilia;
+
+  /// Peso por turno a partir del cual se dice «esta semana le toca a…».
+  final double leToca;
+
+  /// Escala del impulso a tipos de plato que van por debajo.
+  final double calibracion;
+
+  /// Escala del premio de exploración para «Para probar».
+  final double novedad;
+
+  /// Plato de la temporada actual.
+  final double temporadaSi;
+
+  /// Plato de la otra temporada (un caldo en agosto).
+  final double temporadaNo;
+
+  /// Lo más que suma tener en casa todo lo necesario (solo con despensa).
+  final double despensaMax;
+
+  /// Plato exigente cuando quien cocina quiere los pasos detallados.
+  final double exigenteParaNovato;
 
   /// Pesos por defecto del PRD.
   static const porDefecto = Pesos();
@@ -68,6 +100,14 @@ class Pesos {
       estiloRepetido: estiloRepetido,
       diasEstiloRepetido: diasEstiloRepetido,
       tecnicaRepetidaHoy: tecnicaRepetidaHoy,
+      gustoFamilia: gustoFamilia,
+      leToca: leToca,
+      calibracion: calibracion,
+      novedad: novedad,
+      temporadaSi: temporadaSi,
+      temporadaNo: temporadaNo,
+      despensaMax: despensaMax,
+      exigenteParaNovato: exigenteParaNovato,
     );
   }
 

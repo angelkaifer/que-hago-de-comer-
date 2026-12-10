@@ -34,6 +34,8 @@ part 'base_datos.g.dart';
     Etiquetas,
     RecetaEtiquetas,
     Despensa,
+    Senales,
+    PropuestasMostradas,
   ],
 )
 class BaseDatos extends _$BaseDatos {
@@ -41,7 +43,7 @@ class BaseDatos extends _$BaseDatos {
   BaseDatos(super.e);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -52,6 +54,12 @@ class BaseDatos extends _$BaseDatos {
       );
       await customStatement(
         'CREATE INDEX idx_ingredientes_base ON ingredientes (base_id)',
+      );
+      await customStatement(
+        'CREATE INDEX idx_senales_fecha ON senales (fecha)',
+      );
+      await customStatement(
+        'CREATE INDEX idx_mostradas_dia ON propuestas_mostradas (dia)',
       );
     },
     onUpgrade: (m, desde, hasta) async {
@@ -87,6 +95,17 @@ class BaseDatos extends _$BaseDatos {
         await m.createTable(gastos);
         await m.createTable(ticketAprendido);
         await m.createTable(listaCompra);
+      }
+      if (desde < 7) {
+        // Aprendizaje: señales de gusto y propuestas enseñadas.
+        await m.createTable(senales);
+        await m.createTable(propuestasMostradas);
+        await customStatement(
+          'CREATE INDEX idx_senales_fecha ON senales (fecha)',
+        );
+        await customStatement(
+          'CREATE INDEX idx_mostradas_dia ON propuestas_mostradas (dia)',
+        );
       }
     },
     beforeOpen: (detalles) async {

@@ -1,3 +1,5 @@
+import '../aprendizaje/aprendizaje.dart';
+import '../aprendizaje/senal.dart';
 import '../dominio/comensal.dart';
 import '../dominio/comida.dart';
 import '../dominio/compras.dart';
@@ -187,4 +189,42 @@ abstract interface class RepositorioCompras {
   /// Args:
   ///   id: artículo.
   Future<void> borrarArticulo(int id);
+}
+
+/// Señales de gusto implícitas y propuestas enseñadas.
+abstract interface class RepositorioSenales {
+  /// Señales guardadas desde un día.
+  ///
+  /// Args:
+  ///   desde: primer día.
+  Future<List<Senal>> senales({required Dia desde});
+
+  /// Guarda señales nuevas.
+  ///
+  /// Args:
+  ///   senales: señales.
+  Future<void> anotar(Iterable<Senal> senales);
+
+  /// Propuestas enseñadas desde un día.
+  ///
+  /// Args:
+  ///   desde: primer día.
+  Future<List<PropuestaMostrada>> mostradas({required Dia desde});
+
+  /// Guarda propuestas enseñadas.
+  ///
+  /// Args:
+  ///   mostradas: propuestas de una ronda.
+  Future<void> anotarMostradas(Iterable<PropuestaMostrada> mostradas);
+
+  /// Marca como elegida la última vez que se enseñó una receta ese día.
+  ///
+  /// Args:
+  ///   dia: día.
+  ///   momento: comida o cena.
+  ///   recetaId: receta elegida.
+  ///
+  /// Returns:
+  ///   true si estaba entre las enseñadas.
+  Future<bool> marcarElegida(Dia dia, Momento momento, int recetaId);
 }

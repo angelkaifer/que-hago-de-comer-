@@ -228,4 +228,153 @@ void main() {
       ]);
     });
   });
+
+  group('aprendizaje conectado', () {
+    late MemoriaSenales senales;
+    late MemoriaRestos restos;
+    late MemoriaDespensa despensa;
+    final hoy = Dia(2026, 12, 11);
+
+    setUp(() async {
+      senales = MemoriaSenales();
+      restos = MemoriaRestos();
+      despensa = MemoriaDespensa();
+      for (final g in [
+        GrupoPlato.legumbre,
+        GrupoPlato.pasta,
+        GrupoPlato.verdura,
+        GrupoPlato.arroz,
+      ]) {
+        await recetas.guardar(receta(0, grupo: g));
+      }
+    });
+
+    PedirPropuestas pedir() => PedirPropuestas(
+      reloj: reloj,
+      comensales: comensales,
+      recetas: recetas,
+      gustos: gustos,
+      comidas: comidas,
+      senales: senales,
+      despensa: despensa,
+      restos: restos,
+    );
+
+    RegistrarComida apuntar() => RegistrarComida(
+      comensales: comensales,
+      recetas: recetas,
+      comidas: comidas,
+      senales: senales,
+    );
+
+    test('lo enseñado se guarda por rondas sin contar como opinión', () async {
+      final r1 = await pedir()(presentes: {1});
+      expect(r1.propuestas, hasLength(3));
+      final vistos = {for (final p in r1.propuestas) p.receta.id};
+      await pedir()(presentes: {1}, yaMostradas: vistos);
+      expect(senales.vistas.map((m) => m.ronda).toSet(), {1, 2});
+      expect(senales.vistas.first.posicion, 1);
+      expect(senales.vistas.first.momento, Momento.comida);
+      expect(senales.datos, isEmpty);
+    });
+
+    test('tres veces enseñada sin elegir deja «pasada» una vez', () async {
+      for (var i = 0; i < 4; i++) {
+        await pedir()(presentes: {1});
+      }
+      final pasadas = senales.datos.where((s) => s.tipo == TipoSenal.pasada);
+      expect(pasadas, hasLength(3));
+      expect(pasadas.map((s) => s.comensalId).toSet(), {1});
+    });
+
+    test('elegir, pedir y cambiar dejan su señal', () async {
+      final r = await pedir()(presentes: {1});
+      final elegida = r.propuestas.first.receta.id;
+      await apuntar()(
+        dia: hoy,
+        momento: Momento.comida,
+        recetaId: elegida,
+        presentes: {1},
+      );
+      expect(senales.datos.single.tipo, TipoSenal.elegida);
+      expect(senales.vistas.first.elegida, isTrue);
+
+      final otra = r.propuestas.map((p) => p.receta.id).toSet();
+      final pedida = [1, 2, 3, 4].firstWhere((id) => !otra.contains(id));
+      await apuntar()(
+        dia: hoy,
+        momento: Momento.comida,
+        recetaId: pedida,
+        presentes: {1},
+      );
+      expect(senales.datos.map((s) => (s.recetaId, s.tipo)), [
+        (elegida, TipoSenal.elegida),
+        (elegida, TipoSenal.cambiada),
+        (pedida, TipoSenal.pedida),
+      ]);
+
+      // Volver a apuntar lo mismo no repite señales.
+      await apuntar()(
+        dia: hoy,
+        momento: Momento.comida,
+        recetaId: pedida,
+        presentes: {1},
+      );
+      expect(senales.datos, hasLength(3));
+    });
+
+    test('«Hoy no» y cocinada se anotan para quienes comen', () async {
+      final gesto = AnotarGesto(senales);
+      await gesto.hoyNo(1, {1, 2}, hoy);
+      await gesto.cocinada(2, {1}, hoy);
+      expect(senales.datos.map((s) => (s.comensalId, s.recetaId, s.tipo)), [
+        (1, 1, TipoSenal.hoyNo),
+        (2, 1, TipoSenal.hoyNo),
+        (1, 2, TipoSenal.cocinada),
+      ]);
+      final r = await pedir()(presentes: {1});
+      expect(r.propuestas.first.receta.id, isNot(1));
+    });
+
+    test(
+      'el resto en la nevera, la despensa y el nivel llegan al motor',
+      () async {
+        await recetas.guardar(receta(5, grupo: GrupoPlato.carne, minutos: 120));
+        restos.datos.add(
+          Resto(
+            id: 1,
+            recetaId: 1,
+            raciones: 2,
+            lugar: LugarResto.nevera,
+            guardadoEl: hoy,
+            caducaEl: hoy.sumar(2),
+          ),
+        );
+        restos.datos.add(
+          Resto(
+            id: 2,
+            recetaId: 2,
+            raciones: 2,
+            lugar: LugarResto.nevera,
+            guardadoEl: hoy.sumar(-5),
+            caducaEl: hoy.sumar(-3),
+            estado: EstadoResto.comido,
+          ),
+        );
+        final r = await pedir()(
+          presentes: {1},
+          nivelCocinero: NivelCocina.pasoAPaso,
+        );
+        expect(r.descartes[Filtro.conResto], 1);
+        expect(r.propuestas.map((p) => p.receta.id), isNot(contains(1)));
+        expect(r.propuestas.map((p) => p.receta.id), isNot(contains(5)));
+      },
+    );
+
+    test('«Sorpréndeme» pide una novedad', () async {
+      final r = await pedir()(presentes: {1}, sorprendeme: true);
+      expect(r.propuestas.where((p) => p.paraProbar), hasLength(1));
+      expect(senales.vistas.where((m) => m.paraProbar), hasLength(1));
+    });
+  });
 }

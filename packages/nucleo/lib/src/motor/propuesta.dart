@@ -31,6 +31,39 @@ final class NuncaHecha extends Motivo {
   const NuncaHecha();
 }
 
+/// Esta semana va por detrás en disfrute y este plato le gusta.
+final class LeToca extends Motivo {
+  /// Crea el motivo.
+  const LeToca(this.nombre);
+
+  /// Comensal al que le toca.
+  final String nombre;
+}
+
+/// En casa está casi todo lo que hace falta.
+final class EnCasa extends Motivo {
+  /// Crea el motivo.
+  const EnCasa();
+}
+
+/// Es plato de esta época del año.
+final class DeTemporada extends Motivo {
+  /// Crea el motivo.
+  const DeTemporada();
+}
+
+/// Sencillo para quien cocina hoy.
+final class Facil extends Motivo {
+  /// Crea el motivo.
+  const Facil();
+}
+
+/// Variedad: este tipo de plato va por debajo de lo habitual.
+final class FaltaTipo extends Motivo {
+  /// Crea el motivo.
+  const FaltaTipo();
+}
+
 /// Cambia de grupo respecto a los últimos días.
 final class VariaGrupo extends Motivo {
   /// Crea el motivo.
@@ -45,7 +78,30 @@ class Propuesta {
     required this.receta,
     required this.puntuacion,
     required this.motivos,
+    this.paraProbar = false,
+    this.preguntar = const [],
   });
+
+  /// Novedad propuesta porque la familia parece cansada de lo de siempre.
+  final bool paraProbar;
+
+  /// Ingredientes dudosos de la despensa por los que conviene preguntar.
+  final List<int> preguntar;
+
+  /// Copia marcada como «Para probar».
+  ///
+  /// Returns:
+  ///   La propuesta con [paraProbar] y el motivo «nunca la habéis hecho».
+  Propuesta comoNovedad() => Propuesta(
+    receta: receta,
+    puntuacion: puntuacion,
+    motivos: [
+      const NuncaHecha(),
+      ...motivos.whereType<LeGusta>(),
+    ].take(2).toList(),
+    paraProbar: true,
+    preguntar: preguntar,
+  );
 
   /// Receta propuesta.
   final Receta receta;
@@ -79,6 +135,9 @@ enum Filtro {
 
   /// Ya se mostró en esta sesión.
   yaMostrada,
+
+  /// Hay un resto de esta receta en la nevera: se ofrece aparte.
+  conResto,
 }
 
 /// Resultado del motor: propuestas y por qué se descartó el resto.

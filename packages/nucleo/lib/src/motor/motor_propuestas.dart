@@ -1,9 +1,12 @@
 import 'dart:math' as math;
 
+import '../aprendizaje/aprendizaje.dart';
+import '../aprendizaje/despensa_probable.dart';
 import '../dominio/comensal.dart';
 import '../dominio/comida.dart';
 import '../dominio/dia.dart';
 import '../dominio/dieta.dart';
+import '../dominio/guion.dart';
 import '../dominio/gusto.dart';
 import '../dominio/ingrediente.dart';
 import '../dominio/momento.dart';
@@ -28,6 +31,11 @@ class EntradaMotor {
   ///   diasEspeciales: días en que las dietas flexibles se relajan.
   ///   minutosMaximos: tiempo disponible, o null sin límite.
   ///   yaMostradas: recetas ya enseñadas en esta sesión.
+  ///   aprendizaje: afinidades, armonía y cansancio; sin él se usan solo los
+  ///     gustos marcados.
+  ///   conResto: recetas con un resto vigente en la nevera.
+  ///   despensa: lo que probablemente hay en casa; null o vacía no cuenta.
+  ///   nivelCocinero: nivel de quien cocina, si se sabe.
   EntradaMotor({
     required this.dia,
     required this.momento,
@@ -41,7 +49,23 @@ class EntradaMotor {
     this.diasEspeciales = const [],
     this.minutosMaximos,
     this.yaMostradas = const {},
+    this.aprendizaje,
+    this.conResto = const {},
+    this.despensa,
+    this.nivelCocinero,
   });
+
+  /// Lo aprendido de la familia.
+  final Aprendizaje? aprendizaje;
+
+  /// Recetas con resto vigente.
+  final Set<int> conResto;
+
+  /// Despensa probable.
+  final DespensaProbable? despensa;
+
+  /// Nivel de quien cocina.
+  final NivelCocina? nivelCocinero;
 
   /// Día de la propuesta.
   final Dia dia;
@@ -113,6 +137,8 @@ ResultadoPropuestas proponer(
   final recetasPorId = {for (final r in entrada.recetas) r.id: r};
   final gruposRecientes = {
     for (final c in recientes) ?recetasPorId[c.recetaId]?.grupo,
+    // Lo que espera en la nevera cuenta como comido hace poco.
+    for (final id in entrada.conResto) ?recetasPorId[id]?.grupo,
   };
   final basesRecientes = {
     for (final c in recientes) ...?recetasPorId[c.recetaId]?.bases,
@@ -186,7 +212,35 @@ ResultadoPropuestas proponer(
     final porPuntos = b.puntuacion.compareTo(a.puntuacion);
     return porPuntos != 0 ? porPuntos : a.receta.id.compareTo(b.receta.id);
   });
+  final ap = entrada.aprendizaje;
+  if (ap != null && ap.paraProbar && elegidas.length == cuantas) {
+    final novedad = _novedad(puntuadas, elegidas.take(cuantas - 1), ap, pesos);
+    if (novedad != null) elegidas[cuantas - 1] = novedad.comoNovedad();
+  }
   return ResultadoPropuestas(propuestas: elegidas, descartes: descartes);
+}
+
+/// Mejor receta nunca o casi nunca hecha, con premio de exploración, de un
+/// tipo de plato distinto de las que ya van.
+Propuesta? _novedad(
+  List<Propuesta> puntuadas,
+  Iterable<Propuesta> fijas,
+  Aprendizaje ap,
+  Pesos pesos,
+) {
+  Propuesta? mejor;
+  var maximo = double.negativeInfinity;
+  for (final p in puntuadas) {
+    if ((ap.vecesCocinada[p.receta.id] ?? 0) > 1) continue;
+    if (fijas.any(
+      (f) => f.receta.id == p.receta.id || f.receta.grupo == p.receta.grupo,
+    )) {
+      continue;
+    }
+    final valor = p.puntuacion + pesos.novedad * premioNovedad(ap, p.receta.id);
+    if (valor > maximo) (mejor, maximo) = (p, valor);
+  }
+  return mejor;
 }
 
 Filtro? _primerFiltro(Receta receta, EntradaMotor e, Set<int> comidasHoy) {
@@ -216,6 +270,7 @@ Filtro? _primerFiltro(Receta receta, EntradaMotor e, Set<int> comidasHoy) {
     return Filtro.tiempo;
   }
   if (comidasHoy.contains(receta.id)) return Filtro.yaComidaHoy;
+  if (e.conResto.contains(receta.id)) return Filtro.conResto;
   if (e.yaMostradas.contains(receta.id)) return Filtro.yaMostrada;
   return null;
 }
@@ -233,10 +288,47 @@ Propuesta _puntuar(
   final disfrutan = <String>[];
   final motivos = <(double, Motivo)>[];
 
+  final ap = e.aprendizaje;
+  if (ap != null) {
+    final afinidades = {
+      for (final c in e.presentes) c.id: ap.afinidad(c.id, receta.id),
+    };
+    final justa = ap.armonia.puntuar(afinidades);
+    puntos += pesos.gustoFamilia * justa;
+    final gustan = [
+      for (final c in e.presentes)
+        if (afinidades[c.id]! >= _afinidadGusta) c,
+    ];
+    if (gustan.isNotEmpty) {
+      motivos.add((
+        pesos.gustoFamilia * justa,
+        LeGusta([for (final c in gustan) c.nombre]),
+      ));
+    }
+    final toca = gustan
+        .where(
+          (c) =>
+              e.presentes.length > 1 && ap.armonia.peso(c.id) >= pesos.leToca,
+        )
+        .toList();
+    if (toca.isNotEmpty) {
+      motivos.add((pesos.gustoFamilia, LeToca(toca.first.nombre)));
+    }
+    final impulso = ap.calibracion[receta.grupo] ?? 0;
+    if (impulso > 0) {
+      puntos += pesos.calibracion * impulso;
+      motivos.add((pesos.calibracion * impulso, const FaltaTipo()));
+    }
+  }
   for (final comensal in e.presentes) {
-    final gusto = e.gustosReceta[(comensal.id, receta.id)];
+    // Con aprendizaje, la opinión de la receta ya va en la afinidad.
+    final gusto = ap == null ? e.gustosReceta[(comensal.id, receta.id)] : null;
+    if (ap != null) {
+      puntos += _deIngredientes(receta, comensal.id, e, pesos);
+      continue;
+    }
     if (gusto != null) {
-      if (gusto == GustoReceta.leGusta) {
+      if (gusto != GustoReceta.noLeGusta) {
         puntos += pesos.leGustaReceta;
         disfrutan.add(comensal.nombre);
       } else {
@@ -244,18 +336,7 @@ Propuesta _puntuar(
       }
       continue;
     }
-    var deIngredientes = 0;
-    for (final base in receta.bases) {
-      switch (e.gustosIngrediente[(comensal.id, base)]) {
-        case GustoIngrediente.leGusta:
-          deIngredientes += pesos.leGustaIngrediente;
-        case GustoIngrediente.noLeGusta:
-          deIngredientes += pesos.noLeGustaIngrediente;
-        case GustoIngrediente.noLoCome || null:
-          break;
-      }
-    }
-    puntos += math.max(deIngredientes, pesos.topeIngredientesPorComensal);
+    puntos += _deIngredientes(receta, comensal.id, e, pesos);
   }
   if (disfrutan.isNotEmpty) {
     motivos.add((
@@ -297,6 +378,36 @@ Propuesta _puntuar(
     puntos += pesos.tecnicaRepetidaHoy;
   }
 
+  final temporada = Temporada.delMes(e.dia.mes);
+  if (receta.temporada == temporada) {
+    puntos += pesos.temporadaSi;
+  } else if (receta.temporada != Temporada.todoElAno) {
+    puntos += pesos.temporadaNo;
+  }
+
+  final despensa = e.despensa;
+  final preguntar = <int>[];
+  if (despensa != null && despensa.conocidos.isNotEmpty) {
+    final cobertura = despensa.cobertura(receta);
+    if (cobertura != null) {
+      final extra = pesos.despensaMax * math.max(0, (cobertura - 0.5) * 2);
+      puntos += extra;
+      if (cobertura >= _coberturaEnCasa) motivos.add((extra, const EnCasa()));
+    }
+    preguntar.addAll([
+      for (final b in receta.bases)
+        if (despensa.certeza(b) == Certeza.dudosa) b,
+    ]);
+  }
+
+  if (e.nivelCocinero == NivelCocina.pasoAPaso) {
+    if (esExigente(receta)) {
+      puntos += pesos.exigenteParaNovato;
+    } else {
+      motivos.add((0.5, const Facil()));
+    }
+  }
+
   final relajadasIncumplidas = e.presentes
       .expand((c) => c.dietas)
       .where(
@@ -313,5 +424,43 @@ Propuesta _puntuar(
     receta: receta,
     puntuacion: puntos,
     motivos: motivos.take(2).map((m) => m.$2).toList(),
+    preguntar: preguntar,
   );
 }
+
+/// Afinidad a partir de la cual se dice que a alguien le gusta.
+const _afinidadGusta = 0.5;
+
+/// Cobertura de despensa a partir de la cual «tenéis casi todo».
+const _coberturaEnCasa = 0.8;
+
+/// Puntos por los ingredientes que un comensal marcó, con tope.
+int _deIngredientes(
+  Receta receta,
+  int comensalId,
+  EntradaMotor e,
+  Pesos pesos,
+) {
+  var total = 0;
+  for (final base in receta.bases) {
+    switch (e.gustosIngrediente[(comensalId, base)]) {
+      case GustoIngrediente.leGusta:
+        total += pesos.leGustaIngrediente;
+      case GustoIngrediente.noLeGusta:
+        total += pesos.noLeGustaIngrediente;
+      case GustoIngrediente.noLoCome || null:
+        break;
+    }
+  }
+  return math.max(total, pesos.topeIngredientesPorComensal);
+}
+
+/// Plato exigente: muchas técnicas distintas o más de hora y media.
+///
+/// Args:
+///   receta: receta.
+///
+/// Returns:
+///   true si conviene evitarlo a quien quiere los pasos muy detallados.
+bool esExigente(Receta receta) =>
+    receta.minutos > 90 || (receta.guion?.tecnicas.length ?? 0) >= 5;

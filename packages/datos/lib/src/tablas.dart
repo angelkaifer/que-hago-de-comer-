@@ -354,3 +354,34 @@ class ListaCompra extends Table {
     onDelete: KeyAction.setNull,
   )();
 }
+
+/// Señales de gusto que deja cada gesto (esquema 7).
+@DataClassName('FilaSenal')
+class Senales extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get comensalId =>
+      integer().references(Comensales, #id, onDelete: KeyAction.cascade)();
+  IntColumn get recetaId =>
+      integer().references(Recetas, #id, onDelete: KeyAction.cascade)();
+  TextColumn get tipo => textEnum<TipoSenal>()();
+
+  /// AAAA-MM-DD.
+  TextColumn get fecha => text()();
+}
+
+/// Propuestas enseñadas en cada ronda (esquema 7).
+@DataClassName('FilaMostrada')
+class PropuestasMostradas extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// AAAA-MM-DD.
+  TextColumn get dia => text()();
+  TextColumn get momento => textEnum<Momento>()();
+  IntColumn get recetaId =>
+      integer().references(Recetas, #id, onDelete: KeyAction.cascade)();
+  IntColumn get posicion => integer()();
+  IntColumn get ronda => integer().withDefault(const Constant(1))();
+  BoolColumn get paraProbar => boolean().withDefault(const Constant(false))();
+  RealColumn get cansancio => real().withDefault(const Constant(0))();
+  BoolColumn get elegida => boolean().withDefault(const Constant(false))();
+}

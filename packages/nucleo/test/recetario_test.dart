@@ -187,4 +187,40 @@ void main() {
     expect(busca(['trufa']), isEmpty);
     expect(busca([' ']), hasLength(3));
   });
+
+  test('con aprendizaje, «le encanta» y lo deducido cuentan como gusto', () {
+    final opiniones = {
+      (1, 3): GustoReceta.leEncanta,
+      (2, 3): GustoReceta.leEncanta,
+      (3, 3): GustoReceta.leEncanta,
+      (3, 2): GustoReceta.noLeGusta,
+    };
+    final ap = prepararAprendizaje(
+      senales: const [],
+      gustos: opiniones,
+      recetas: recetas,
+      comensales: [1, 2, 3],
+      comidas: const [],
+      hoy: hoy,
+    );
+    final con = fichasRecetario(
+      recetas: recetas,
+      comensales: familia,
+      gustos: opiniones,
+      hoy: hoy,
+      aprendizaje: ap,
+    );
+    expect(con[2].gustan, ['Carmen', 'Lucía', 'Pablo']);
+    expect(con[2].gusto, greaterThan(0.5));
+    expect(con[1].noGustan, ['Pablo']);
+    expect(con[1].gusto, lessThan(con[2].gusto));
+    expect(con[0].afinidad, isNotNull);
+    final sin = fichasRecetario(
+      recetas: recetas,
+      comensales: const [],
+      hoy: hoy,
+      aprendizaje: ap,
+    );
+    expect(sin.first.afinidad, isNull);
+  });
 }

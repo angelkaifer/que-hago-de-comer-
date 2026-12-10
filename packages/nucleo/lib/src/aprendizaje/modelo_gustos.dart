@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import '../dominio/dia.dart';
+import '../dominio/facetas.dart';
 import '../dominio/grupo_plato.dart';
 import '../dominio/receta.dart';
 import 'senal.dart';
@@ -8,7 +9,7 @@ import 'senal.dart';
 /// Lo que la app ha aprendido de los gustos de cada comensal.
 ///
 /// Combina las señales (con olvido) con una previa deducida de ingredientes,
-/// tipo de plato y comensales que suelen coincidir, al estilo de un
+/// tipo de plato, estilo y comensales que suelen coincidir, al estilo de un
 /// promedio bayesiano: con pocas señales manda la previa y con muchas, los
 /// datos propios.
 class ModeloGustos {
@@ -79,6 +80,7 @@ class ModeloGustos {
     for (final c in comensales) {
       final porBase = <int, _Media>{};
       final porGrupo = <GrupoPlato, _Media>{};
+      final porEstilo = <Estilo, _Media>{};
       for (final r in recetas) {
         final a = bruta(c, r.id);
         if (a == null) continue;
@@ -88,6 +90,7 @@ class ModeloGustos {
           if (l.baseId case final b?) (porBase[b] ??= _Media()).sumar(a, w);
         }
         (porGrupo[r.grupo] ??= _Media()).sumar(a, w);
+        if (r.estilo case final e?) (porEstilo[e] ??= _Media()).sumar(a, w);
       }
       for (final r in recetas) {
         final partes = <(double, double)>[];
@@ -96,11 +99,14 @@ class ModeloGustos {
         ];
         if (ingredientes.isNotEmpty) {
           partes.add((
-            0.5,
+            pesoIngredientes,
             ingredientes.reduce((x, y) => x + y) / ingredientes.length,
           ));
         }
-        if (porGrupo[r.grupo]?.valor case final g?) partes.add((0.3, g));
+        if (porGrupo[r.grupo]?.valor case final g?) partes.add((pesoGrupo, g));
+        if (porEstilo[r.estilo]?.valor case final e?) {
+          partes.add((pesoEstilo, e));
+        }
         final coinciden = _Media();
         for (final d in comensales) {
           final s = similitud[(c, d)] ?? 0;
@@ -108,7 +114,7 @@ class ModeloGustos {
             if (bruta(d, r.id) case final a?) coinciden.sumar(a, s);
           }
         }
-        if (coinciden.valor case final v?) partes.add((0.2, v));
+        if (coinciden.valor case final v?) partes.add((pesoCoinciden, v));
         final total = partes.fold(0.0, (t, p) => t + p.$1);
         previas[(c, r.id)] = total == 0
             ? (popularidad[r.id] ?? 0)
@@ -186,6 +192,18 @@ class ModeloGustos {
 
   /// Recetas valoradas por ambos que hacen falta para calcular coincidencia.
   static const minimoEnComun = 5;
+
+  /// Peso de los ingredientes en la previa.
+  static const pesoIngredientes = 0.4;
+
+  /// Peso del tipo de plato en la previa.
+  static const pesoGrupo = 0.2;
+
+  /// Peso del estilo (cuchara, horno…) en la previa.
+  static const pesoEstilo = 0.2;
+
+  /// Peso de los comensales que suelen coincidir en la previa.
+  static const pesoCoinciden = 0.2;
 }
 
 class _Media {

@@ -25,7 +25,7 @@ void main() {
         "'propia', 1, 0, 'x', 'x')",
       );
       final db = BaseDatos(esquema.newConnection());
-      await verificador.migrateAndValidate(db, 6);
+      await verificador.migrateAndValidate(db, 7);
       final r = (await RepositorioRecetasSql(db, _marca).todas()).single;
       expect(r.titulo, 'Lentejas');
       expect(r.temporada, Temporada.todoElAno);
@@ -46,7 +46,7 @@ void main() {
       "4, 'propia', 1, 0, 'frio', 'x', 'x')",
     );
     final db = BaseDatos(esquema.newConnection());
-    await verificador.migrateAndValidate(db, 6);
+    await verificador.migrateAndValidate(db, 7);
     final r = (await RepositorioRecetasSql(db, _marca).todas()).single;
     expect(r.temporada, Temporada.frio);
     expect(r.estilo, isNull);
@@ -79,7 +79,7 @@ void main() {
         "4, 'propia', 1, 0, 'frio', 'x', 'x')",
       );
     final db = BaseDatos(esquema.newConnection());
-    await verificador.migrateAndValidate(db, 6);
+    await verificador.migrateAndValidate(db, 7);
     final recetas = RepositorioRecetasSql(db, _marca);
     final r = (await recetas.todas()).single;
     expect(r.guion, isNull);
@@ -112,7 +112,7 @@ void main() {
       "4, 'propia', 1, 0, 'frio', 'x', 'x')",
     );
     final db = BaseDatos(esquema.newConnection());
-    await verificador.migrateAndValidate(db, 6);
+    await verificador.migrateAndValidate(db, 7);
     final restos = RepositorioRestosSql(db);
     expect(await restos.todos(), isEmpty);
     final receta = (await RepositorioRecetasSql(db, _marca).todas()).single;
@@ -151,7 +151,7 @@ void main() {
       "VALUES ('leche', '', 0)",
     );
     final db = BaseDatos(esquema.newConnection());
-    await verificador.migrateAndValidate(db, 6);
+    await verificador.migrateAndValidate(db, 7);
     final compras = RepositorioComprasSql(db);
     final hoy = Dia(2026, 12, 10);
     final catalogo = await RepositorioRecetasSql(db, _marca).ingredientesBase();
@@ -184,6 +184,71 @@ void main() {
     expect((await compras.lista()).single.comprado, isTrue);
     await compras.borrarArticulo(articulo.id);
     expect(await compras.lista(), isEmpty);
+    await db.close();
+  });
+
+  test('de la versión 6 a la 7: señales y propuestas enseñadas', () async {
+    final verificador = SchemaVerifier(GeneratedHelper());
+    final esquema = await verificador.schemaAt(6);
+    final db = BaseDatos(esquema.newConnection());
+    await verificador.migrateAndValidate(db, 7);
+    final hoy = Dia(2026, 12, 10);
+    final c = await RepositorioComensalesSql(
+      db,
+      _marca,
+    ).guardar(Comensal(id: 0, nombre: 'Ana'));
+    final r = await RepositorioRecetasSql(db, _marca).guardar(
+      Receta(
+        id: 0,
+        titulo: 'Lentejas',
+        grupo: GrupoPlato.legumbre,
+        minutos: 40,
+        raciones: 4,
+      ),
+    );
+    final senales = RepositorioSenalesSql(db);
+    expect(await senales.senales(desde: hoy.sumar(-30)), isEmpty);
+    await senales.anotar(const []);
+    await senales.anotar([
+      Senal(
+        comensalId: c.id,
+        recetaId: r.id,
+        tipo: TipoSenal.encanta,
+        fecha: hoy.sumar(-40),
+      ),
+      Senal(
+        comensalId: c.id,
+        recetaId: r.id,
+        tipo: TipoSenal.elegida,
+        fecha: hoy,
+      ),
+    ]);
+    final recientes = await senales.senales(desde: hoy.sumar(-30));
+    expect(recientes.single.tipo, TipoSenal.elegida);
+    expect(recientes.single.fecha, hoy);
+
+    expect(await senales.marcarElegida(hoy, Momento.comida, r.id), isFalse);
+    await senales.anotarMostradas(const []);
+    await senales.anotarMostradas([
+      for (final ronda in [1, 2])
+        PropuestaMostrada(
+          dia: hoy,
+          momento: Momento.comida,
+          recetaId: r.id,
+          posicion: 3,
+          ronda: ronda,
+          paraProbar: ronda == 2,
+          cansancio: 0.7,
+        ),
+    ]);
+    expect(await senales.marcarElegida(hoy, Momento.cena, r.id), isFalse);
+    expect(await senales.marcarElegida(hoy, Momento.comida, r.id), isTrue);
+    final mostradas = await senales.mostradas(desde: hoy);
+    expect(mostradas.map((m) => m.elegida), [false, true]);
+    expect(mostradas.last.paraProbar, isTrue);
+    expect(mostradas.last.cansancio, 0.7);
+    expect(mostradas.last.posicion, 3);
+    expect(await senales.mostradas(desde: hoy.sumar(1)), isEmpty);
     await db.close();
   });
 

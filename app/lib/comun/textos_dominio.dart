@@ -30,6 +30,11 @@ String textoMotivo(Textos textos, Motivo motivo) => switch (motivo) {
   HaceTiempo(:final dias) => textos.motivoHaceTiempo(dias),
   NuncaHecha() => textos.motivoNunca,
   VariaGrupo() => textos.motivoVaria,
+  LeToca(:final nombre) => textos.motivoLeToca(nombre),
+  EnCasa() => textos.motivoEnCasa,
+  DeTemporada() => textos.motivoTemporada,
+  Facil() => textos.motivoFacil,
+  FaltaTipo() => textos.motivoFaltaTipo,
 };
 
 /// Lista de alérgenos en minúsculas y orden fijo.
