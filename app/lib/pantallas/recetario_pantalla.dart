@@ -27,6 +27,9 @@ class _RecetarioState extends ConsumerState<RecetarioPantalla> {
   GrupoPlato? _grupo;
   int? _minutos;
   Momento? _momento;
+  Estilo? _estilo;
+  Tecnica? _tecnica;
+  Formato? _formato;
   final Set<FiltroRecetario> _filtros = {};
   OrdenRecetario _orden = OrdenRecetario.alfabetico;
   bool _ascendente = OrdenRecetario.alfabetico.ascendentePorDefecto;
@@ -51,6 +54,9 @@ class _RecetarioState extends ConsumerState<RecetarioPantalla> {
       (_grupo == null || r.grupo == _grupo) &&
       (_minutos == null || r.minutos <= _minutos!) &&
       (_momento == null || r.sirvePara(_momento!)) &&
+      (_estilo == null || r.estilo == _estilo) &&
+      (_tecnica == null || r.tecnica == _tecnica) &&
+      (_formato == null || r.formato == _formato) &&
       (normalizar(r.titulo).contains(normalizar(_texto.trim())) ||
           porIngredientes.contains(r.id));
 
@@ -88,6 +94,89 @@ class _RecetarioState extends ConsumerState<RecetarioPantalla> {
           backgroundColor: activo
               ? Theme.of(context).colorScheme.secondaryContainer
               : null,
+        ),
+      ),
+    );
+  }
+
+  /// Chip de filtros avanzados (técnica y formato), en una hoja aparte
+  /// para no llenar la fila.
+  Widget _masFiltros(BuildContext context) {
+    final textos = Textos.of(context);
+    final activos = [_tecnica, _formato].whereType<Object>().length;
+    return ActionChip(
+      avatar: const Icon(Icons.tune, size: 18),
+      label: Text(
+        activos == 0 ? textos.masFiltros : textos.masFiltrosActivos(activos),
+      ),
+      onPressed: () => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (context) => StatefulBuilder(
+          builder: (context, refrescar) {
+            Widget fila<T extends Enum>(
+              String titulo,
+              List<T> valores,
+              T? elegido,
+              String Function(T) texto,
+              void Function(T?) elegir,
+            ) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(titulo, style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final v in valores)
+                      ChoiceChip(
+                        label: Text(texto(v)),
+                        selected: elegido == v,
+                        onSelected: (si) {
+                          setState(() => elegir(si ? v : null));
+                          refrescar(() {});
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+              ],
+            );
+            return SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    fila<Tecnica>(
+                      textos.filtroTecnica,
+                      Tecnica.values,
+                      _tecnica,
+                      (t) => t.etiqueta,
+                      (t) => _tecnica = t,
+                    ),
+                    fila<Formato>(
+                      textos.filtroFormato,
+                      Formato.values,
+                      _formato,
+                      (f) => f.etiqueta,
+                      (f) => _formato = f,
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: Text(textos.listo),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -240,6 +329,15 @@ class _RecetarioState extends ConsumerState<RecetarioPantalla> {
                           ),
                         ),
                       ),
+                    _desplegable<Estilo>(
+                      encabezado: textos.filtroEstilo,
+                      opciones: [
+                        (null, textos.todos),
+                        for (final e in Estilo.values) (e, e.etiqueta),
+                      ],
+                      elegido: _estilo,
+                      elegir: (e) => _estilo = e,
+                    ),
                     _desplegable<Object>(
                       encabezado: textos.filtroIngredientes,
                       opciones: [
@@ -282,6 +380,7 @@ class _RecetarioState extends ConsumerState<RecetarioPantalla> {
                       elegido: _momento,
                       elegir: (m) => _momento = m,
                     ),
+                    _masFiltros(context),
                   ],
                 ),
               ),

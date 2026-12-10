@@ -1,4 +1,5 @@
 import 'package:datos/datos.dart';
+import 'package:datos/src/semilla/facetas.dart';
 import 'package:datos/src/semilla/fotos.dart';
 import 'package:datos/src/semilla/recetas.dart';
 import 'package:datos/src/semilla/semilla.dart';
@@ -219,6 +220,52 @@ void main() {
       final r = recetaDeSemilla(s, const []);
       expect(identical(ponerAlDia(r, r), r), isTrue);
     });
+
+    test(
+      'todas las recetas de serie tienen estilo, técnica y formato',
+      () async {
+        expect(facetasSemilla.keys.toSet(), {
+          for (final s in recetasSemilla) s.titulo,
+        });
+        await sembrar(db, _marcaFija);
+        final todas = await recetas.todas();
+        expect(todas.where((r) => r.estilo == null), isEmpty);
+        final cocido = todas.firstWhere((r) => r.titulo == 'Cocido madrileño');
+        expect(cocido.estilo, Estilo.cuchara);
+        expect(cocido.tecnica, Tecnica.cocido);
+        expect(cocido.formato, Formato.unico);
+        // Los 11 estilos tienen platos.
+        expect({for (final r in todas) r.estilo}, Estilo.values.toSet());
+      },
+    );
+
+    test(
+      'al actualizar completa las facetas sin pisar las del usuario',
+      () async {
+        await sembrar(db, _marcaFija);
+        final todas = await recetas.todas();
+        final gazpacho = todas.firstWhere(
+          (r) => r.titulo == 'Gazpacho andaluz',
+        );
+        await db.customStatement(
+          'UPDATE recetas SET estilo = NULL, tecnica = NULL, formato = NULL',
+        );
+        await recetas.guardar(
+          (await recetas.todas())
+              .firstWhere((r) => r.id == gazpacho.id)
+              .copiar(estilo: Estilo.ensaladas),
+        );
+        await db.customStatement(
+          "UPDATE ajustes SET valor = '3' WHERE clave = 'version_semilla'",
+        );
+        expect(await sembrar(db, _marcaFija), isTrue);
+        final despues = await recetas.todas();
+        final g = despues.firstWhere((r) => r.id == gazpacho.id);
+        expect(g.estilo, Estilo.ensaladas);
+        expect(g.tecnica, Tecnica.crudo);
+        expect(despues.where((r) => r.estilo == null), isEmpty);
+      },
+    );
 
     test('clave de la foto de una receta de serie', () {
       expect(claveFoto('Lentejas estofadas'), 'lentejas-estofadas');

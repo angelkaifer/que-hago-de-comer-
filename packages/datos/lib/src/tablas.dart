@@ -88,6 +88,15 @@ class Recetas extends Table {
     #id,
     onDelete: KeyAction.setNull,
   )();
+
+  /// Estilo del plato (esquema 3).
+  TextColumn get estilo => textEnum<Estilo>().nullable()();
+
+  /// Técnica principal de cocción (esquema 3).
+  TextColumn get tecnica => textEnum<Tecnica>().nullable()();
+
+  /// Papel en la comida (esquema 3).
+  TextColumn get formato => textEnum<Formato>().nullable()();
   TextColumn get creadaEn => text()();
   TextColumn get actualizadaEn => text()();
 

@@ -388,6 +388,8 @@ class _Cabecera extends StatelessWidget {
                 )
               else
                 etiqueta(textos.sinAlergenos, aviso: false),
+              if (receta.estilo case final e?)
+                etiqueta(e.etiqueta, aviso: false),
               for (final d in TipoDieta.values)
                 if (receta.dietasQueCumple.contains(d))
                   etiqueta(d.etiqueta, aviso: false),

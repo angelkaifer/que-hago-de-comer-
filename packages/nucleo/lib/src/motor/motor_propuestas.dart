@@ -117,6 +117,19 @@ ResultadoPropuestas proponer(
   final basesRecientes = {
     for (final c in recientes) ...?recetasPorId[c.recetaId]?.bases,
   }.difference(basicos);
+  // Estilos de hoy (la otra comida) y de los últimos días.
+  final estilosRecientes = {
+    for (final c in entrada.historial)
+      if (c.dia.compareTo(entrada.dia) <= 0 &&
+          entrada.dia.diasDesde(c.dia) <= pesos.diasEstiloRepetido &&
+          !(c.dia == entrada.dia && c.momento == entrada.momento))
+        ?recetasPorId[c.recetaId]?.estilo,
+  };
+  final tecnicasHoy = {
+    for (final c in entrada.historial)
+      if (c.dia == entrada.dia && c.momento != entrada.momento)
+        ?recetasPorId[c.recetaId]?.tecnica,
+  };
   final comidasHoy = entrada.historial
       .where((c) => c.dia == entrada.dia && c.momento != entrada.momento)
       .map((c) => c.recetaId)
@@ -135,21 +148,44 @@ ResultadoPropuestas proponer(
       continue;
     }
     puntuadas.add(
-      _puntuar(receta, entrada, pesos, gruposRecientes, basesRecientes),
+      _puntuar(
+        receta,
+        entrada,
+        pesos,
+        gruposRecientes,
+        basesRecientes,
+        estilosRecientes,
+        tecnicasHoy,
+      ),
     );
   }
 
-  // R4: mejores primero, desempate estable por id, sin repetir grupo.
+  // R4: mejores primero, desempate estable por id, sin repetir grupo y, si
+  // se puede, tampoco estilo.
   puntuadas.sort((a, b) {
     final porPuntos = b.puntuacion.compareTo(a.puntuacion);
     return porPuntos != 0 ? porPuntos : a.receta.id.compareTo(b.receta.id);
   });
   final elegidas = <Propuesta>[];
-  final grupos = <Object>{};
-  for (final p in puntuadas) {
-    if (elegidas.length == cuantas) break;
-    if (grupos.add(p.receta.grupo)) elegidas.add(p);
+  for (final distintoEstilo in [true, false]) {
+    for (final p in puntuadas) {
+      if (elegidas.length == cuantas) break;
+      if (elegidas.contains(p) ||
+          elegidas.any((e) => e.receta.grupo == p.receta.grupo)) {
+        continue;
+      }
+      if (distintoEstilo &&
+          p.receta.estilo != null &&
+          elegidas.any((e) => e.receta.estilo == p.receta.estilo)) {
+        continue;
+      }
+      elegidas.add(p);
+    }
   }
+  elegidas.sort((a, b) {
+    final porPuntos = b.puntuacion.compareTo(a.puntuacion);
+    return porPuntos != 0 ? porPuntos : a.receta.id.compareTo(b.receta.id);
+  });
   return ResultadoPropuestas(propuestas: elegidas, descartes: descartes);
 }
 
@@ -190,6 +226,8 @@ Propuesta _puntuar(
   Pesos pesos,
   Set<Object> gruposRecientes,
   Set<int> basesRecientes,
+  Set<Object> estilosRecientes,
+  Set<Object> tecnicasHoy,
 ) {
   var puntos = 0.0;
   final disfrutan = <String>[];
@@ -251,6 +289,12 @@ Propuesta _puntuar(
   }
   if (receta.bases.any(basesRecientes.contains)) {
     puntos += pesos.ingredienteRepetido;
+  }
+  if (receta.estilo != null && estilosRecientes.contains(receta.estilo)) {
+    puntos += pesos.estiloRepetido;
+  }
+  if (receta.tecnica != null && tecnicasHoy.contains(receta.tecnica)) {
+    puntos += pesos.tecnicaRepetidaHoy;
   }
 
   final relajadasIncumplidas = e.presentes

@@ -109,7 +109,7 @@ Receta? _convertir(Map<String, Object?> r, Uri url) {
     alergenosRevisados: false,
     ingredientes: ingredientes,
     pasos: _pasos(r['recipeInstructions']),
-  );
+  ).conFacetasDeducidas();
 }
 
 List<Object?> _lista(Object? valor) => switch (valor) {

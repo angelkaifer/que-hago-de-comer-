@@ -122,7 +122,7 @@ class RecetaLeida {
       // Trucos y comentarios del autor pasan a la nota de la casa.
       nota: notas.join('\n'),
       temporada: temporadaSugerida(titulo, ingredientes),
-    );
+    ).conFacetasDeducidas();
   }
 }
 
