@@ -18,6 +18,7 @@ import 'pantallas/receta_formulario_pantalla.dart';
 import 'pantallas/receta_pantalla.dart';
 import 'pantallas/recetario_pantalla.dart';
 import 'recetas/glosario_vista.dart';
+import 'restos/restos_vistas.dart';
 
 /// Crea el enrutador de la app.
 ///
@@ -113,6 +114,10 @@ GoRouter crearRutas() => GoRouter(
     GoRoute(
       path: '/ajustes',
       builder: (context, state) => const AjustesPantalla(),
+    ),
+    GoRoute(
+      path: '/avisos',
+      builder: (context, state) => const AvisosPantalla(),
     ),
     GoRoute(
       path: '/glosario',

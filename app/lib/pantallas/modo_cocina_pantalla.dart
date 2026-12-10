@@ -8,7 +8,6 @@ import 'package:nucleo/nucleo.dart';
 
 import '../cocina/apuntar.dart';
 import '../cocina/formato.dart';
-import '../cocina/opiniones.dart';
 import '../cocina/pantalla_encendida.dart';
 import '../cocina/voz.dart';
 import '../comun/cargando.dart';
@@ -18,6 +17,8 @@ import '../hoy/peticion.dart';
 import '../l10n/app_localizations.dart';
 import '../recetas/nivel.dart';
 import '../recetas/paso_guiado_vista.dart';
+import '../restos/restos.dart';
+import '../restos/restos_vistas.dart';
 import '../tema/paleta.dart';
 import '../tema/tema.dart';
 
@@ -397,7 +398,12 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
                   minimumSize: const Size.fromHeight(64),
                 ),
                 onPressed: ultimo
-                    ? () => setState(() => _terminado = true)
+                    ? () {
+                        setState(() => _terminado = true);
+                        unawaited(
+                          ref.read(queTalProvider.notifier).programar(receta),
+                        );
+                      }
                     : () => _ir(_paso + 1),
                 child: Text(ultimo ? textos.terminar : textos.siguiente),
               ),
@@ -446,10 +452,7 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
                 ),
               ),
               const SizedBox(height: 28),
-              OpinionesComensales(
-                receta: receta,
-                titulo: textos.queOsHaParecido,
-              ),
+              PreguntaSobras(receta: receta),
             ],
           ),
         ),

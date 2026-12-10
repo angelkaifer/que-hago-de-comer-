@@ -36,6 +36,17 @@ class _AvisosFalsos implements Avisos {
       programados[aviso.id] = '${aviso.hora.texto} ${aviso.titulo}';
 
   @override
+  Future<void> programarUnaVez(
+    int id,
+    DateTime cuando,
+    String titulo,
+    String cuerpo,
+  ) async => programados[id] = '$cuando $titulo';
+
+  @override
+  Future<void> cancelar(int id) async => programados.remove(id);
+
+  @override
   Future<void> cancelarTodos() async => programados.clear();
 }
 

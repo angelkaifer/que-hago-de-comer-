@@ -36,6 +36,11 @@ final repositorioAjustesProvider = Provider<RepositorioAjustesSql>(
   (ref) => RepositorioAjustesSql(ref.watch(baseDatosProvider)),
 );
 
+/// Restos y respuestas a «¿ha sobrado?».
+final repositorioRestosProvider = Provider<RepositorioRestosSql>(
+  (ref) => RepositorioRestosSql(ref.watch(baseDatosProvider)),
+);
+
 /// Caso de uso: pedir propuestas.
 final pedirPropuestasProvider = Provider<PedirPropuestas>(
   (ref) => PedirPropuestas(

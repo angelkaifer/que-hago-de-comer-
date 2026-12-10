@@ -12,6 +12,7 @@ import '../datos/consultas.dart';
 import '../datos/proveedores.dart';
 import '../hoy/peticion.dart';
 import '../l10n/app_localizations.dart';
+import '../restos/restos_vistas.dart';
 
 /// Pantalla principal: momento, quién come, tiempo y la semana.
 class HoyPantalla extends ConsumerWidget {
@@ -56,6 +57,7 @@ class HoyPantalla extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  const CampanaAvisos(),
                   IconButton(
                     tooltip: textos.ajustes,
                     onPressed: () => context.push('/ajustes'),
@@ -75,8 +77,11 @@ class HoyPantalla extends ConsumerWidget {
                     child: Text(textos.empezar),
                   ),
                 ),
-              ] else
+              ] else ...[
+                const TarjetaQueTal(),
+                const RestosDeHoy(),
                 _Formulario(comensales: comensales, ahora: ahora),
+              ],
             ],
           ),
         ),
