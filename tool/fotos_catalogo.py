@@ -12,8 +12,8 @@ guarda:
 - el conjunto ``clavesConFoto`` de ``packages/datos/lib/src/semilla/fotos.dart``.
 
 Las búsquedas que no dan una buena foto se corrigen en
-``tool/fotos_busquedas.json`` (título → término de búsqueda, o null para no
-poner foto). Solo usa la biblioteca estándar.
+``tool/fotos_busquedas.json`` (título → término de búsqueda, «File:<nombre>» para
+fijar una foto revisada a mano, o null para no poner foto). Solo usa la biblioteca estándar.
 
 Uso:
     python3 tool/fotos_catalogo.py [--solo-faltan] [--limite N]
@@ -186,18 +186,27 @@ def buscar_foto(termino: str) -> dict | None:
     """Primera foto apaisada con licencia admitida para un término.
 
     Args:
-        termino: búsqueda en Commons.
+        termino: búsqueda en Commons, o «File:<nombre>» para fijar una foto
+            concreta revisada a mano.
 
     Returns:
         URL de la miniatura y créditos, o None si no hay ninguna válida.
     """
-    datos = pedir(
-        {
-            "action": "query",
+    fijada = termino.startswith("File:")
+    consulta = (
+        {"titles": termino}
+        if fijada
+        else {
             "generator": "search",
             "gsrsearch": f"{termino} filetype:bitmap",
             "gsrnamespace": "6",
             "gsrlimit": "15",
+        }
+    )
+    datos = pedir(
+        {
+            "action": "query",
+            **consulta,
             "prop": "imageinfo",
             "iiprop": "url|size|mime|extmetadata",
             "iiurlwidth": str(ANCHO),
@@ -215,7 +224,6 @@ def buscar_foto(termino: str) -> dict | None:
             [
                 pagina.get("title", "").replace("_", " "),
                 limpiar_html((meta.get("ObjectName") or {}).get("value")),
-                limpiar_html((meta.get("ImageDescription") or {}).get("value")),
             ]
         )
         ancho, alto = info.get("width", 0), info.get("height", 1)
@@ -224,7 +232,7 @@ def buscar_foto(termino: str) -> dict | None:
             or not LICENCIAS.match(licencia)
             or ancho < ANCHO
             or not 1.1 <= ancho / alto <= 2.0
-            or not es_pertinente(termino, descripcion)
+            or not (fijada or es_pertinente(termino, descripcion))
         ):
             continue
         return {
