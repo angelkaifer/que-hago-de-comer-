@@ -189,6 +189,14 @@ void main() {
       expect(r.descartado, greaterThan(0));
     });
 
+    test('una lista de la compra con cantidades no es una receta', () {
+      expect(_leer('lista_compra.txt').recetas, isEmpty);
+    });
+
+    test('un ticket de compra no es una receta', () {
+      expect(_leer('ticket.txt').recetas, isEmpty);
+    });
+
     test('con el catálogo, una línea sin cantidad es un ingrediente', () {
       final catalogo = [
         IngredienteBase(id: 1, nombre: 'perejil'),

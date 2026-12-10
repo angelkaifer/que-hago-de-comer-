@@ -591,6 +591,9 @@ RecetaLeida _extraer(
     confianza: _confianza(
       ingredientes: listaIngredientes.length,
       pasos: listaPasos.length,
+      pasosDeCocina: listaPasos
+          .where((p) => tieneVerboCocina(normalizar(p)))
+          .length,
       titulo: textoTitulo != null,
       meta: raciones != null || minutos != null,
       cantidades: ingredientes
@@ -794,9 +797,14 @@ int? _deducirMinutos(List<String> pasos) {
   return total == Duration.zero ? null : total.inMinutes + 10;
 }
 
+/// Sin un solo paso con un verbo de cocina no es una receta, aunque tenga
+/// una lista con cantidades: así se descartan listas de la compra y tickets.
+const _sinCocinar = 0.3;
+
 double _confianza({
   required int ingredientes,
   required int pasos,
+  required int pasosDeCocina,
   required bool titulo,
   required bool meta,
   required int cantidades,
@@ -809,6 +817,7 @@ double _confianza({
   if (titulo) c += 0.15;
   if (meta) c += 0.05;
   if (ingredientes > 0 && cantidades / ingredientes >= 0.5) c += 0.05;
+  if (pasosDeCocina == 0) c = math.min(c, _sinCocinar);
   return c.clamp(0, 1).toDouble();
 }
 
