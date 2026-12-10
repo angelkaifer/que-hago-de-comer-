@@ -2,12 +2,13 @@ import 'package:nucleo/nucleo.dart';
 
 import '../base_datos.dart';
 import '../repositorios.dart';
+import 'facetas.dart';
 import 'fotos.dart';
 import 'ingredientes.dart';
 import 'recetas.dart';
 
 /// Versión del recetario inicial; súbela al cambiar la semilla.
-const versionSemilla = 3;
+const versionSemilla = 4;
 
 const _claveVersion = 'version_semilla';
 
@@ -82,7 +83,8 @@ Future<bool> sembrar(BaseDatos db, [MarcaTiempo? marca]) async {
 
 /// Pone al día una receta de serie con la versión actual de la semilla.
 ///
-/// Completa la foto y la temporada si faltan y añade los alérgenos que la
+/// Completa la foto, la temporada y las facetas (estilo, técnica y
+/// formato) si faltan y añade los alérgenos que la
 /// semilla declara y la receta no tiene, sin quitar ninguno: un alérgeno de
 /// menos puede poner en riesgo a un comensal. Las dietas que esos alérgenos
 /// rompen se retiran; las que el usuario quitó no vuelven.
@@ -99,12 +101,19 @@ Receta ponerAlDia(Receta ya, Receta nueva) {
   final sinTemporada =
       ya.temporada == Temporada.todoElAno &&
       nueva.temporada != Temporada.todoElAno;
-  if (faltan.isEmpty && !sinFoto && !sinTemporada) return ya;
+  final sinFacetas =
+      ya.estilo == null && nueva.estilo != null ||
+      ya.tecnica == null && nueva.tecnica != null ||
+      ya.formato == null && nueva.formato != null;
+  if (faltan.isEmpty && !sinFoto && !sinTemporada && !sinFacetas) return ya;
   final alergenos = {...ya.alergenos, ...faltan};
   return ya.copiar(
     foto: ya.foto ?? nueva.foto,
     temporada: sinTemporada ? nueva.temporada : ya.temporada,
     alergenos: alergenos,
+    estilo: ya.estilo ?? nueva.estilo,
+    tecnica: ya.tecnica ?? nueva.tecnica,
+    formato: ya.formato ?? nueva.formato,
     dietasQueCumple: faltan.isEmpty
         ? ya.dietasQueCumple
         // Sin carne, solo cuentan las dietas que excluyen los alérgenos.
@@ -154,6 +163,9 @@ Receta recetaDeSemilla(SemillaReceta s, List<IngredienteBase> catalogo) {
     pasos: s.pasos,
     temporada: temporadaSugerida(s.titulo, s.ingredientes),
     foto: fotoSemilla(s.titulo),
+    estilo: facetasSemilla[s.titulo]?.$1,
+    tecnica: facetasSemilla[s.titulo]?.$2,
+    formato: facetasSemilla[s.titulo]?.$3,
   );
 }
 

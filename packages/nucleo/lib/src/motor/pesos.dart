@@ -21,6 +21,9 @@ class Pesos {
     this.diasGrupoRepetido = 2,
     this.ingredienteRepetido = -3,
     this.dietaRelajadaIncumplida = -3,
+    this.estiloRepetido = -4,
+    this.diasEstiloRepetido = 1,
+    this.tecnicaRepetidaHoy = -3,
   });
 
   /// Pesos por defecto del PRD.
@@ -62,8 +65,20 @@ class Pesos {
       diasGrupoRepetido: grupo,
       ingredienteRepetido: ingredienteRepetido,
       dietaRelajadaIncumplida: dietaRelajadaIncumplida,
+      estiloRepetido: estiloRepetido,
+      diasEstiloRepetido: diasEstiloRepetido,
+      tecnicaRepetidaHoy: tecnicaRepetidaHoy,
     );
   }
+
+  /// El mismo estilo (cuchara, italiana…) se comió hace poco.
+  final int estiloRepetido;
+
+  /// Días hacia atrás en que cuenta un estilo repetido (1 = hoy y ayer).
+  final int diasEstiloRepetido;
+
+  /// La otra comida de hoy usó la misma técnica (frito y frito).
+  final int tecnicaRepetidaHoy;
 
   /// A un presente le gusta la receta.
   final int leGustaReceta;

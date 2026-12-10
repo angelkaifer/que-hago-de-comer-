@@ -171,6 +171,9 @@ class RepositorioRecetasSql implements RepositorioRecetas {
           foto: f.foto,
           temporada: f.temporada,
           versionDe: f.versionDe,
+          estilo: f.estilo,
+          tecnica: f.tecnica,
+          formato: f.formato,
           etiquetas: {
             for (final e in etiquetas)
               if (e.readTable(_db.recetaEtiquetas).recetaId == f.id)
@@ -215,6 +218,9 @@ class RepositorioRecetasSql implements RepositorioRecetas {
       foto: Value(receta.foto),
       temporada: Value(receta.temporada),
       versionDe: Value(receta.versionDe),
+      estilo: Value(receta.estilo),
+      tecnica: Value(receta.tecnica),
+      formato: Value(receta.formato),
       actualizadaEn: Value(marca),
     );
     final int id;

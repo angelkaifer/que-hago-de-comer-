@@ -90,6 +90,9 @@ class _FormularioState extends ConsumerState<_Formulario> {
     text: widget.inicial?.etiquetas.join(', '),
   );
   late Temporada _temporada = widget.inicial?.temporada ?? Temporada.todoElAno;
+  late Estilo? _estilo = widget.inicial?.estilo;
+  late Tecnica? _tecnica = widget.inicial?.tecnica;
+  late Formato? _formato = widget.inicial?.formato;
   late String? _foto = widget.inicial?.foto;
   String? _error;
 
@@ -141,6 +144,26 @@ class _FormularioState extends ConsumerState<_Formulario> {
   String? _positivo(String? valor, Textos textos) =>
       (int.tryParse(valor ?? '') ?? 0) > 0 ? null : textos.numeroPositivo;
 
+  /// Desplegable de una faceta con la opción «Sin indicar» (la app la
+  /// deduce al guardar).
+  Widget _faceta<T extends Enum>(
+    String etiqueta,
+    List<T> valores,
+    T? elegido,
+    String Function(T) texto,
+    void Function(T?) elegir,
+  ) => DropdownButtonFormField<T?>(
+    initialValue: elegido,
+    isExpanded: true,
+    decoration: InputDecoration(labelText: etiqueta),
+    items: [
+      DropdownMenuItem(value: null, child: Text(Textos.of(context).sinIndicar)),
+      for (final v in valores)
+        DropdownMenuItem(value: v, child: Text(texto(v))),
+    ],
+    onChanged: (v) => setState(() => elegir(v)),
+  );
+
   Future<void> _guardar() async {
     if (!_clave.currentState!.validate()) return;
     final base = widget.inicial;
@@ -167,7 +190,10 @@ class _FormularioState extends ConsumerState<_Formulario> {
         etiquetas: _etiquetasEscritas,
         versionDe: base?.versionDe,
         archivada: base?.archivada ?? false,
-      );
+        estilo: _estilo,
+        tecnica: _tecnica,
+        formato: _formato,
+      ).conFacetasDeducidas();
       if (widget.devolver) {
         context.pop(receta);
         return;
@@ -257,6 +283,38 @@ class _FormularioState extends ConsumerState<_Formulario> {
                   DropdownMenuItem(value: g, child: Text(g.etiqueta)),
               ],
               onChanged: (g) => setState(() => _grupo = g ?? _grupo),
+            ),
+            const SizedBox(height: 16),
+            _faceta<Estilo>(
+              textos.filtroEstilo,
+              Estilo.values,
+              _estilo,
+              (e) => e.etiqueta,
+              (e) => _estilo = e,
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: _faceta<Tecnica>(
+                    textos.filtroTecnica,
+                    Tecnica.values,
+                    _tecnica,
+                    (t) => t.etiqueta,
+                    (t) => _tecnica = t,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _faceta<Formato>(
+                    textos.filtroFormato,
+                    Formato.values,
+                    _formato,
+                    (f) => f.etiqueta,
+                    (f) => _formato = f,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             Row(

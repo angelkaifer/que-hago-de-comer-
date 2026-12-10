@@ -3,6 +3,7 @@ import 'package:meta/meta.dart';
 import 'alergeno.dart';
 import 'dieta.dart';
 import 'error_dominio.dart';
+import 'facetas.dart';
 import 'grupo_plato.dart';
 import 'ingrediente.dart';
 import 'momento.dart';
@@ -28,6 +29,9 @@ class Receta {
   ///   ingredientes: lista de ingredientes en orden.
   ///   pasos: pasos de la elaboración.
   ///   archivada: oculta; no se propone.
+  ///   estilo: estilo del plato (cuchara, italiana…), o null si no se sabe.
+  ///   tecnica: técnica principal de cocción, o null.
+  ///   formato: papel en la comida (único, primero…), o null.
   ///
   /// Throws:
   ///   ErrorDominio: si algún dato no es válido.
@@ -52,6 +56,9 @@ class Receta {
     this.temporada = Temporada.todoElAno,
     Set<String> etiquetas = const {},
     this.versionDe,
+    this.estilo,
+    this.tecnica,
+    this.formato,
   }) : titulo = textoObligatorio(titulo, 'El título'),
        nota = (nota ?? '').trim().isEmpty ? null : nota!.trim(),
        etiquetas = Set.unmodifiable(
@@ -128,6 +135,15 @@ class Receta {
   /// Receta de la que esta es una versión.
   final int? versionDe;
 
+  /// Estilo del plato.
+  final Estilo? estilo;
+
+  /// Técnica principal de cocción.
+  final Tecnica? tecnica;
+
+  /// Papel del plato en la comida.
+  final Formato? formato;
+
   /// Ingredientes base reconocidos en la receta.
   Set<int> get bases =>
       ingredientes.map((i) => i.baseId).whereType<int>().toSet();
@@ -152,6 +168,9 @@ class Receta {
     Set<String>? etiquetas,
     int? versionDe,
     OrigenReceta? origen,
+    Estilo? estilo,
+    Tecnica? tecnica,
+    Formato? formato,
   }) => Receta(
     id: id ?? this.id,
     titulo: titulo ?? this.titulo,
@@ -173,7 +192,32 @@ class Receta {
     temporada: temporada ?? this.temporada,
     etiquetas: etiquetas ?? this.etiquetas,
     versionDe: versionDe ?? this.versionDe,
+    estilo: estilo ?? this.estilo,
+    tecnica: tecnica ?? this.tecnica,
+    formato: formato ?? this.formato,
   );
+
+  /// Completa las facetas que falten (estilo, técnica, formato) con lo que
+  /// se deduce del título, los pasos y el grupo; las que ya tiene se
+  /// respetan.
+  ///
+  /// Returns:
+  ///   La receta con las facetas completadas, o esta misma si no faltaba
+  ///   ninguna.
+  Receta conFacetasDeducidas() {
+    if (estilo != null && tecnica != null && formato != null) return this;
+    final f = inferirFacetas(
+      titulo: titulo,
+      pasos: pasos,
+      grupo: grupo,
+      minutos: minutos,
+    );
+    return copiar(
+      estilo: estilo ?? f.estilo,
+      tecnica: tecnica ?? f.tecnica,
+      formato: formato ?? f.formato,
+    );
+  }
 
   /// Crea una versión nueva de esta receta («Lentejas rápidas»), sin id,
   /// sin enlace de origen y sin gustos: cada versión aprende los suyos.
@@ -201,6 +245,9 @@ class Receta {
     temporada: temporada,
     etiquetas: etiquetas,
     versionDe: versionDe ?? id,
+    estilo: estilo,
+    tecnica: tecnica,
+    formato: formato,
   );
 }
 

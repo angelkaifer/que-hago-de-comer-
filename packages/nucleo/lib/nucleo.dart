@@ -24,6 +24,7 @@ export 'src/dominio/despensa.dart';
 export 'src/dominio/dia.dart';
 export 'src/dominio/dieta.dart';
 export 'src/dominio/error_dominio.dart';
+export 'src/dominio/facetas.dart';
 export 'src/dominio/grupo_plato.dart';
 export 'src/dominio/gusto.dart';
 export 'src/dominio/ingrediente.dart';

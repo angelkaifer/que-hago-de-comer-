@@ -55,6 +55,23 @@ void main() {
     expect(find.text('Lentejas estofadas'), findsNothing);
   });
 
+  testWidgets('el recetario filtra por estilo y por técnica', (tester) async {
+    await abrir(tester, hoy, comensales: familia);
+    await tocar(tester, find.text('Recetario'));
+    await tester.enterText(find.byType(TextField), 'lentejas');
+    await asentar(tester);
+    await tocar(tester, find.text('Estilo'));
+    await tocar(tester, find.text('Cuchara').last);
+    expect(find.text('Lentejas estofadas'), findsOneWidget);
+    expect(find.text('Ensalada de lentejas'), findsNothing);
+
+    await tocar(tester, find.text('Más filtros'));
+    await tocar(tester, find.widgetWithText(ChoiceChip, 'Horno'));
+    await tocar(tester, find.text('Listo'));
+    expect(find.text('Más filtros (1)'), findsOneWidget);
+    expect(find.text('Lentejas estofadas'), findsNothing);
+  });
+
   testWidgets('la receta ajusta los ingredientes a quienes comen', (
     tester,
   ) async {

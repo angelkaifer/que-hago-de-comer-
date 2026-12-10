@@ -16,7 +16,7 @@ void main() {
     late SchemaVerifier verificador;
     setUpAll(() => verificador = SchemaVerifier(GeneratedHelper()));
 
-    test('de la versión 1 a la 2 conserva las recetas', () async {
+    test('de la versión 1 a la actual conserva las recetas', () async {
       final esquema = await verificador.schemaAt(1);
       esquema.rawDatabase.execute(
         'INSERT INTO recetas (titulo, grupo, apta_comida, apta_cena, minutos, '
@@ -25,7 +25,7 @@ void main() {
         "'propia', 1, 0, 'x', 'x')",
       );
       final db = BaseDatos(esquema.newConnection());
-      await verificador.migrateAndValidate(db, 2);
+      await verificador.migrateAndValidate(db, 3);
       final r = (await RepositorioRecetasSql(db, _marca).todas()).single;
       expect(r.titulo, 'Lentejas');
       expect(r.temporada, Temporada.todoElAno);
@@ -34,6 +34,35 @@ void main() {
       expect(await RepositorioDespensaSql(db).todo(), isEmpty);
       await db.close();
     });
+  });
+
+  test('de la versión 2 a la 3 añade las facetas vacías', () async {
+    final verificador = SchemaVerifier(GeneratedHelper());
+    final esquema = await verificador.schemaAt(2);
+    esquema.rawDatabase.execute(
+      'INSERT INTO recetas (titulo, grupo, apta_comida, apta_cena, minutos, '
+      'raciones, origen, alergenos_revisados, archivada, temporada, '
+      "creada_en, actualizada_en) VALUES ('Lentejas', 'legumbre', 1, 0, 50, "
+      "4, 'propia', 1, 0, 'frio', 'x', 'x')",
+    );
+    final db = BaseDatos(esquema.newConnection());
+    await verificador.migrateAndValidate(db, 3);
+    final r = (await RepositorioRecetasSql(db, _marca).todas()).single;
+    expect(r.temporada, Temporada.frio);
+    expect(r.estilo, isNull);
+    await RepositorioRecetasSql(db, _marca).guardar(
+      r.copiar(
+        estilo: Estilo.cuchara,
+        tecnica: Tecnica.guisado,
+        formato: Formato.unico,
+      ),
+    );
+    final g = (await RepositorioRecetasSql(db, _marca).todas()).single;
+    expect(
+      (g.estilo, g.tecnica, g.formato),
+      (Estilo.cuchara, Tecnica.guisado, Formato.unico),
+    );
+    await db.close();
   });
 
   group('esquema 2', () {
