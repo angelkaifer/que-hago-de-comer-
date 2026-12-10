@@ -27,6 +27,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/); v
 - Hoy permite marcar la comida como día especial cuando alguien sigue una dieta flexible.
 - Historial de los últimos 60 días agrupado por día.
 - Importar recetas por enlace (schema.org Recipe en JSON-LD): pegando el enlace o, en Android, compartiéndolo desde el navegador; se revisa en el formulario antes de guardar y no se duplican enlaces ya importados.
+- Importador universal: lee recetas de un texto pegado, un enlace (con schema.org o sin él), un PDF (con capa de texto o escaneado), fotos de un libro o una libreta y ficheros de texto o HTML; en Android también desde «Compartir». Separa varias recetas de un mismo documento, descarta lo que no es receta (prólogos, cabeceras, pies de página), une líneas partidas, reconoce títulos por tamaño de letra y páginas a dos columnas, y sugiere tipo de plato, alérgenos y dietas.
+- Revisión en lote de lo importado: confianza y dudas de cada receta, aviso si ya existe una parecida, corrección en el formulario y guardado de varias a la vez.
+- Lectura de texto en fotos y PDF escaneados con ML Kit en el propio móvil, sin conexión.
 - Ajustes: avisos automáticos de comida y cena con hora configurable, avisos diarios con nombre (p. ej. «Merienda 18:00»), exportar y restaurar una copia en JSON, borrar todos los datos y licencias.
 - Copia automática del sistema activada en Android (`allowBackup`).
 - Recetario: filtros también por tiempo máximo y por momento (comida o cena).

@@ -11,6 +11,7 @@ export 'src/aprendizaje/senal.dart';
 export 'src/aprendizaje/termometro.dart';
 export 'src/casos_uso/guardar.dart';
 export 'src/casos_uso/importar_receta.dart';
+export 'src/casos_uso/leer_documento.dart';
 export 'src/casos_uso/pedir_propuestas.dart';
 export 'src/casos_uso/registrar_comida.dart';
 export 'src/dominio/alergeno.dart';
@@ -26,8 +27,14 @@ export 'src/dominio/ingrediente.dart';
 export 'src/dominio/momento.dart';
 export 'src/dominio/raciones.dart';
 export 'src/dominio/receta.dart';
+export 'src/importacion/documento.dart';
+export 'src/importacion/html.dart';
+export 'src/importacion/lector_recetas.dart';
 export 'src/importacion/lector_schema_org.dart'
-    show adivinarGrupo, leerRecetaSchemaOrg, minutosIso8601;
+    show adivinarGrupo, fotoDePagina, leerRecetaSchemaOrg, minutosIso8601;
+export 'src/importacion/lineas.dart'
+    show LineaAnalizada, TipoLinea, empiezaConVerbo, minutosEn, racionesEn;
+export 'src/importacion/sugerencias.dart';
 export 'src/motor/motor_propuestas.dart';
 export 'src/motor/pesos.dart';
 export 'src/motor/propuesta.dart';

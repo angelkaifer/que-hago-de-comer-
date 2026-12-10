@@ -89,6 +89,11 @@ final importarRecetaProvider = Provider<ImportarReceta>(
 );
 
 /// Copia, restauración y borrado de todos los datos.
+/// Lector de recetas en documentos (PDF, fotos, texto, webs sin schema.org).
+final leerDocumentoProvider = Provider<LeerDocumento>(
+  (ref) => LeerDocumento(ref.watch(repositorioRecetasProvider)),
+);
+
 final copiaDatosProvider = Provider<CopiaDatos>(
   (ref) => CopiaDatos(ref.watch(baseDatosProvider)),
 );

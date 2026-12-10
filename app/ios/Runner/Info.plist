@@ -70,5 +70,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Para hacer una foto a una receta de un libro o una libreta e importarla.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Para elegir fotos de recetas e importarlas.</string>
 </dict>
 </plist>
