@@ -2,6 +2,7 @@
 // verdad) con capturas. Se ejecuta en escritorio Linux sin pantalla con
 // `tool/recorrido_linux.sh`; también sirve en un emulador:
 // `flutter test integration_test -d <dispositivo>`.
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -10,6 +11,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
@@ -238,6 +240,30 @@ void main() {
     await tocar(tester, find.byTooltip('Más raciones'));
     expect(find.textContaining('Harás 2 raciones de más'), findsOneWidget);
     await capturar(tester, '11-receta-de-mas');
+
+    // Lector: un ticket inglés se registra en español y sin libras.
+    await tester.tap(find.byType(BackButton));
+    await asentar(tester);
+    await tocar(tester, find.text('Despensa'));
+    unawaited(
+      GoRouter.of(tester.element(find.byType(Scaffold).first)).push(
+        '/despensa/ticket',
+        extra:
+            'TESCO\nWHOLE MILK 2L 1.45\nCHICKEN BREAST 4.50\n'
+            'Clubcard saving -0.50\nTOTAL £5.45\nVISA £5.45\n'
+            'VAT NO 220430231',
+      ),
+    );
+    for (
+      var i = 0;
+      i < 20 && find.text('Revisar ticket').evaluate().isEmpty;
+      i++
+    ) {
+      await asentar(tester);
+    }
+    await asentar(tester);
+    await capturar(tester, '12-ticket-ingles');
+    expect(find.textContaining('leche entera'), findsOneWidget);
   });
 
   testWidgets('asistente de cocina: de la preparación al final', (

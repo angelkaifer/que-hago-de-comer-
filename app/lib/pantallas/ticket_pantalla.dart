@@ -76,14 +76,20 @@ class _TicketPantallaState extends ConsumerState<TicketPantalla> {
         ticket.cuadra
             ? _Aviso(
                 icono: Icons.check_circle_outline,
-                texto: textos.ticketCuadra(euros(total)),
+                texto: textos.ticketCuadra(importeEn(total, ticket.moneda)),
               )
             : _Aviso(
                 icono: Icons.error_outline,
                 importante: true,
                 texto: diferencia > 0
-                    ? textos.ticketFaltan(euros(diferencia), euros(total))
-                    : textos.ticketSobran(euros(-diferencia), euros(total)),
+                    ? textos.ticketFaltan(
+                        importeEn(diferencia, ticket.moneda),
+                        importeEn(total, ticket.moneda),
+                      )
+                    : textos.ticketSobran(
+                        importeEn(-diferencia, ticket.moneda),
+                        importeEn(total, ticket.moneda),
+                      ),
               ),
       if (fecha != null)
         _Aviso(
@@ -169,6 +175,7 @@ class _TicketPantallaState extends ConsumerState<TicketPantalla> {
                       ),
                     ),
                   _Linea(
+                    moneda: _ticket!.moneda,
                     key: ValueKey(i),
                     linea: _lineas[i],
                     opciones: opciones,
@@ -187,10 +194,11 @@ class _TicketPantallaState extends ConsumerState<TicketPantalla> {
                     ],
                   ),
                 const SizedBox(height: 16),
-                Text(
-                  textos.totalGasto(euros(_total)),
-                  style: tema.textTheme.titleMedium,
-                ),
+                if (_ticket!.moneda == 'EUR')
+                  Text(
+                    textos.totalGasto(euros(_total)),
+                    style: tema.textTheme.titleMedium,
+                  ),
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: _guardando || _lineas.isEmpty ? null : _guardar,
@@ -204,6 +212,7 @@ class _TicketPantallaState extends ConsumerState<TicketPantalla> {
 
 class _Linea extends StatelessWidget {
   const _Linea({
+    required this.moneda,
     required this.linea,
     required this.opciones,
     required this.cambiar,
@@ -211,6 +220,7 @@ class _Linea extends StatelessWidget {
   });
 
   final LineaTicket linea;
+  final String moneda;
   final Map<_Opcion, String> opciones;
   final ValueChanged<LineaTicket> cambiar;
 
@@ -273,7 +283,7 @@ class _Linea extends StatelessWidget {
               enabled: cuenta,
               decoration: InputDecoration(
                 labelText: textos.precio,
-                suffixText: '€',
+                suffixText: simboloMoneda(moneda),
                 isDense: true,
               ),
               keyboardType: const TextInputType.numberWithOptions(

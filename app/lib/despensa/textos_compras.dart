@@ -31,5 +31,26 @@ String nombreCategoria(Textos textos, CategoriaGasto categoria) =>
 ///
 /// Returns:
 ///   El texto.
-String euros(double euros) =>
-    '${euros.toStringAsFixed(2).replaceAll('.', ',')}\u00a0€';
+String euros(double euros) => importeEn(euros, 'EUR');
+
+/// Símbolo de una moneda («€», «£», «$») o su código si no tiene.
+///
+/// Args:
+///   moneda: código ISO 4217.
+///
+/// Returns:
+///   El símbolo.
+String simboloMoneda(String moneda) =>
+    const {'EUR': '€', 'GBP': '£', 'USD': r'$'}[moneda] ?? moneda;
+
+/// Importe con dos decimales y el símbolo de su moneda.
+///
+/// Args:
+///   importe: cantidad.
+///   moneda: código ISO 4217.
+///
+/// Returns:
+///   El texto, p. ej. «3,20 £».
+String importeEn(double importe, String moneda) =>
+    '${importe.toStringAsFixed(2).replaceAll('.', ',')}\u00a0'
+    '${simboloMoneda(moneda)}';
