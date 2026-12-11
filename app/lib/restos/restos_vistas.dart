@@ -394,11 +394,18 @@ class _TarjetaResto extends ConsumerWidget {
           children: [
             InkWell(
               onTap: () => context.push('/receta/${receta.id}'),
-              child: Text(
-                resto.lugar == LugarResto.nevera
-                    ? textos.restoNevera(receta.titulo)
-                    : textos.restoCongelador(receta.titulo),
-                style: tema.textTheme.titleMedium,
+              // Zona táctil mínima de 48 dp (pautas de accesibilidad).
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Text(
+                    resto.lugar == LugarResto.nevera
+                        ? textos.restoNevera(receta.titulo)
+                        : textos.restoCongelador(receta.titulo),
+                    style: tema.textTheme.titleMedium,
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 4),
