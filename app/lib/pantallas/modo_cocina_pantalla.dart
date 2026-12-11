@@ -866,8 +866,9 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
             ),
           ),
         TextButton(
-          onPressed: () => context.pop(),
-          child: Text(textos.volverReceta),
+          // Tras cocinar no tiene sentido volver a la receta: al inicio.
+          onPressed: () => context.go('/hoy'),
+          child: Text(textos.volverInicio),
         ),
       ],
     );

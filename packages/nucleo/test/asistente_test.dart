@@ -254,6 +254,18 @@ void main() {
       final plan = planificar(lentejas);
       final empezar = plan.empezarPara(DateTime(2026, 12, 11, 14));
       expect(empezar.minute % 5, 0);
+      // Diez minutos para servir antes de la hora de comer.
+      expect(
+        empezar.isAfter(
+          DateTime(
+            2026,
+            12,
+            11,
+            14,
+          ).subtract(Duration(minutes: plan.total + 15)),
+        ),
+        isTrue,
+      );
       expect(
         empezar.isBefore(
           DateTime(2026, 12, 11, 14).subtract(Duration(minutes: plan.total)),

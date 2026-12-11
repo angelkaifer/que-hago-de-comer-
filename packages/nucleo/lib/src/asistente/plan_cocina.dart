@@ -132,6 +132,10 @@ class TareaPrevia {
   final int? horas;
 }
 
+/// Minutos entre terminar de cocinar y sentarse a la mesa: emplatar,
+/// poner la mesa y llamar a todos.
+const margenServir = 10;
+
 /// Plan completo de una receta.
 @immutable
 class PlanCocina {
@@ -183,7 +187,7 @@ class PlanCocina {
   ///
   /// Returns:
   ///   La hora de empezar, redondeada a 5 minutos hacia abajo.
-  DateTime empezarPara(DateTime objetivo, {int margen = 5}) {
+  DateTime empezarPara(DateTime objetivo, {int margen = margenServir}) {
     final bruto = objetivo.subtract(Duration(minutes: total + margen));
     return bruto.subtract(
       Duration(minutes: bruto.minute % 5, seconds: bruto.second),
