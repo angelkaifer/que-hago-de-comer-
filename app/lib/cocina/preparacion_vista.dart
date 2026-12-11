@@ -28,6 +28,10 @@ class PreparacionVista extends ConsumerWidget {
     required this.plan,
     required this.seguridad,
     required this.alEmpezar,
+    this.otra,
+    this.combinado,
+    this.despues = false,
+    this.alCambiarDespues,
     super.key,
   });
 
@@ -46,6 +50,18 @@ class PreparacionVista extends ConsumerWidget {
   /// Pasa al primer paso.
   final VoidCallback alEmpezar;
 
+  /// Segundo plato que se cocina a la vez, si lo hay.
+  final Receta? otra;
+
+  /// Plan de los dos platos, si hay segundo plato.
+  final PlanCombinado? combinado;
+
+  /// El segundo plato se sirve 15 minutos después del primero.
+  final bool despues;
+
+  /// Cambia si el segundo plato se sirve después.
+  final ValueChanged<bool>? alCambiarDespues;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textos = Textos.of(context);
@@ -61,8 +77,9 @@ class PreparacionVista extends ConsumerWidget {
     final faltan = probable == null || probable.conocidos.isEmpty
         ? const <String>[]
         : [
-            for (final b in probable.faltan(receta))
-              ?despensa!.catalogo[b]?.nombre,
+            for (final r in [receta, ?otra])
+              for (final b in probable.faltan(r))
+                ?despensa!.catalogo[b]?.nombre,
           ];
     final antes = [
       for (final a in seguridad)
@@ -118,6 +135,37 @@ class PreparacionVista extends ConsumerWidget {
                   style: tema.textTheme.headlineMedium,
                 ),
               ),
+              if ((otra, combinado) case (final o?, final dos?)) ...[
+                const SizedBox(height: 12),
+                Text(
+                  textos.dosPlatos(receta.titulo, o.titulo),
+                  style: tema.textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  textos.usasFuegos(dos.fuegos, dos.horno ? 'si' : 'no'),
+                  style: secundario,
+                ),
+                if (dos.faltaHorno)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                      textos.faltaHorno,
+                      style: tema.textTheme.bodyMedium?.copyWith(
+                        color: c.aviso,
+                      ),
+                    ),
+                  ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(textos.segundoDespues),
+                  subtitle: Text(
+                    textos.segundoDespuesDetalle(receta.titulo, o.titulo),
+                  ),
+                  value: despues,
+                  onChanged: alCambiarDespues,
+                ),
+              ],
               if (ultimaAnotacion(receta.nota) case final nota?) ...[
                 const SizedBox(height: 12),
                 Row(

@@ -156,10 +156,10 @@ class AjustesPantalla extends ConsumerWidget {
               ref.read(modoSencilloProvider.notifier).fijar(activo: v),
             ),
           ),
-          const _TuCocina(),
           TituloBloque(textos.avisos),
           const AvisosSeccion(),
           const _Variedad(),
+          const _TuCocina(),
           TituloBloque(textos.tusDatos),
           Text(textos.tusDatosDetalle),
           ListTile(

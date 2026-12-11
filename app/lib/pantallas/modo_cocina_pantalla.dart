@@ -39,11 +39,16 @@ class DatosCocina {
   ///   raciones: raciones elegidas en la ficha.
   ///   yaApuntada: la receta ya está apuntada como comida de hoy.
   ///   nivel: nivel de detalle de los pasos.
+  ///   otro: segundo plato que se cocina a la vez, si lo hay.
   const DatosCocina({
     required this.raciones,
     this.yaApuntada = false,
     this.nivel = NivelCocina.normal,
+    this.otro,
   });
+
+  /// Segundo plato que se cocina a la vez, si lo hay.
+  final int? otro;
 
   /// Nivel de detalle de los pasos.
   final NivelCocina nivel;
@@ -89,6 +94,7 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
   bool _terminado = false;
   bool _escuchando = false;
   bool _recordando = false;
+  bool _despues = false;
   DateTime? _inicio;
 
   /// Temporizador que se muestra en grande (al ponerlo o al acabar) hasta
@@ -135,30 +141,108 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
     _avisos.cancelar(_idAvisoTemporizador + id).catchError((Object _) {}),
   );
 
-  /// Pasos en el orden del plan, con el de alergias delante si hace falta.
-  List<(PasoVisible, TareaPlan?)> _pasos(Receta receta, PlanCocina? plan) {
-    final alergia = pasoAlergias(
-      ref.watch(alergiasMesaProvider),
-      receta.alergenos,
+  /// Segundo plato, si se cocina a la vez y ya está cargado.
+  Receta? get _otra => switch (widget.datos.otro) {
+    final id? => ref.watch(recetaProvider(id)).value,
+    null => null,
+  };
+
+  /// Receta de cada plato (0 la principal, 1 la segunda).
+  Receta _recetaDe(int plato, Receta receta) =>
+      plato == 1 ? (_otra ?? receta) : receta;
+
+  /// Plan de los dos platos a la vez; null con un solo plato o si alguno
+  /// no tiene guion.
+  PlanCombinado? _combinado(Receta receta) {
+    final otra = _otra;
+    if (otra == null || widget.datos.nivel == NivelCocina.recordatorio) {
+      return null;
+    }
+    final (g1, g2) = (receta.guion, otra.guion);
+    if (g1 == null || g2 == null) return null;
+    final ritmo = ref.watch(ritmoProvider).value ?? 1;
+    return combinar(
+      [(g1, planificar(g1, ritmo: ritmo)), (g2, planificar(g2, ritmo: ritmo))],
+      cocina: ref.watch(cocinaProvider).value ?? const Cocina(),
+      desfase: _despues ? 15 : 0,
     );
+  }
+
+  /// Pasos de una receta en el orden de su plan.
+  List<(PasoVisible, TareaPlan?)> _pasosDe(Receta receta, PlanCocina? plan) {
     final base = switch (receta.guion) {
       final g? => pasosParaNivel(g, widget.datos.nivel),
       null => pasosSencillos(receta.pasos),
     };
-    return [
-      if (alergia != null) (alergia, null),
-      ...pasosDelPlan(base, plan, seguridadDe(receta)),
-    ];
+    return pasosDelPlan(base, plan, seguridadDe(receta));
   }
 
+  /// Pasos en el orden del plan, con el de alergias delante si hace falta.
+  /// Con dos platos, los pasos de los dos se mezclan por su hora.
+  List<(PasoVisible, TareaPlan?, int)> _pasos(Receta receta, PlanCocina? plan) {
+    final otra = _otra;
+    final alergia = pasoAlergias(ref.watch(alergiasMesaProvider), {
+      ...receta.alergenos,
+      ...?otra?.alergenos,
+    });
+    final combinado = _combinado(receta);
+    final lista = <(PasoVisible, TareaPlan?, int)>[];
+    if (combinado == null || otra == null) {
+      lista.addAll([for (final (p, t) in _pasosDe(receta, plan)) (p, t, 0)]);
+    } else {
+      final uno = _pasosDe(receta, combinado.planes[0]);
+      final dos = _pasosDe(otra, combinado.planes[1]);
+      // Un paso sin hora va a la hora del anterior de su plato.
+      List<(PasoVisible, TareaPlan?, int, int)> conHora(
+        List<(PasoVisible, TareaPlan?)> pasos,
+        int plato,
+      ) {
+        var hora = 0;
+        return [
+          for (final (p, t) in pasos) (p, t, plato, hora = t?.inicio ?? hora),
+        ];
+      }
+
+      final todos = [...conHora(uno, 0), ...conHora(dos, 1)];
+      // Orden estable: por hora y, a la misma hora, primero el plato 0.
+      final orden = [for (var i = 0; i < todos.length; i++) i]
+        ..sort((a, b) {
+          final x = todos[a].$4 - todos[b].$4;
+          return x != 0 ? x : a - b;
+        });
+      lista.addAll([
+        for (final i in orden) (todos[i].$1, todos[i].$2, todos[i].$3),
+      ]);
+    }
+    return [if (alergia != null) (alergia, null, 0), ...lista];
+  }
+
+  /// Plan del plato principal (o de los dos juntos, para el resumen).
   PlanCocina? _plan(Receta receta) {
     if (widget.datos.nivel == NivelCocina.recordatorio) return null;
+    final combinado = _combinado(receta);
+    if (combinado != null) {
+      return PlanCocina(
+        tareas: [for (final t in combinado.tareas) t.tarea],
+        avisos: [for (final p in combinado.planes) ...p.avisos],
+        previas: [for (final p in combinado.planes) ...p.previas],
+        enSerie: combinado.porSeparado,
+      );
+    }
     return planDe(
       receta,
       ref.watch(ritmoProvider).value ?? 1,
       cocina: ref.watch(cocinaProvider).value ?? const Cocina(),
     );
   }
+
+  /// Plan de un plato con las horas del plan común.
+  PlanCocina? _planDe(int plato, Receta receta) =>
+      _combinado(receta)?.planes[plato] ?? _plan(receta);
+
+  /// Nombre corto del plato para los relojes y la voz; vacío con un plato.
+  String _prefijo(int plato, Receta receta) =>
+      _otra == null ? '' : '${_recetaDe(plato, receta).titulo}: ';
 
   void _alternarReloj(
     int id,
@@ -243,15 +327,17 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
             ),
           ),
     );
-    unawaited(
-      ref
-          .read(anotarGestoProvider)
-          .cocinada(
-            receta.id,
-            ref.read(presentesProvider),
-            Dia.de(ref.read(relojProvider).ahora()),
-          ),
-    );
+    for (final r in [receta, ?_otra]) {
+      unawaited(
+        ref
+            .read(anotarGestoProvider)
+            .cocinada(
+              r.id,
+              ref.read(presentesProvider),
+              Dia.de(ref.read(relojProvider).ahora()),
+            ),
+      );
+    }
     final inicio = _inicio;
     if (plan != null && inicio != null) {
       final real = ref.read(relojProvider).ahora().difference(inicio).inMinutes;
@@ -310,8 +396,7 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
     final textos = Textos.of(context);
     final plan = _plan(receta);
     final pasos = _pasos(receta, plan);
-    final (paso, tarea) = pasos[_paso.clamp(0, pasos.length - 1)];
-    final factor = widget.datos.raciones / receta.raciones;
+    final (paso, tarea, _) = pasos[_paso.clamp(0, pasos.length - 1)];
     void decir(String t) => unawaited(_voz.leer(t));
     switch (orden) {
       case Siguiente():
@@ -351,8 +436,9 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
         _asegurarTic();
       case Cantidad(:final ingrediente):
         final lineas = [
-          for (final l in receta.ingredientes)
-            escalarIngrediente(l.texto, factor),
+          for (final r in [receta, ?_otra])
+            for (final l in r.ingredientes)
+              escalarIngrediente(l.texto, widget.datos.raciones / r.raciones),
         ];
         decir(
           lineaDeCantidad(ingrediente, lineas) ?? textos.noLoVeo(ingrediente),
@@ -366,14 +452,18 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
     }
   }
 
-  void _leerPaso(List<(PasoVisible, TareaPlan?)> pasos, int i) {
-    final (paso, _) = pasos[i.clamp(0, pasos.length - 1)];
+  void _leerPaso(List<(PasoVisible, TareaPlan?, int)> pasos, int i) {
+    final (paso, _, plato) = pasos[i.clamp(0, pasos.length - 1)];
     final textos = Textos.of(context);
+    final receta = ref.read(recetaProvider(widget.id)).value;
     unawaited(
       _voz.leer(
         [
           '${textos.pasoDe(i + 1, pasos.length)}.',
-          paso.texto,
+          if (receta != null)
+            _prefijo(plato, receta) + paso.texto
+          else
+            paso.texto,
           ?paso.listoCuando,
           ...paso.criticos,
         ].join(' '),
@@ -384,7 +474,7 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
   /// Qué hacer durante la espera del paso actual: la siguiente tarea
   /// adelantada, o lo que propone la receta.
   String? _mientras(
-    List<(PasoVisible, TareaPlan?)> pasos,
+    List<(PasoVisible, TareaPlan?, int)> pasos,
     int i,
     PasoVisible paso,
     TareaPlan? tarea,
@@ -392,7 +482,7 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
   ) {
     if (tarea == null || tarea.tipo == TipoTarea.activa) return null;
     if (i + 1 < pasos.length) {
-      final (siguiente, t) = pasos[i + 1];
+      final (siguiente, t, _) = pasos[i + 1];
       if (t?.durante == tarea.paso) return siguiente.texto;
     }
     return paso.mientras ??
@@ -421,7 +511,10 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
             centerTitle: true,
             title: Text(
               [
-                r?.titulo ?? '',
+                if (_otra case final o?)
+                  textos.dosPlatos(r?.titulo ?? '', o.titulo)
+                else
+                  r?.titulo ?? '',
                 textos.raciones(widget.datos.raciones),
               ].join(' · '),
               style: Theme.of(context).textTheme.bodyMedium
@@ -487,13 +580,22 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
                       )
                     : _terminado
                     ? _fin(context, receta)
+                    : widget.datos.otro != null && _otra == null
+                    ? const Center(child: CircularProgressIndicator())
                     : _preparando
                     ? PreparacionVista(
                         receta: receta,
                         raciones: widget.datos.raciones,
                         plan: _plan(receta),
-                        seguridad: seguridadDe(receta),
+                        seguridad: [
+                          ...seguridadDe(receta),
+                          if (_otra case final o?) ...seguridadDe(o),
+                        ],
                         alEmpezar: _empezar,
+                        otra: _otra,
+                        combinado: _combinado(receta),
+                        despues: _despues,
+                        alCambiarDespues: (v) => setState(() => _despues = v),
                       )
                     : _pasoActual(context, receta),
               ),
@@ -509,22 +611,26 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
     final pasos = _pasos(receta, plan);
     final total = pasos.length;
     final indice = _paso.clamp(0, total - 1);
-    final (paso, tarea) = pasos[indice];
+    final (paso, tarea, plato) = pasos[indice];
     final texto = paso.texto;
-    final factor = widget.datos.raciones / receta.raciones;
-    final lineas = [for (final l in receta.ingredientes) l.texto];
+    final suya = _recetaDe(plato, receta);
+    final planSuyo = _planDe(plato, receta);
+    final factor = widget.datos.raciones / suya.raciones;
+    final lineas = [for (final l in suya.ingredientes) l.texto];
     final usa = cantidadesDe(paso, lineas, factor);
     final duracion = duracionDe(paso);
     final ultimo = indice == total - 1;
     final relojes = ref.watch(temporizadoresProvider);
-    final idReloj = tarea?.paso ?? 1000 + indice;
-    final nombreReloj = tarea?.fase ?? textos.pasoN(indice + 1);
+    // Cada plato tiene sus relojes: el del segundo va en otra centena.
+    final idReloj = plato * 5000 + (tarea?.paso ?? 1000 + indice);
+    final nombreReloj =
+        _prefijo(plato, receta) + (tarea?.fase ?? textos.pasoN(indice + 1));
     final relojAqui = relojes.where((t) => t.id == idReloj).firstOrNull;
     final mostrado = relojAqui?.restante ?? duracion;
     final mientras = _mientras(pasos, indice, paso, tarea, textos);
     final durante = tarea?.durante == null
         ? null
-        : plan?.tareas.where((t) => t.paso == tarea!.durante).firstOrNull;
+        : planSuyo?.tareas.where((t) => t.paso == tarea!.durante).firstOrNull;
     final avisos = [
       for (final a in plan?.avisos ?? const <AvisoPlan>[])
         if (tarea != null &&
@@ -533,7 +639,9 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
                 (pasos[indice + 1].$2?.inicio ?? 1 << 30) > a.minuto))
           a.texto,
     ];
-    final siguiente = ultimo ? null : pasos[indice + 1].$1.texto;
+    final siguiente = ultimo
+        ? null
+        : _prefijo(pasos[indice + 1].$3, receta) + pasos[indice + 1].$1.texto;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -625,6 +733,17 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
                           child: Text(a, style: tema.textTheme.titleMedium),
                         ),
                       ],
+                    ),
+                  ),
+                if (_otra != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text(
+                      suya.titulo.toUpperCase(),
+                      style: tema.textTheme.labelLarge?.copyWith(
+                        color: plato == 0 ? c.aviso : c.positivo,
+                        letterSpacing: 0.6,
+                      ),
                     ),
                   ),
                 if (paso.fase case final f?)

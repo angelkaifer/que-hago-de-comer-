@@ -141,6 +141,34 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
     if (apunte != null && mounted) setState(() => _apunte = apunte);
   }
 
+  /// Elige un segundo plato y cocina los dos a la vez.
+  Future<void> _conOtro(int raciones, NivelCocina nivel) async {
+    if (!await _hayQuien() || !mounted) return;
+    final recetas = await ref.read(recetasProvider.future);
+    if (!mounted) return;
+    final otro = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => _ElegirOtroPlato(
+        recetas: [
+          for (final r in recetas)
+            if (r.id != widget.id && r.guion != null && !r.archivada) r,
+        ],
+      ),
+    );
+    if (otro == null || !mounted) return;
+    final apunte = await context.push<Apunte>(
+      '/receta/${widget.id}/cocinar',
+      extra: DatosCocina(
+        raciones: raciones,
+        yaApuntada: _apunte != null,
+        nivel: nivel,
+        otro: otro,
+      ),
+    );
+    if (apunte != null && mounted) setState(() => _apunte = apunte);
+  }
+
   Future<void> _archivar() async {
     final receta = await ref.read(recetaProvider(widget.id).future);
     if (receta == null) return;
@@ -327,15 +355,35 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size.fromHeight(56),
-                      ),
-                      onPressed: receta.pasos.isEmpty
-                          ? null
-                          : () => _empezar(raciones, nivel),
-                      icon: const Icon(Icons.play_arrow_rounded),
-                      label: Text(textos.empezarCocinar),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(56),
+                            ),
+                            onPressed: receta.pasos.isEmpty
+                                ? null
+                                : () => _empezar(raciones, nivel),
+                            icon: const Icon(Icons.play_arrow_rounded),
+                            label: Text(textos.empezarCocinar),
+                          ),
+                        ),
+                        if (receta.guion != null) ...[
+                          const SizedBox(width: 8),
+                          Tooltip(
+                            message: textos.cocinarConOtro,
+                            child: OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(0, 56),
+                              ),
+                              onPressed: () => _conOtro(raciones, nivel),
+                              icon: const Icon(Icons.add),
+                              label: Text(textos.otroPlato),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                     const SizedBox(height: 4),
                     if (_apunte case final a?)
@@ -1001,6 +1049,67 @@ class _QuienCocina extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// Lista con buscador para elegir el segundo plato.
+class _ElegirOtroPlato extends StatefulWidget {
+  const _ElegirOtroPlato({required this.recetas});
+
+  final List<Receta> recetas;
+
+  @override
+  State<_ElegirOtroPlato> createState() => _ElegirOtroPlatoEstado();
+}
+
+class _ElegirOtroPlatoEstado extends State<_ElegirOtroPlato> {
+  String _filtro = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    final f = normalizar(_filtro);
+    final lista = [
+      for (final r in widget.recetas)
+        if (f.isEmpty || normalizar(r.titulo).contains(f)) r,
+    ]..sort((a, b) => normalizar(a.titulo).compareTo(normalizar(b.titulo)));
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.75,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Text(
+                textos.cocinarConOtro,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
+                autofocus: false,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: textos.buscarPlato,
+                ),
+                onChanged: (v) => setState(() => _filtro = v),
+              ),
+            ),
+            Expanded(
+              child: ListView.builder(
+                itemCount: lista.length,
+                itemBuilder: (context, i) => ListTile(
+                  title: Text(lista[i].titulo),
+                  subtitle: Text(textos.minutos(lista[i].minutos)),
+                  onTap: () => Navigator.of(context).pop(lista[i].id),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

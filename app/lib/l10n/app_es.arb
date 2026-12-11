@@ -1544,5 +1544,43 @@
         "type": "String"
       }
     }
+  },
+  "otroPlato": "Otro plato",
+  "cocinarConOtro": "Cocinar a la vez con otro plato",
+  "buscarPlato": "Buscar plato",
+  "dosPlatos": "{a} y {b} a la vez",
+  "usasFuegos": "Usas {fuegos, plural, =0{solo el horno} =1{1 fuego} other{{fuegos} fuegos}}{horno, select, si{ y el horno} other{}}.",
+  "faltaHorno": "Uno de los platos necesita horno y en «Tu cocina» dice que no tienes.",
+  "segundoDespues": "Servir el segundo 15 min después",
+  "segundoDespuesDetalle": "Para comer primero {a} y luego {b}, recién hecho.",
+  "@dosPlatos": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
+  },
+  "@usasFuegos": {
+    "placeholders": {
+      "fuegos": {
+        "type": "int"
+      },
+      "horno": {
+        "type": "String"
+      }
+    }
+  },
+  "@segundoDespuesDetalle": {
+    "placeholders": {
+      "a": {
+        "type": "String"
+      },
+      "b": {
+        "type": "String"
+      }
+    }
   }
 }
