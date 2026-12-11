@@ -36,32 +36,50 @@ class EscuchaDispositivo implements Escucha {
   final _stt = SpeechToText();
   bool? _listo;
   String? _error;
+  String? _parcial;
+  String? _locale;
+  Completer<String?>? _hecho;
 
   @override
   Future<(String?, FalloEscucha?)> escuchar() async {
     try {
-      _listo ??= await _stt.initialize(onError: (e) => _error = e.errorMsg);
+      _listo ??= await _stt.initialize(
+        onError: (e) => _error = e.errorMsg,
+        onStatus: (estado) {
+          // Algunos motores terminan sin enviar un resultado «final»: al
+          // dejar de escuchar se da por buena la última frase parcial.
+          if ((estado == SpeechToText.doneStatus ||
+                  estado == SpeechToText.notListeningStatus) &&
+              !(_hecho?.isCompleted ?? true)) {
+            Future<void>.delayed(const Duration(milliseconds: 400), () {
+              if (!(_hecho?.isCompleted ?? true)) _hecho!.complete(_parcial);
+            });
+          }
+        },
+      );
       _error = null;
+      _parcial = null;
       if (_listo != true) return (null, FalloEscucha.sinPermiso);
-      final hecho = Completer<String?>();
+      final hecho = _hecho = Completer<String?>();
       await _stt.listen(
         onResult: (r) {
+          if (r.recognizedWords.trim().isNotEmpty) _parcial = r.recognizedWords;
           if (r.finalResult && !hecho.isCompleted) {
             hecho.complete(r.recognizedWords);
           }
         },
         listenOptions: SpeechListenOptions(
-          localeId: 'es_ES',
+          localeId: await _idioma(),
           onDevice: true,
-          partialResults: false,
-          listenFor: const Duration(seconds: 6),
-          pauseFor: const Duration(seconds: 2),
+          partialResults: true,
+          listenFor: const Duration(seconds: 8),
+          pauseFor: const Duration(seconds: 3),
           cancelOnError: true,
         ),
       );
       final texto = await hecho.future.timeout(
-        const Duration(seconds: 8),
-        onTimeout: () => null,
+        const Duration(seconds: 12),
+        onTimeout: () => _parcial,
       );
       if (texto == null || texto.trim().isEmpty) {
         final e = _error ?? '';
@@ -78,6 +96,26 @@ class EscuchaDispositivo implements Escucha {
     } on Object {
       return (null, FalloEscucha.noDisponible);
     }
+  }
+
+  /// Idioma de reconocimiento: español de España si el móvil lo tiene;
+  /// si no, la primera variante de español disponible.
+  Future<String> _idioma() async {
+    if (_locale != null) return _locale!;
+    var elegido = 'es_ES';
+    try {
+      final ids = [for (final l in await _stt.locales()) l.localeId];
+      String? norma(String id) => id.replaceAll('-', '_');
+      if (!ids.map(norma).contains('es_ES')) {
+        final es = ids.where((i) => i.toLowerCase().startsWith('es'));
+        if (es.isNotEmpty) elegido = es.first;
+      } else {
+        elegido = ids.firstWhere((i) => norma(i) == 'es_ES');
+      }
+    } on Object {
+      // Sin lista de idiomas: se usa es_ES.
+    }
+    return _locale = elegido;
   }
 
   @override
