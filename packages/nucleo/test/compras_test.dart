@@ -75,18 +75,19 @@ TARJETA 9,75
       expect(lineas[1].categoria, CategoriaGasto.carne);
       expect(lineas[2].destino, DestinoLinea.drogueria);
       expect(lineas[3].categoria, CategoriaGasto.menaje);
-      // Nada se pierde en silencio: lo que no es producto, a revisar.
-      expect(todas.where((l) => l.revisar).map((l) => l.texto), [
-        'MERCADONA S.A.',
-        'TOTAL 9,75',
-        'TARJETA 9,75',
-      ]);
+      // Nada se pierde en silencio: lo que no es producto, a los datos.
+      final ticket = analizarTicket(texto, _catalogo);
+      expect(ticket.datos, ['MERCADONA S.A.', 'TOTAL 9,75', 'TARJETA 9,75']);
+      expect(ticket.tienda, 'MERCADONA S.A.');
+      expect(ticket.total, 9.75);
+      expect(ticket.cuadra, isTrue);
+      expect(ticket.moneda, 'EUR');
 
       final gastos = gastosDeTicket(todas, Dia(2026, 12, 10));
       expect(gastos.map((g) => g.importe), [0.95, 4.5, 1.1]);
     });
 
-    test('teléfono, fecha y operación van a revisar; lee las unidades', () {
+    test('teléfono, fecha y operación van a los datos; lee las unidades', () {
       const texto = '''
 TELEFONO: 964234
 22/03/2022 19:07 OP
@@ -99,14 +100,11 @@ TELEFONO: 964234
         ('AGUA MINERAL', 2, 0.9),
         ('COLOMBIA ALU', 1, 3.15),
       ]);
-      expect(lineas.where((l) => l.revisar).map((l) => l.texto), [
-        'TELEFONO: 964234',
-        '22/03/2022 19:07 OP',
-      ]);
-      expect(
-        lineas.where((l) => l.revisar).map((l) => l.destino),
-        everyElement(DestinoLinea.ninguno),
-      );
+      final ticket = analizarTicket(texto, _catalogo, hoy: Dia(2026, 12, 11));
+      expect(ticket.datos, ['TELEFONO: 964234', '22/03/2022 19:07 OP']);
+      expect(ticket.fecha, Dia(2022, 3, 22));
+      expect(ticket.tienda, isNull);
+      expect(ticket.total, isNull);
     });
 
     test('rehace los renglones juntando lo que está a la misma altura', () {
@@ -331,6 +329,78 @@ TELEFONO: 964234
       expect(separarArticulos('leche entera', _catalogo), ['leche entera']);
       expect(separarArticulos('leche', _catalogo), ['leche']);
       expect(separarArticulos(' , ', _catalogo), isEmpty);
+    });
+  });
+  group('tickets de cualquier sitio', () {
+    test('ticket inglés: se traduce, en libras y con descuento', () {
+      const texto = '''
+TESCO
+Superstore Main Street
+WHOLE MILK 2L 1.45
+CHICKEN BREAST 4.50
+Clubcard saving -0.50
+TOMATOES 0.456 kg
+0.456 kg @ £2.20/kg 1.00
+TOTAL £6.45
+VISA £6.45
+VAT NO 220430231
+''';
+      final ticket = analizarTicket(texto, _catalogo, hoy: Dia(2026, 12, 11));
+      expect(ticket.idioma, Idioma.en);
+      expect(ticket.moneda, 'GBP');
+      expect(ticket.tienda, 'TESCO');
+      final productos = [...ticket.lineas.where((l) => !l.revisar)];
+      expect(productos.map((l) => (l.texto, l.importe, l.baseId)), [
+        ('leche entera 2L', 1.45, 1),
+        ('pechuga de pollo', 4.0, 2),
+        ('tomate 0.456 kg', 1.0, 3),
+      ]);
+      expect(productos.first.original, 'WHOLE MILK 2L');
+      expect(ticket.total, 6.45);
+      expect(ticket.cuadra, isTrue);
+      expect(ticket.datos, contains('VAT NO 220430231'));
+    });
+
+    test('ticket alemán con fecha y suma que no cuadra', () {
+      const texto = '''
+REWE Markt GmbH
+MILCH 1,09
+BROT 2,49
+SUMME 4,58
+BAR 5,00
+RÜCKGELD 0,42
+Datum 21.11.26
+''';
+      final ticket = analizarTicket(texto, _catalogo, hoy: Dia(2026, 12, 11));
+      expect(ticket.idioma, Idioma.de);
+      expect(ticket.moneda, 'EUR');
+      expect(ticket.fecha, Dia(2026, 11, 21));
+      final productos = [...ticket.lineas.where((l) => !l.revisar)];
+      expect(productos.map((l) => l.texto), ['leche', 'pan']);
+      expect(ticket.total, 4.58);
+      expect(ticket.diferencia, 1.0);
+      expect(ticket.cuadra, isFalse);
+    });
+
+    test('lo extranjero que no se reconoce va a revisar, no se pierde', () {
+      const texto =
+          'the shop\nTHANK YOU\nFLORP WIDGET 3.00\nTOTAL 3.00\n'
+          'CASH 5.00\nCHANGE 2.00';
+      final ticket = analizarTicket(texto, _catalogo);
+      expect(ticket.idioma, Idioma.en);
+      final revisar = ticket.lineas.where((l) => l.revisar).toList();
+      expect(revisar.single.texto, 'FLORP WIDGET');
+      expect(revisar.single.importe, 3.0);
+    });
+
+    test('importes con separador de miles y fecha futura descartada', () {
+      final ticket = analizarTicket(
+        'TELEVISOR 1.234,56\n01/01/2030\n',
+        _catalogo,
+        hoy: Dia(2026, 12, 11),
+      );
+      expect(ticket.lineas.first.importe, 1234.56);
+      expect(ticket.fecha, isNull);
     });
   });
 }

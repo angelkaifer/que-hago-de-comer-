@@ -43,6 +43,7 @@ export 'src/dominio/restos.dart';
 export 'src/dominio/resumen_mes.dart';
 export 'src/importacion/documento.dart';
 export 'src/importacion/html.dart';
+export 'src/importacion/idiomas.dart';
 export 'src/importacion/lector_recetas.dart';
 export 'src/importacion/lector_schema_org.dart'
     show adivinarGrupo, fotoDePagina, leerRecetaSchemaOrg, minutosIso8601;
@@ -55,4 +56,5 @@ export 'src/motor/propuesta.dart';
 export 'src/puertos/cliente_web.dart';
 export 'src/puertos/reloj.dart';
 export 'src/puertos/repositorios.dart';
+export 'src/puertos/traductor.dart';
 export 'src/recetario/recetario.dart';
