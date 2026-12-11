@@ -1185,7 +1185,7 @@
   "siSiempreHay": "Sí, casi siempre",
   "terminarPorAhora": "Terminar por ahora",
   "verListaCompleta": "Ver la lista completa",
-  "repasoUnaAUna": "Repasar una a una",
+  "repasoUnaAUna": "Ir de una en una, como la primera vez",
   "repasoProgreso": "{n} de {total}",
   "@repasoProgreso": {
     "placeholders": {
@@ -1374,5 +1374,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "siempreAyudaGestos": "Desliza a la derecha si siempre hay; a la izquierda si no."
 }

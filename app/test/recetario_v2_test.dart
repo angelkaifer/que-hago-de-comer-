@@ -135,9 +135,21 @@ void main() {
     expect(find.text('¡Listo! 1 cosa que siempre hay'), findsOneWidget);
     await tocar(tester, find.text('Ver la lista completa'));
     expect(find.text('1 marcado'), findsOneWidget);
+    // «Atrás» vuelve a donde estaba, sin perder lo marcado.
+    await tocar(tester, find.byType(BackButton));
+    expect(find.text('¡Listo! 1 cosa que siempre hay'), findsOneWidget);
+    await tocar(tester, find.text('Ver la lista completa'));
+    expect(find.text('Ir de una en una, como la primera vez'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'arroz');
     await asentar(tester);
-    await tocar(tester, find.widgetWithText(FilterChip, 'arroz'));
+    // Deslizar a la derecha: sí, siempre hay.
+    await tester.drag(find.text('Arroz'), const Offset(500, 0));
+    await asentar(tester);
+    expect(find.text('2 marcados'), findsOneWidget);
+    await tester.drag(find.text('Arroz'), const Offset(-500, 0));
+    await asentar(tester);
+    expect(find.text('1 marcado'), findsOneWidget);
+    await tocar(tester, find.text('Arroz'));
     expect(find.text('2 marcados'), findsOneWidget);
     await tocar(tester, find.text('Guardar'));
 

@@ -467,11 +467,18 @@ class _SiempreState extends ConsumerState<DespensaSiemprePantalla> {
   bool? _lista;
   int _actual = 0;
 
+  /// La lista se abrió desde el repaso: «atrás» vuelve a la misma pregunta.
+  bool _desdeRepaso = false;
+
   Future<void> _guardar() async {
     await ref
         .read(gestionarDespensaProvider)
         .fijarSiempre(_marcados ?? {}, Dia.de(ref.read(relojProvider).ahora()));
     ref.invalidate(despensaProvider);
+    if (!mounted) return;
+    // Guardar sí sale de la pantalla, aunque la lista viniera del repaso.
+    setState(() => _desdeRepaso = false);
+    await WidgetsBinding.instance.endOfFrame;
     if (mounted) context.pop();
   }
 
@@ -512,14 +519,29 @@ class _SiempreState extends ConsumerState<DespensaSiemprePantalla> {
     final marcados = _marcados ??= {for (final b in estado.siempre) b.id};
     // La primera vez, una pregunta cada vez; si ya hay algo, la lista.
     final lista = _lista ??= marcados.isNotEmpty;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(textos.despensaSiempre),
-        actions: [TextButton(onPressed: _guardar, child: Text(textos.guardar))],
+    return PopScope(
+      // Desde la lista abierta en mitad del repaso, «atrás» vuelve a la
+      // pregunta en la que estaba, con lo marcado guardado.
+      canPop: !(lista && _desdeRepaso),
+      onPopInvokedWithResult: (salio, _) {
+        if (!salio) {
+          setState(() {
+            _lista = false;
+            _desdeRepaso = false;
+          });
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(textos.despensaSiempre),
+          actions: [
+            TextButton(onPressed: _guardar, child: Text(textos.guardar)),
+          ],
+        ),
+        body: lista
+            ? _listaCompleta(context, catalogo, marcados)
+            : _repaso(context, _orden(catalogo, recetas), marcados),
       ),
-      body: lista
-          ? _listaCompleta(context, catalogo, marcados)
-          : _repaso(context, _orden(catalogo, recetas), marcados),
     );
   }
 
@@ -534,7 +556,10 @@ class _SiempreState extends ConsumerState<DespensaSiemprePantalla> {
         ? orden.length
         : preguntasRepaso;
     final cambiarALista = TextButton.icon(
-      onPressed: () => setState(() => _lista = true),
+      onPressed: () => setState(() {
+        _lista = true;
+        _desdeRepaso = true;
+      }),
       icon: const Icon(Icons.list),
       label: Text(textos.verListaCompleta),
     );
@@ -640,6 +665,8 @@ class _SiempreState extends ConsumerState<DespensaSiemprePantalla> {
           final basico = (b.basico ? 1 : 0) - (a.basico ? 1 : 0);
           return basico != 0 ? basico : a.nombre.compareTo(b.nombre);
         });
+    void marcar(IngredienteBase b, {required bool hay}) =>
+        setState(() => hay ? marcados.add(b.id) : marcados.remove(b.id));
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
@@ -652,36 +679,90 @@ class _SiempreState extends ConsumerState<DespensaSiemprePantalla> {
           ),
           onChanged: (v) => setState(() => _filtro = v),
         ),
-        const SizedBox(height: 12),
+        // Para quien se agobia con tanta lista: el repaso de la primera vez.
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => setState(() {
+              _lista = false;
+              _desdeRepaso = false;
+              _actual = 0;
+            }),
+            icon: const Icon(Icons.quiz_outlined),
+            label: Text(textos.repasoUnaAUna),
+          ),
+        ),
         Text(
           textos.despensaMarcados(marcados.length),
           style: tema.textTheme.labelLarge,
         ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final b in visibles)
-              FilterChip(
-                label: Text(b.nombre),
-                selected: marcados.contains(b.id),
-                onSelected: (si) => setState(
-                  () => si ? marcados.add(b.id) : marcados.remove(b.id),
-                ),
-              ),
-          ],
+        Text(
+          textos.siempreAyudaGestos,
+          style: tema.textTheme.bodySmall?.copyWith(
+            color: tema.colorScheme.onSurfaceVariant,
+          ),
         ),
-        const SizedBox(height: 16),
-        TextButton.icon(
-          onPressed: () => setState(() {
-            _lista = false;
-            _actual = 0;
-          }),
-          icon: const Icon(Icons.quiz_outlined),
-          label: Text(textos.repasoUnaAUna),
-        ),
+        const SizedBox(height: 4),
+        for (final b in visibles)
+          // Deslizar como en la lista de la compra: derecha = sí, siempre
+          // hay; izquierda = no. La fila no se va: solo cambia la marca.
+          Dismissible(
+            key: ValueKey('siempre-${b.id}'),
+            background: _FondoGesto(
+              color: tema.colorScheme.primaryContainer,
+              icono: Icons.check,
+              texto: textos.siSiempreHay,
+              alineacion: Alignment.centerLeft,
+            ),
+            secondaryBackground: _FondoGesto(
+              color: tema.colorScheme.surfaceContainerHighest,
+              icono: Icons.close,
+              texto: textos.no,
+              alineacion: Alignment.centerRight,
+            ),
+            confirmDismiss: (direccion) async {
+              marcar(b, hay: direccion == DismissDirection.startToEnd);
+              return false;
+            },
+            child: CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: marcados.contains(b.id),
+              title: Text(nombreLegible(b)),
+              onChanged: (si) => marcar(b, hay: si ?? false),
+            ),
+          ),
       ],
     );
   }
+}
+
+/// Fondo que se ve al deslizar una fila.
+class _FondoGesto extends StatelessWidget {
+  const _FondoGesto({
+    required this.color,
+    required this.icono,
+    required this.texto,
+    required this.alineacion,
+  });
+
+  final Color color;
+  final IconData icono;
+  final String texto;
+  final Alignment alineacion;
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: color,
+    child: Align(
+      alignment: alineacion,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [Icon(icono), const SizedBox(width: 8), Text(texto)],
+        ),
+      ),
+    ),
+  );
 }
