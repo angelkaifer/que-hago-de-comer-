@@ -1,4 +1,5 @@
 // Herramienta de revisión: imprime el plan de tiempos de cada guion de serie.
+// ignore_for_file: avoid_print
 import 'package:datos/src/semilla/guiones_carne_huevo.dart';
 import 'package:datos/src/semilla/guiones_legumbre_pasta.dart';
 import 'package:datos/src/semilla/guiones_muestra.dart';
