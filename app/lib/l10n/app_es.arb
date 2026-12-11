@@ -1529,5 +1529,20 @@
       }
     }
   },
-  "fotoTicket": "Foto del ticket"
+  "fotoTicket": "Foto del ticket",
+  "tuCocina": "Tu cocina",
+  "tuCocinaDetalle": "{fuegos, plural, =1{1 fuego} other{{fuegos} fuegos}} · {horno, select, si{con horno} other{sin horno}}",
+  "tuCocinaAyuda": "El asistente reparte los pasos entre tus fuegos y el horno para que tardes menos.",
+  "fuegos": "Fuegos",
+  "hayHorno": "Tengo horno",
+  "@tuCocinaDetalle": {
+    "placeholders": {
+      "fuegos": {
+        "type": "int"
+      },
+      "horno": {
+        "type": "String"
+      }
+    }
+  }
 }

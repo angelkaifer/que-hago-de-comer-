@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
 
 import '../ajustes/servicios.dart';
+import '../ajustes/tu_cocina.dart';
 import '../cocina/apuntar.dart';
 import '../cocina/asistente.dart';
 import '../cocina/escucha.dart';
@@ -152,7 +153,11 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
 
   PlanCocina? _plan(Receta receta) {
     if (widget.datos.nivel == NivelCocina.recordatorio) return null;
-    return planDe(receta, ref.watch(ritmoProvider).value ?? 1);
+    return planDe(
+      receta,
+      ref.watch(ritmoProvider).value ?? 1,
+      cocina: ref.watch(cocinaProvider).value ?? const Cocina(),
+    );
   }
 
   void _alternarReloj(

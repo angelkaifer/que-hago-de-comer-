@@ -9,6 +9,7 @@ import '../ajustes/avisos.dart';
 import '../ajustes/modo_sencillo.dart';
 import '../ajustes/preferencia_tema.dart';
 import '../ajustes/servicios.dart';
+import '../ajustes/tu_cocina.dart';
 import '../ajustes/variedad.dart';
 import '../comun/cargando.dart';
 import '../comun/reloj.dart';
@@ -155,6 +156,7 @@ class AjustesPantalla extends ConsumerWidget {
               ref.read(modoSencilloProvider.notifier).fijar(activo: v),
             ),
           ),
+          const _TuCocina(),
           TituloBloque(textos.avisos),
           const AvisosSeccion(),
           const _Variedad(),
@@ -249,6 +251,45 @@ class _Variedad extends ConsumerWidget {
         Text(
           textos.variedadEjemplo(v.plato, v.grupo),
           style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+}
+
+/// Fuegos y horno de la cocina, para el plan de tiempos.
+class _TuCocina extends ConsumerWidget {
+  const _TuCocina();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final textos = Textos.of(context);
+    final cocina = ref.watch(cocinaProvider).value ?? const Cocina();
+    void fijar(Cocina c) =>
+        unawaited(ref.read(cocinaProvider.notifier).fijar(c));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TituloBloque(textos.tuCocina),
+        Text(textos.tuCocinaAyuda),
+        const SizedBox(height: 12),
+        Text(textos.fuegos, style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 6),
+        SegmentedButton<int>(
+          showSelectedIcon: false,
+          segments: [
+            for (var n = 1; n <= 6; n++)
+              ButtonSegment(value: n, label: Text('$n')),
+          ],
+          selected: {cocina.fuegos},
+          onSelectionChanged: (s) =>
+              fijar(Cocina(fuegos: s.single, horno: cocina.horno)),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(textos.hayHorno),
+          value: cocina.horno,
+          onChanged: (v) => fijar(Cocina(fuegos: cocina.fuegos, horno: v)),
         ),
       ],
     );
