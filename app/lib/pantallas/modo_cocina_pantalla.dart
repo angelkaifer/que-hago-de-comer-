@@ -10,6 +10,7 @@ import '../ajustes/servicios.dart';
 import '../cocina/apuntar.dart';
 import '../cocina/asistente.dart';
 import '../cocina/escucha.dart';
+import '../cocina/fin_cocina.dart';
 import '../cocina/formato.dart';
 import '../cocina/pantalla_encendida.dart';
 import '../cocina/preparacion_vista.dart';
@@ -25,7 +26,6 @@ import '../l10n/app_localizations.dart';
 import '../recetas/nivel.dart';
 import '../recetas/paso_guiado_vista.dart';
 import '../restos/restos.dart';
-import '../restos/restos_vistas.dart';
 import '../tema/paleta.dart';
 import '../tema/tema.dart';
 
@@ -87,7 +87,12 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
   bool _preparando = true;
   bool _terminado = false;
   bool _escuchando = false;
+  bool _recordando = false;
   DateTime? _inicio;
+
+  /// Temporizador que se muestra en grande (al ponerlo o al acabar) hasta
+  /// que se toca la pantalla, y lo que dice el paso sobre cuándo está listo.
+  ({int id, String? listoCuando})? _destacado;
   final Set<String> _notas = {};
   Timer? _tic;
   late final Voz _voz;
@@ -106,10 +111,15 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
     _relojes = ref.read(temporizadoresProvider.notifier);
     _escucha = ref.read(escuchaProvider);
     unawaited(PantallaEncendida.pedir());
+    // Al volver de segundo plano, los temporizadores se ponen al día ya.
+    _ciclo = AppLifecycleListener(onResume: _segundo);
   }
+
+  late final AppLifecycleListener _ciclo;
 
   @override
   void dispose() {
+    _ciclo.dispose();
     _tic?.cancel();
     for (final t in _relojes.lista) {
       _cancelarAviso(t.id);
@@ -145,9 +155,18 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
     return planDe(receta, ref.watch(ritmoProvider).value ?? 1);
   }
 
-  void _alternarReloj(int id, String nombre, Duration total) {
+  void _alternarReloj(
+    int id,
+    String nombre,
+    Duration total, {
+    String? listoCuando,
+  }) {
     final t = _relojes.alternar(id, nombre, total);
     if (t.enMarcha) {
+      // Que se note que ha empezado: sonido, vibración y el reloj en grande.
+      unawaited(SystemSound.play(SystemSoundType.click));
+      unawaited(HapticFeedback.mediumImpact());
+      setState(() => _destacado = (id: id, listoCuando: listoCuando));
       final cuando = ref.read(relojProvider).ahora().add(t.restante);
       final textos = Textos.of(context);
       unawaited(
@@ -179,14 +198,14 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
   void _segundo() {
     if (!mounted) return;
     final cumplidos = _relojes.tic();
+    if (cumplidos.isNotEmpty) {
+      setState(() => _destacado = (id: cumplidos.last.id, listoCuando: null));
+    }
     for (final t in cumplidos) {
       unawaited(HapticFeedback.vibrate());
       unawaited(SystemSound.play(SystemSoundType.alert));
-      final texto = Textos.of(context).temporizadorListo(t.nombre);
-      unawaited(_voz.leer(texto));
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(texto)));
+      // Sin aviso abajo: taparía los botones; lo dice la vista grande.
+      unawaited(_voz.leer(Textos.of(context).temporizadorListo(t.nombre)));
     }
     _asegurarTic();
   }
@@ -203,6 +222,11 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
 
   void _terminar(Receta receta, PlanCocina? plan) {
     setState(() => _terminado = true);
+    unawaited(
+      ref.read(repositorioAjustesProvider).leer(claveRecuerdaOculto).then((v) {
+        if (mounted && v != '1') setState(() => _recordando = true);
+      }),
+    );
     unawaited(ref.read(queTalProvider.notifier).programar(receta));
     unawaited(
       ref
@@ -411,31 +435,56 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
               ),
             ],
           ),
-          body: Cargando(
-            valor: receta,
-            datos: (receta) => receta == null
-                ? Center(child: Text(textos.recetaNoExiste))
-                : SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                      child: _terminado
-                          ? _fin(context, receta)
-                          : _preparando
-                          ? PreparacionVista(
-                              receta: receta,
-                              raciones: widget.datos.raciones,
-                              plan: _plan(receta),
-                              seguridad: seguridadDe(receta),
-                              alEmpezar: _empezar,
-                            )
-                          : _pasoActual(context, receta),
-                    ),
+          body: Stack(
+            children: [
+              Positioned.fill(child: _cuerpo(context, receta)),
+              if (_destacado case final d?)
+                Positioned.fill(
+                  child: RelojDestacado(
+                    temporizador: ref
+                        .watch(temporizadoresProvider)
+                        .where((t) => t.id == d.id)
+                        .firstOrNull,
+                    listoCuando: d.listoCuando,
+                    alTocar: () => setState(() => _destacado = null),
                   ),
+                ),
+            ],
           ),
         );
       },
     ),
   );
+
+  Widget _cuerpo(BuildContext context, AsyncValue<Receta?> receta) {
+    final textos = Textos.of(context);
+    return Cargando(
+      valor: receta,
+      datos: (receta) => receta == null
+          ? Center(child: Text(textos.recetaNoExiste))
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                child: _terminado && _recordando
+                    ? RecuerdaGuardar(
+                        receta: receta,
+                        alTerminar: () => setState(() => _recordando = false),
+                      )
+                    : _terminado
+                    ? _fin(context, receta)
+                    : _preparando
+                    ? PreparacionVista(
+                        receta: receta,
+                        raciones: widget.datos.raciones,
+                        plan: _plan(receta),
+                        seguridad: seguridadDe(receta),
+                        alEmpezar: _empezar,
+                      )
+                    : _pasoActual(context, receta),
+              ),
+            ),
+    );
+  }
 
   Widget _pasoActual(BuildContext context, Receta receta) {
     final textos = Textos.of(context);
@@ -625,7 +674,12 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
                   borderRadius: BorderRadius.circular(18),
                 ),
               ),
-              onPressed: () => _alternarReloj(idReloj, nombreReloj, duracion),
+              onPressed: () => _alternarReloj(
+                idReloj,
+                nombreReloj,
+                duracion,
+                listoCuando: paso.listoCuando,
+              ),
               child: Row(
                 children: [
                   Icon(Icons.timer_outlined, color: c.acento),
@@ -796,30 +850,7 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
                 ],
               ),
               const SizedBox(height: 20),
-              PreguntaSobras(receta: receta),
-              for (final a in seguridadDe(receta))
-                if (a.momento == MomentoSeguridad.despues)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(
-                          Icons.health_and_safety_outlined,
-                          color: c.positivo,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            '${a.texto} (${a.fuente.nombre})',
-                            style: tema.textTheme.bodyMedium?.copyWith(
-                              color: c.textoSecundario,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+              CuestionarioFinal(receta: receta),
             ],
           ),
         ),

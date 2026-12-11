@@ -1253,5 +1253,46 @@
     }
   },
   "listaAyudaGestos": "Desliza a la derecha lo que ya tienes: entra en la despensa. A la izquierda, para descartar. Marca varios para terminar la compra o borrarlos de una vez.",
-  "guardarEnDespensa": "A la despensa"
+  "guardarEnDespensa": "A la despensa",
+  "recuerda": "Recuerda",
+  "recuerdaIntro": "Si ya has servido y ha sobrado comida, no la desperdicies: guárdala siguiendo estos consejos.",
+  "consejoEnsalada": "La ensalada aliñada, mejor comerla hoy: ni aguanta en la nevera ni se congela.",
+  "entendido": "Entendido",
+  "noVolverAMostrar": "No volver a mostrar",
+  "cuantaComida": "¿Cuánta comida has hecho?",
+  "cantidadJusta": "La justa",
+  "cantidadSobra": "Ha sobrado",
+  "cantidadCorta": "Se ha quedado corta",
+  "queTalDificultad": "¿Qué tal de dificultad?",
+  "dificultadFacil": "Fácil",
+  "dificultadNormal": "Normal",
+  "dificultadDificil": "Difícil",
+  "graciasRespuesta": "¡Gracias! Nos ayuda a acertar la próxima vez.",
+  "notaMasCantidad": "hizo falta más cantidad",
+  "guardeSobras": "Guardé sobras",
+  "tocaParaSeguir": "Toca la pantalla para seguir",
+  "listoALas": "Listo a las {hora}",
+  "@listoALas": {
+    "placeholders": {
+      "hora": {
+        "type": "String"
+      }
+    }
+  },
+  "estaraListoCuando": "Estará listo cuando: {senal}",
+  "@estaraListoCuando": {
+    "placeholders": {
+      "senal": {
+        "type": "String"
+      }
+    }
+  },
+  "tiempoDe": "¡Tiempo! {nombre}",
+  "@tiempoDe": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      }
+    }
+  }
 }

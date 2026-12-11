@@ -8,6 +8,7 @@ environment:
   sdk: ^3.14.2
 
 dependencies:
+  clock: ^1.1.2
   cupertino_ui: ^1.1.8
   datos:
     path: ../packages/datos

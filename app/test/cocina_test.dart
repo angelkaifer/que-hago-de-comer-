@@ -61,65 +61,111 @@ void main() {
     await abrirLentejas(tester);
     await tocar(tester, find.text('Empezar a cocinar'));
 
-    // Lucía es alérgica al gluten: primero, el paso de higiene.
-    expect(find.text('PASO 1 DE 9'), findsOneWidget);
-    expect(find.textContaining('Hay alergia a gluten'), findsOneWidget);
-    expect(find.textContaining('No reutilices aceite'), findsOneWidget);
-    await tocar(tester, find.text('Siguiente'));
-    expect(find.text('Anterior'), findsOneWidget);
-    await tocar(tester, find.byTooltip('Leer el paso en voz alta'));
-    expect(voz.leidos.single, startsWith('Paso 2 de 9. Lava las lentejas'));
-    expect(find.text('En este paso'), findsOneWidget);
-    expect(find.text('200 g de lentejas'), findsOneWidget);
+    // Antes de empezar: el plan, la hora y la seguridad.
+    expect(find.text('Antes de empezar'), findsOneWidget);
+    await tocar(tester, find.text('Empezar'));
 
-    for (var i = 0; i < 6; i++) {
+    // Lucía es alérgica al gluten: primero, el paso de higiene.
+    final total = RegExp(r'PASO 1 DE (\d+)');
+    final cabecera = find.textContaining(total);
+    expect(cabecera, findsOneWidget);
+    final pasos = int.parse(
+      total.firstMatch((tester.widget<Text>(cabecera)).data!)!.group(1)!,
+    );
+    expect(find.textContaining('Hay alergia a gluten'), findsOneWidget);
+    await tocar(tester, find.text('Siguiente'));
+    await tocar(tester, find.byTooltip('Leer el paso en voz alta'));
+    expect(voz.leidos.single, startsWith('Paso 2 de $pasos.'));
+
+    // Hasta el primer paso con temporizador.
+    while (find.text('Iniciar').evaluate().isEmpty) {
       await tocar(tester, find.text('Siguiente'));
     }
-    expect(find.text('30:00'), findsOneWidget);
     await tocar(tester, find.text('Iniciar'));
-    await tester.pump(const Duration(seconds: 2));
-    expect(find.textContaining(RegExp(r'^29:5\d$')), findsOneWidget);
+    // Se nota que empieza: el reloj en grande hasta que se toca.
+    expect(find.text('Toca la pantalla para seguir'), findsOneWidget);
+    expect(find.textContaining('Listo a las'), findsOneWidget);
+    await tester.tapAt(const Offset(200, 300));
+    await asentar(tester);
+    expect(find.text('Toca la pantalla para seguir'), findsNothing);
     expect(find.text('Pausar'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump();
 
-    await tocar(tester, find.text('Anterior'));
-    final chip = find.textContaining('Paso 8: 29:5');
-    expect(chip, findsOneWidget);
-    await tocar(tester, chip);
-    expect(find.text('PASO 8 DE 9'), findsOneWidget);
+    // Al acabar, otra vez en grande.
+    await tester.pump(const Duration(hours: 2));
+    await tester.pump();
+    expect(find.textContaining('¡Tiempo!'), findsWidgets);
+    await tester.tapAt(const Offset(200, 300));
+    await asentar(tester);
 
-    await tester.pump(const Duration(minutes: 30));
-    expect(find.text('¡Tiempo! Paso 8'), findsOneWidget);
-    expect(find.text('Iniciar'), findsOneWidget);
-
-    await tocar(tester, find.text('Siguiente'));
-
+    while (find.text('Terminar').evaluate().isEmpty) {
+      await tocar(tester, find.text('Siguiente'));
+    }
+    // El consejo de guardar sobras ya no está en el último paso.
+    expect(find.textContaining('Si sobra'), findsNothing);
     await tocar(tester, find.text('Terminar'));
+
+    // Primero «Recuerda», solo informativo.
+    expect(find.text('Recuerda'), findsOneWidget);
+    expect(find.text('¿Ha sobrado de la olla?'), findsNothing);
+    await tocar(tester, find.text('Entendido'));
+
     expect(find.text('¡Listo! Buen provecho'), findsOneWidget);
-    // Recién cocinado no se pide opinión: solo si ha sobrado.
     expect(find.text('Le gusta'), findsNothing);
-    expect(find.text('¿Ha sobrado de la olla?'), findsOneWidget);
-    await tocar(tester, find.widgetWithText(ChoiceChip, '1 o 2 raciones'));
-    await tocar(tester, find.text('Guardar'));
-    await esperarA(tester, find.textContaining('Guardado en la nevera'));
+    await tocar(tester, find.widgetWithText(ChoiceChip, 'Ha sobrado'));
     expect(
-      find.text('Guardado en la nevera: hasta el lunes 14.'),
-      findsOneWidget,
+      find.text('¡Gracias! Nos ayuda a acertar la próxima vez.'),
+      findsOne,
     );
+    await tocar(tester, find.widgetWithText(ChoiceChip, 'Fácil'));
     await tocar(tester, find.text('Apuntar como comida de hoy'));
     await esperarA(tester, find.text('Apuntada como comida de hoy'));
-    expect(find.text('Apuntada como comida de hoy'), findsOneWidget);
 
-    final (restos, comida, queTal) = (await tester.runAsync(
-      () async => (
-        await RepositorioRestosSql(db).todos(),
+    final (
+      sobras,
+      comida,
+      queTal,
+      dificultad,
+    ) = (await tester.runAsync(() async {
+      final recetas = await RepositorioRecetasSql(db).todas();
+      final id = recetas.firstWhere((r) => r.titulo == 'Lentejas estofadas').id;
+      return (
+        await RepositorioRestosSql(db).sobrasDe(id),
         await RepositorioComidasSql(db).en(Dia.de(hoy), Momento.comida),
         await RepositorioAjustesSql(db).leer('que_tal'),
-      ),
-    ))!;
-    expect(restos.single.raciones, 1.5);
-    expect(restos.single.caducaEl, Dia(2026, 12, 14));
+        await RepositorioAjustesSql(db).leer('dificultad_recetas'),
+      );
+    }))!;
+    expect(sobras, [true]);
     expect(comida, isNotNull);
     expect(queTal, contains('2026-12-11T14:00'));
+    expect(dificultad, contains('[1]'));
+  });
+
+  testWidgets('«No volver a mostrar» oculta «Recuerda» la próxima vez', (
+    tester,
+  ) async {
+    final db = await abrir(tester, hoy, comensales: familia);
+    Future<void> cocinarHastaElFinal() async {
+      await abrirLentejas(tester);
+      await tocar(tester, find.text('Empezar a cocinar'));
+      await tocar(tester, find.text('Empezar'));
+      while (find.text('Terminar').evaluate().isEmpty) {
+        await tocar(tester, find.text('Siguiente'));
+      }
+      await tocar(tester, find.text('Terminar'));
+    }
+
+    await cocinarHastaElFinal();
+    await tocar(tester, find.text('No volver a mostrar'));
+    expect(find.text('¡Listo! Buen provecho'), findsOneWidget);
+    expect(
+      await tester.runAsync(
+        () => RepositorioAjustesSql(db).leer('recuerda_guardar_oculto'),
+      ),
+      '1',
+    );
   });
 
   testWidgets('sin nadie marcado, pregunta quién come antes de apuntar', (

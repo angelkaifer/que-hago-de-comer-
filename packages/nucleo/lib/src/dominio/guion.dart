@@ -340,6 +340,9 @@ class PasoVisible {
       minutos == null ? null : Duration(minutes: minutos!);
 }
 
+/// Consejos sobre guardar lo que sobra («Si sobra, a la nevera…»).
+final _deSobras = RegExp(r'^\s*si sobra', caseSensitive: false);
+
 /// Pasos de un guion para un nivel de cocina.
 ///
 /// En recordatorio sale una línea por fase con sus avisos de seguridad; en
@@ -354,13 +357,16 @@ class PasoVisible {
 /// Returns:
 ///   Los pasos a mostrar, en orden.
 List<PasoVisible> pasosParaNivel(GuionReceta guion, NivelCocina nivel) {
+  // Cómo guardar lo que sobra no va en los pasos: se cuenta al terminar,
+  // en «Recuerda», cuando ya se ha servido.
+  String? sinSobras(String? t) => t != null && _deSobras.hasMatch(t) ? null : t;
   if (nivel == NivelCocina.recordatorio) {
     return [
       for (final f in guion.fases)
         PasoVisible(
           texto: f.resumen,
           fase: f.titulo,
-          criticos: [for (final p in f.pasos) ?p.higieneCritica],
+          criticos: [for (final p in f.pasos) ?sinSobras(p.higieneCritica)],
         ),
     ];
   }
@@ -378,8 +384,8 @@ List<PasoVisible> pasosParaNivel(GuionReceta guion, NivelCocina nivel) {
           error: completo ? p.error : null,
           mientras: completo ? p.mientras : null,
           tecnica: completo ? p.tecnica : null,
-          higiene: completo ? p.higiene : null,
-          criticos: [?p.higieneCritica],
+          higiene: completo ? sinSobras(p.higiene) : null,
+          criticos: [?sinSobras(p.higieneCritica)],
           ingredientes: p.ingredientes,
         ),
   ];

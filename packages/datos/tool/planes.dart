@@ -23,11 +23,15 @@ void main(List<String> args) {
     ahorroTotal += plan.ahorro;
     if (plan.ahorro > 0) conAhorro++;
     if (filtro == 'resumen') {
-      print('${g.titulo}: receta ${g.minutos} · serie ${plan.enSerie} · plan ${plan.total} · activo ${plan.activo} · adel ${plan.adelantadas.length} · prev ${plan.previas.length} · horno ${plan.avisos.length}');
+      print(
+        '${g.titulo}: receta ${g.minutos} · serie ${plan.enSerie} · plan ${plan.total} · activo ${plan.activo} · adel ${plan.adelantadas.length} · prev ${plan.previas.length} · horno ${plan.avisos.length}',
+      );
       continue;
     }
     if (filtro != null && !g.titulo.toLowerCase().contains(filtro)) continue;
-    print('\n== ${g.titulo} (receta ${g.minutos} min; serie ${plan.enSerie}; plan ${plan.total}; activo ${plan.activo})');
+    print(
+      '\n== ${g.titulo} (receta ${g.minutos} min; serie ${plan.enSerie}; plan ${plan.total}; activo ${plan.activo})',
+    );
     for (final p in plan.previas) {
       print('  ANTES: ${p.titulo}: ${p.texto} (${p.horas} h)');
     }
@@ -35,8 +39,12 @@ void main(List<String> args) {
       print('  [${a.minuto}] AVISO ${a.texto}');
     }
     for (final t in plan.tareas) {
-      print('  [${t.inicio}-${t.fin}] ${t.tipo.name.padRight(8)} ${t.adelantada ? '↑(durante ${t.durante}) ' : ''}#${t.paso} ${t.texto}');
+      print(
+        '  [${t.inicio}-${t.fin}] ${t.tipo.name.padRight(8)} ${t.adelantada ? '↑(durante ${t.durante}) ' : ''}#${t.paso} ${t.texto}',
+      );
     }
   }
-  print('\nRecetas con ahorro: $conAhorro/${todos.length}; ahorro total $ahorroTotal min');
+  print(
+    '\nRecetas con ahorro: $conAhorro/${todos.length}; ahorro total $ahorroTotal min',
+  );
 }

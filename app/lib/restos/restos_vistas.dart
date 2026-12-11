@@ -94,10 +94,14 @@ class PreguntaSobras extends ConsumerStatefulWidget {
   ///
   /// Args:
   ///   receta: receta recién cocinada.
-  const PreguntaSobras({required this.receta, super.key});
+  ///   calibrar: la respuesta cuenta para ajustar raciones.
+  const PreguntaSobras({required this.receta, this.calibrar = true, super.key});
 
   /// Receta recién cocinada.
   final Receta receta;
+
+  /// La respuesta cuenta para ajustar raciones.
+  final bool calibrar;
 
   @override
   ConsumerState<PreguntaSobras> createState() => _PreguntaSobrasState();
@@ -120,6 +124,7 @@ class _PreguntaSobrasState extends ConsumerState<PreguntaSobras> {
         cantidad,
         lugar: _lugar,
         buscado: _buscado,
+        calibrar: widget.calibrar,
       );
       final hoy = Dia.de(ref.read(relojProvider).ahora());
       setState(
@@ -420,6 +425,19 @@ class TarjetaQueTal extends ConsumerWidget {
                 TextButton(
                   onPressed: control.olvidar,
                   child: Text(textos.ahoraNo),
+                ),
+                TextButton(
+                  onPressed: () => showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (context) => SafeArea(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(20),
+                        child: PreguntaSobras(receta: receta, calibrar: false),
+                      ),
+                    ),
+                  ),
+                  child: Text(textos.guardeSobras),
                 ),
                 FilledButton.tonal(
                   onPressed: () async {
