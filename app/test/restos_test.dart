@@ -51,7 +51,7 @@ void main() {
 
     expect(find.text('En la nevera: Lentejas estofadas'), findsOneWidget);
     expect(find.textContaining('1-2 raciones · hasta el domingo 13'), findsOne);
-    expect(find.textContaining('ahorras unos 1,8\u00a0€'), findsOneWidget);
+    expect(find.textContaining('ahorras aprox. 1,8\u00a0€'), findsOneWidget);
     expect(find.text('Apto para Lucía: sin gluten.'), findsOneWidget);
 
     await tocar(tester, find.text('Las comemos'));
@@ -257,5 +257,64 @@ void main() {
     await buscar(tester, find.text('Últimamente sobra. ¿Cocinar para 3?'));
     await tocar(tester, find.text('Para 3'));
     expect(find.text('3 raciones'), findsOneWidget);
+  });
+
+  testWidgets('si queda algo, cuenta lo comido y el resto sigue', (
+    tester,
+  ) async {
+    final db = await abrirCon(tester, (db, recetas) async {
+      await RepositorioRestosSql(db).guardar(
+        guardarResto(
+          receta: recetas['Lentejas estofadas']!,
+          cantidad: CantidadResto.mas,
+          lugar: LugarResto.nevera,
+          hoy: dia.sumar(-1),
+        )!,
+      );
+    });
+    await tocar(tester, find.text('Las comemos'));
+    await tocar(tester, find.text('Queda algo'));
+    await tocar(tester, find.text('Apuntar'));
+    await esperarA(tester, find.text('Apuntado. Buen provecho.'));
+    final restos = (await tester.runAsync(
+      () => RepositorioRestosSql(db).todos(),
+    ))!;
+    final comido = restos.singleWhere((r) => r.estado == EstadoResto.comido);
+    final queda = restos.singleWhere((r) => r.estado == EstadoResto.pendiente);
+    expect(comido.raciones, 2);
+    expect(queda.raciones, 1);
+    expect(find.text('En la nevera: Lentejas estofadas'), findsOneWidget);
+  });
+
+  testWidgets('«Añadir a la nevera» desde Hoy con lo comido estos días', (
+    tester,
+  ) async {
+    final db = await abrirCon(tester, (db, recetas) async {
+      final ids = {
+        for (final c in await RepositorioComensalesSql(db).todos()) c.id,
+      };
+      await RepositorioComidasSql(db).guardar(
+        Comida(
+          dia: dia.sumar(-1),
+          momento: Momento.cena,
+          recetaId: recetas['Lentejas estofadas']!.id,
+          comensales: ids,
+        ),
+      );
+    });
+    await tocar(tester, find.text('Añadir a la nevera'));
+    await tocar(
+      tester,
+      find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.text('Lentejas estofadas'),
+      ),
+    );
+    await tocar(tester, find.text('Un poco'));
+    await tocar(tester, find.text('Guardar'));
+    final restos = (await tester.runAsync(
+      () => RepositorioRestosSql(db).todos(),
+    ))!;
+    expect(restos.single.raciones, 0.5);
   });
 }

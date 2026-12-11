@@ -97,7 +97,13 @@ class PreguntaSobras extends ConsumerStatefulWidget {
   /// Args:
   ///   receta: receta recién cocinada.
   ///   calibrar: la respuesta cuenta para ajustar raciones.
-  const PreguntaSobras({required this.receta, this.calibrar = true, super.key});
+  ///   inicial: cantidad ya marcada (lo que se cocinó de más), si se sabe.
+  const PreguntaSobras({
+    required this.receta,
+    this.calibrar = true,
+    this.inicial,
+    super.key,
+  });
 
   /// Receta recién cocinada.
   final Receta receta;
@@ -105,14 +111,17 @@ class PreguntaSobras extends ConsumerStatefulWidget {
   /// La respuesta cuenta para ajustar raciones.
   final bool calibrar;
 
+  /// Cantidad ya marcada: se hizo de más a propósito.
+  final CantidadResto? inicial;
+
   @override
   ConsumerState<PreguntaSobras> createState() => _PreguntaSobrasState();
 }
 
 class _PreguntaSobrasState extends ConsumerState<PreguntaSobras> {
-  CantidadResto? _cantidad;
+  late CantidadResto? _cantidad = widget.inicial;
   LugarResto _lugar = LugarResto.nevera;
-  bool _buscado = false;
+  late bool _buscado = widget.inicial != null;
   String? _hecho;
 
   Future<void> _guardar() async {
@@ -265,13 +274,64 @@ class RestosDeHoy extends ConsumerWidget {
   /// Crea la lista.
   const RestosDeHoy({super.key});
 
+  Future<void> _anadir(BuildContext context, WidgetRef ref) async {
+    final comidas = await ref.read(historialProvider(2).future);
+    if (!context.mounted) return;
+    final textos = Textos.of(context);
+    final recetaId = await showModalBottomSheet<int>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          children: [
+            ListTile(
+              title: Text(
+                textos.deQueSobro,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            for (final (:comida, :titulo) in comidas)
+              ListTile(
+                leading: const Icon(Icons.restaurant_outlined),
+                title: Text(titulo),
+                subtitle: Text(
+                  comida.momento == Momento.comida
+                      ? textos.momentoComida
+                      : textos.momentoCena,
+                ),
+                onTap: () => Navigator.of(context).pop(comida.recetaId),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (recetaId == null) return;
+    final receta = await ref.read(recetaProvider(recetaId).future);
+    if (receta == null || !context.mounted) return;
+    await abrirGuardarSobras(context, receta);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final restos = ref.watch(restosHoyProvider).value ?? const <Resto>[];
-    if (restos.isEmpty) return const SizedBox.shrink();
+    final recientes =
+        ref.watch(historialProvider(2)).value ?? const <ComidaConTitulo>[];
+    if (restos.isEmpty && recientes.isEmpty) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [for (final r in restos) _TarjetaResto(resto: r)],
+      children: [
+        for (final r in restos) _TarjetaResto(resto: r),
+        if (recientes.isNotEmpty)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton.icon(
+              onPressed: () => _anadir(context, ref),
+              icon: const Icon(Icons.add),
+              label: Text(Textos.of(context).anadirALaNevera),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -486,7 +546,30 @@ Future<void> _yaNoEstan(
   );
 }
 
-/// Tarjeta discreta «¿Qué tal la X?», una hora después de cocinar.
+/// Abre «¿Ha sobrado?» en una hoja, sin contar para ajustar raciones.
+///
+/// Args:
+///   context: contexto de la pantalla.
+///   receta: receta de la que sobró.
+///   inicial: cantidad ya marcada, si se sabe.
+Future<void> abrirGuardarSobras(
+  BuildContext context,
+  Receta receta, {
+  CantidadResto? inicial,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  builder: (context) => SafeArea(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: PreguntaSobras(receta: receta, calibrar: false, inicial: inicial),
+    ),
+  ),
+);
+
+/// Tarjeta única una hora después de cocinar: «¿Qué tal la X?» y, si se
+/// cocinó de más, «¿Sobró?» con lo previsto ya marcado. Sin respuesta en
+/// 24 horas desaparece y no deja dato.
 class TarjetaQueTal extends ConsumerWidget {
   /// Crea la tarjeta.
   const TarjetaQueTal({super.key});
@@ -513,6 +596,35 @@ class TarjetaQueTal extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(textos.queTalCuerpo, style: tema.textTheme.bodySmall),
+            if (q.previstas > 0) ...[
+              const SizedBox(height: 8),
+              Text(
+                textos.puedeQueQueden(q.previstas, receta.titulo),
+                style: tema.textTheme.bodyMedium,
+              ),
+              Wrap(
+                alignment: WrapAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () async {
+                      final mensajero = ScaffoldMessenger.of(context);
+                      await control.sinPrevision(receta.id);
+                      agradecer(mensajero, textos.sobrasAnotadas);
+                    },
+                    child: Text(textos.noSobro),
+                  ),
+                  TextButton(
+                    onPressed: () => abrirGuardarSobras(
+                      context,
+                      receta,
+                      inicial: cantidadPrevista(q.previstas),
+                    ),
+                    child: Text(textos.siSobro),
+                  ),
+                ],
+              ),
+              const Divider(),
+            ],
             Wrap(
               alignment: WrapAlignment.end,
               children: [
@@ -520,19 +632,11 @@ class TarjetaQueTal extends ConsumerWidget {
                   onPressed: control.olvidar,
                   child: Text(textos.ahoraNo),
                 ),
-                TextButton(
-                  onPressed: () => showModalBottomSheet<void>(
-                    context: context,
-                    isScrollControlled: true,
-                    builder: (context) => SafeArea(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(20),
-                        child: PreguntaSobras(receta: receta, calibrar: false),
-                      ),
-                    ),
+                if (q.previstas == 0)
+                  TextButton(
+                    onPressed: () => abrirGuardarSobras(context, receta),
+                    child: Text(textos.guardeSobras),
                   ),
-                  child: Text(textos.guardeSobras),
-                ),
                 FilledButton.tonal(
                   onPressed: () async {
                     final mensajero = ScaffoldMessenger.of(context);

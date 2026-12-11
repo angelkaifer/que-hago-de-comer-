@@ -227,7 +227,17 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
         if (mounted && si) setState(() => _recordando = true);
       }),
     );
-    unawaited(ref.read(queTalProvider.notifier).programar(receta));
+    unawaited(
+      ref
+          .read(queTalProvider.notifier)
+          .programar(
+            receta,
+            previstas: racionesDeMas(
+              widget.datos.raciones,
+              ref.read(presentesProvider).length,
+            ),
+          ),
+    );
     unawaited(
       ref
           .read(anotarGestoProvider)
