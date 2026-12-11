@@ -88,11 +88,16 @@ Future<void> guardarHoraObjetivo(
 /// Args:
 ///   receta: receta a cocinar.
 ///   ritmo: ritmo personal.
+///   cocina: fuegos y horno; mientras algo hornea se sigue con otros pasos.
 ///
 /// Returns:
 ///   El plan, o null.
-PlanCocina? planDe(Receta receta, double ritmo) => switch (receta.guion) {
-  final g? => planificar(g, ritmo: ritmo),
+PlanCocina? planDe(
+  Receta receta,
+  double ritmo, {
+  Cocina cocina = const Cocina(),
+}) => switch (receta.guion) {
+  final g? => planEnCocina(g, planificar(g, ritmo: ritmo), cocina: cocina),
   null => null,
 };
 

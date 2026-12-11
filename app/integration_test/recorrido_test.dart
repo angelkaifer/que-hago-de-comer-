@@ -74,6 +74,38 @@ Future<void> tocar(WidgetTester tester, Finder objetivo) async {
   await asentar(tester);
 }
 
+/// Arranca la app con una base nueva y dos comensales (Lucía, sin gluten).
+Future<void> arrancarConFamilia(WidgetTester tester) async {
+  tester.view
+    ..physicalSize = const Size(412 * 2.625, 915 * 2.625)
+    ..devicePixelRatio = 2.625;
+  addTearDown(tester.view.reset);
+  final carpeta = (await tester.runAsync(
+    () => Directory.systemTemp.createTemp('asistente'),
+  ))!;
+  final db = BaseDatos(NativeDatabase(File('${carpeta.path}/app.sqlite')));
+  final dependencias = (await tester.runAsync(() async {
+    final deps = await prepararArranque(
+      db,
+      fotos: await AlmacenFotosLocal(carpeta: () async => carpeta).preparar(),
+    );
+    final comensales = RepositorioComensalesSql(db);
+    await comensales.guardar(Comensal(id: 0, nombre: 'Carmen'));
+    await comensales.guardar(
+      Comensal(id: 0, nombre: 'Lucía', alergenos: {Alergeno.gluten}),
+    );
+    return deps;
+  }))!;
+  addTearDown(() => tester.runAsync(db.close));
+  await tester.pumpWidget(
+    RepaintBoundary(
+      key: _marco,
+      child: ProviderScope(overrides: dependencias, child: const App()),
+    ),
+  );
+  await asentar(tester);
+}
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -269,35 +301,7 @@ void main() {
   testWidgets('asistente de cocina: de la preparación al final', (
     tester,
   ) async {
-    tester.view
-      ..physicalSize = const Size(412 * 2.625, 915 * 2.625)
-      ..devicePixelRatio = 2.625;
-    addTearDown(tester.view.reset);
-    final carpeta = (await tester.runAsync(
-      () => Directory.systemTemp.createTemp('asistente'),
-    ))!;
-    final db = BaseDatos(NativeDatabase(File('${carpeta.path}/app.sqlite')));
-    final dependencias = (await tester.runAsync(() async {
-      final deps = await prepararArranque(
-        db,
-        fotos: await AlmacenFotosLocal(carpeta: () async => carpeta).preparar(),
-      );
-      final comensales = RepositorioComensalesSql(db);
-      await comensales.guardar(Comensal(id: 0, nombre: 'Carmen'));
-      await comensales.guardar(
-        Comensal(id: 0, nombre: 'Lucía', alergenos: {Alergeno.gluten}),
-      );
-      return deps;
-    }))!;
-    addTearDown(() => tester.runAsync(db.close));
-    await tester.pumpWidget(
-      RepaintBoundary(
-        key: _marco,
-        child: ProviderScope(overrides: dependencias, child: const App()),
-      ),
-    );
-    await asentar(tester);
-
+    await arrancarConFamilia(tester);
     await tocar(tester, find.text('Recetario'));
     await tester.enterText(find.byType(TextField), 'lentejas estofadas');
     await asentar(tester);
@@ -325,6 +329,30 @@ void main() {
     await tocar(tester, find.text('Entendido'));
     await tocar(tester, find.text('Ha sobrado'));
     await capturar(tester, 'a8-fin');
+  });
+
+  testWidgets('dos platos a la vez: lentejas y pollo al horno', (tester) async {
+    await arrancarConFamilia(tester);
+    await tocar(tester, find.text('Recetario'));
+    await tester.enterText(find.byType(TextField), 'lentejas estofadas');
+    await asentar(tester);
+    await tocar(tester, find.text('Lentejas estofadas'));
+    await capturar(tester, 'd0-ficha-otro-plato');
+    await tocar(tester, find.text('Otro plato'));
+    await tester.enterText(find.byType(TextField).last, 'pollo al horno');
+    await asentar(tester);
+    await capturar(tester, 'd1-elegir-plato');
+    await tocar(tester, find.text('Pollo al horno con patatas'));
+    await capturar(tester, 'd2-preparacion-dos-platos');
+    await tocar(tester, find.text('Empezar'));
+    await tocar(tester, find.text('Siguiente'));
+    var n = 3;
+    while (find.text('Terminar').evaluate().isEmpty && n < 30) {
+      await capturar(tester, 'd${n++}-paso');
+      await tocar(tester, find.text('Siguiente'));
+    }
+    await capturar(tester, 'd${n++}-ultimo-paso');
+    expect(find.text('Terminar'), findsOneWidget);
   });
 
   for (final (prefijo, brillo) in [

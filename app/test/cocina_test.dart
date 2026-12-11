@@ -264,4 +264,49 @@ void main() {
       isNull,
     );
   });
+
+  testWidgets('dos platos a la vez: pasos mezclados con su plato y voz', (
+    tester,
+  ) async {
+    final voz = _VozFalsa();
+    await abrir(
+      tester,
+      hoy,
+      comensales: familia,
+      extra: [vozProvider.overrideWithValue(voz)],
+    );
+    await abrirLentejas(tester);
+    await tocar(tester, find.text('Otro plato'));
+    await tester.enterText(find.byType(TextField).last, 'pollo al horno');
+    await asentar(tester);
+    await tocar(tester, find.text('Pollo al horno con patatas'));
+
+    expect(find.text('Antes de empezar'), findsOneWidget);
+    expect(
+      find.text('Lentejas estofadas y Pollo al horno con patatas a la vez'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('el horno'), findsWidgets);
+    await tocar(tester, find.text('Servir el segundo 15 min después'));
+    await tocar(tester, find.text('Empezar'));
+
+    // Tras el aviso de alergias, cada paso dice de qué plato es.
+    await tocar(tester, find.text('Siguiente'));
+    final platos = <String>{};
+    for (var i = 0; i < 30 && find.text('Terminar').evaluate().isEmpty; i++) {
+      if (find.text('LENTEJAS ESTOFADAS').evaluate().isNotEmpty) {
+        platos.add('lentejas');
+      }
+      if (find.text('POLLO AL HORNO CON PATATAS').evaluate().isNotEmpty) {
+        platos.add('pollo');
+      }
+      await tocar(tester, find.text('Siguiente'));
+    }
+    expect(platos, {'lentejas', 'pollo'});
+    await tocar(tester, find.byTooltip('Leer el paso en voz alta'));
+    expect(
+      voz.leidos.last,
+      anyOf(contains('Lentejas estofadas: '), contains('Pollo al horno')),
+    );
+  });
 }
