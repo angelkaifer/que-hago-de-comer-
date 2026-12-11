@@ -228,7 +228,7 @@ final _siempreActiva = RegExp(
 final _fuegoSuave = RegExp(r'^(bajo|suave|minimo|medio-bajo)');
 
 final _preparacion = RegExp(
-  r'^(pica|corta|trocea|pela|lava|ralla|lamina|pesa|mide|mezcla|bate|'
+  r'^(pica|corta|trocea|pela|lava|ralla|lamina|pesa|mide|bate|'
   r'prepara|seca|maja|exprime|separa|enjuaga|limpia|desgrana|deshoja|'
   r'despalilla|parte|casca|cascar|rompe|machaca|aplasta|escurre '
   r'(los|las|el|la) .* (de bote|en conserva|de lata)|abre|ralla|sazona|'
@@ -238,7 +238,28 @@ final _preparacion = RegExp(
 final _depende = RegExp(
   r'\b(lo |la mezcla|el sofrito|la salsa|el caldo|cocid|escurrid|reservad|'
   r'resultante|anterior|de antes|que has|ya hecho|ya hecha|tibi|templad|'
-  r'enfriad|el horno|la olla|la sarten|la cazuela|el agua de)',
+  r'enfriad|el horno|la olla|la sarten|la cazuela|el agua de|relleno|'
+  r'bechamel|la masa|batid|mezcla con)',
+);
+
+/// Verbos que, dentro de un paso que prepara, lo convierten en un paso de
+/// la cadena principal («enjuaga las alubias y añádelas»).
+final _alFuego = RegExp(r'\b(a[nñ]ade|echa|incorpora|vierte|agrega)');
+
+/// Pasos que juntan o terminan lo ya preparado, o que usan lo que sobra de
+/// prepararlo (cabezas, cáscaras): necesitan lo anterior.
+final _junta = RegExp(
+  r'^(ali[nñ]a|mezcla|sirve|emplata|reparte|monta|junta)\b|'
+  r'\b(cabezas|cascaras|pieles|espinas)\b',
+);
+
+/// Pasos que hablan de lo preparado en general.
+final _generico = RegExp(r'\b(la verdura|las verduras|todo)\b');
+
+/// Primer verbo con pronombre («fríelas», «escúrrelo»): trabaja con algo
+/// de un paso anterior.
+final _conPronombre = RegExp(
+  r'^[a-záéíóúñ]*[áéíóú][a-záéíóúñ]*(lo|la|los|las|le|les)\b',
 );
 
 final _crudoAnimal = RegExp(
@@ -321,7 +342,10 @@ TipoTarea tipoDePaso(PasoGuiado p) {
 bool esAdelantable(PasoGuiado p) {
   if (p.minutos != null || p.fuego != null) return false;
   final a = normalizar(p.accion);
-  return _preparacion.hasMatch(a) && !_depende.hasMatch(a);
+  return _preparacion.hasMatch(a) &&
+      !_depende.hasMatch(a) &&
+      !_alFuego.hasMatch(a) &&
+      !_conPronombre.hasMatch(p.accion.trim().toLowerCase());
 }
 
 /// Si un paso manipula alimentos crudos de origen animal.
@@ -418,19 +442,41 @@ int _principalAntes(List<_Paso> pasos, int j) {
   return -1;
 }
 
-/// Paso principal que necesita lo que prepara un paso adelantable: el
-/// primero posterior que nombra alguno de sus ingredientes o, si no se sabe,
-/// el siguiente paso principal.
+/// Paso principal que necesita lo que prepara un paso adelantable.
+///
+/// En este orden:
+/// 1. el siguiente paso principal, si trabaja con lo anterior: con
+///    pronombre («fríelas»), juntando («aliña», «mezcla»), con lo que sobra
+///    de prepararlo («las cabezas») o sin ingredientes propios;
+/// 2. el primero posterior que nombra alguno de sus ingredientes;
+/// 3. el primero que habla de algo genérico («la verdura», «todo»);
+/// 4. el siguiente paso principal.
 int? _consumidor(List<_Paso> pasos, int i) {
   final lineas = pasos[i].paso.ingredientes;
-  int? siguiente;
-  for (var k = i + 1; k < pasos.length; k++) {
-    final q = pasos[k].paso;
-    if (esAdelantable(q)) continue;
-    siguiente ??= k;
-    if (lineas.isEmpty) return siguiente;
-    final texto = '${q.accion} ${q.ingredientes.join(' ')}';
-    if (ingredientesDelPaso(texto, lineas).isNotEmpty) return k;
+  final principales = [
+    for (var k = i + 1; k < pasos.length; k++)
+      if (!esAdelantable(pasos[k].paso)) k,
+  ];
+  if (principales.isEmpty) return null;
+  final siguiente = principales.first;
+  final q = pasos[siguiente].paso;
+  if (lineas.isEmpty ||
+      q.ingredientes.isEmpty && tipoDePaso(q) == TipoTarea.activa ||
+      _junta.hasMatch(normalizar(q.accion)) ||
+      _conPronombre.hasMatch(q.accion.trim().toLowerCase())) {
+    return siguiente;
+  }
+  for (final k in principales) {
+    final p = pasos[k].paso;
+    if (ingredientesDelPaso(
+      '${p.accion} ${p.ingredientes.join(' ')}',
+      lineas,
+    ).isNotEmpty) {
+      return k;
+    }
+  }
+  for (final k in principales) {
+    if (_generico.hasMatch(normalizar(pasos[k].paso.accion))) return k;
   }
   return siguiente;
 }
@@ -542,6 +588,9 @@ List<TareaPlan> _programar(
     }
     if (libre < inicio) libre = inicio;
   }
+  // Lo que ningún paso posterior necesita (pelar lo asado, emplatar…) se
+  // hace al final, cuando ya ha terminado el último paso principal.
+  if (libre < listo) libre = listo;
   for (final j in pendientes) {
     preparar(j);
   }
@@ -580,6 +629,11 @@ List<TareaPlan> _programar(
     final inicio = inicioDe(p.indice);
     if (encendido != null && encendido + precalentar <= inicio) {
       return (null, p.indice, null);
+    }
+    if (encendido != null && inicio - precalentar <= encendido) {
+      // La receta ya lo enciende y no da tiempo a avisar antes: sin aviso,
+      // pero el paso de horno espera a que se caliente.
+      return (null, p.indice, encendido + precalentar);
     }
     final aviso = AvisoPlan(
       minuto: inicio < precalentar ? 0 : inicio - precalentar,

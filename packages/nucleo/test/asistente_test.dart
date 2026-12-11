@@ -408,4 +408,81 @@ void main() {
       );
     });
   });
+
+  group('orden del plan con lo que depende de lo anterior', () {
+    List<int> orden(GuionReceta g) => [
+      for (final t in planificar(g).tareas) t.paso,
+    ];
+
+    test('lo pelado se prepara antes de usar sus cabezas', () {
+      final g = guion([
+        [
+          paso('Pela los langostinos y reserva la carne.', i: ['langostinos']),
+          paso('Tuesta cabezas y cáscaras en el cazo.', i: ['aceite']),
+          paso('Echa los langostinos y apaga.', i: ['langostinos']),
+        ],
+      ]);
+      expect(orden(g), [0, 1, 2]);
+    });
+
+    test('un paso con pronombre usa lo que se acaba de preparar', () {
+      final g = guion([
+        [
+          paso('Corta las patatas en bastones.', i: ['patatas']),
+          paso('Fríelas a fuego medio.', m: 10, f: 'Medio', i: ['aceite']),
+          paso('Ponlas sobre las patatas con el jamón.', i: ['jamón']),
+        ],
+      ]);
+      expect(orden(g).first, 0);
+    });
+
+    test('aliñar necesita la ensalada lavada', () {
+      final g = guion([
+        [
+          paso('Lava la lechuga y los tomates.', i: ['lechuga', 'tomates']),
+          paso('Aliña justo antes de servir.', i: ['aceite']),
+        ],
+      ]);
+      expect(orden(g), [0, 1]);
+    });
+
+    test('enjuagar y añadir a la olla no se adelanta', () {
+      final p = paso('Enjuaga las alubias, añádelas con el agua.');
+      expect(esAdelantable(p), isFalse);
+    });
+
+    test('mezclar con lo cocinado no se adelanta', () {
+      expect(
+        esAdelantable(paso('Bate los huevos y mezcla con la verdura.')),
+        isFalse,
+      );
+      expect(esAdelantable(paso('Mezcla con los huevos batidos.')), isFalse);
+    });
+
+    test('lo que nada necesita después va al final, tras la espera', () {
+      final g = guion([
+        [
+          paso('Asa la verdura.', m: 50, f: 'Horno 200 °C'),
+          paso('Tapa la verdura caliente.', m: 10),
+          paso('Pela y corta en tiras.'),
+        ],
+      ]);
+      final tareas = planificar(g).tareas;
+      final tapa = tareas.firstWhere((t) => t.paso == 1);
+      final pela = tareas.firstWhere((t) => t.paso == 2);
+      expect(pela.inicio, greaterThanOrEqualTo(tapa.inicio + tapa.duracion));
+    });
+
+    test('si la receta enciende el horno, no se repite el aviso', () {
+      final g = guion([
+        [
+          paso('Enciende el horno a 200 °C. Unta la verdura con aceite.'),
+          paso('Asa dándoles la vuelta a mitad.', m: 50, f: 'Horno 200 °C'),
+        ],
+      ]);
+      final plan = planificar(g);
+      expect(plan.avisos, isEmpty);
+      expect(plan.tareas.firstWhere((t) => t.paso == 1).inicio, 10);
+    });
+  });
 }
