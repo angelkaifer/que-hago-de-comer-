@@ -152,6 +152,11 @@ class _TicketPantallaState extends ConsumerState<TicketPantalla> {
                     children: [
                       Image.file(
                         File(foto),
+                        semanticLabel: textos.fotoTicket,
+                        cacheWidth:
+                            (MediaQuery.sizeOf(context).width *
+                                    MediaQuery.devicePixelRatioOf(context))
+                                .round(),
                         errorBuilder: (_, _, _) => const SizedBox.shrink(),
                       ),
                     ],

@@ -1517,5 +1517,17 @@
       }
     }
   },
-  "anadirALaLista": "Añadir a la lista de la compra"
+  "anadirALaLista": "Añadir a la lista de la compra",
+  "fotoCredito": "Foto: {autor} · {licencia} · Wikimedia Commons",
+  "@fotoCredito": {
+    "placeholders": {
+      "autor": {
+        "type": "String"
+      },
+      "licencia": {
+        "type": "String"
+      }
+    }
+  },
+  "fotoTicket": "Foto del ticket"
 }
