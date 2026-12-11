@@ -23,7 +23,6 @@ import '../recetas/fotos.dart';
 import '../recetas/nivel.dart';
 import '../recetas/paso_guiado_vista.dart';
 import '../restos/restos.dart';
-import '../restos/restos_vistas.dart' show AvisoSensible;
 import '../tema/paleta.dart';
 import 'modo_cocina_pantalla.dart';
 
@@ -663,10 +662,10 @@ class _Ingredientes extends StatelessWidget {
                               !tachados.contains(i))
                             Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.warning_amber_rounded,
                                   size: 14,
-                                  color: AvisoSensible.ambar,
+                                  color: colores.aviso,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(

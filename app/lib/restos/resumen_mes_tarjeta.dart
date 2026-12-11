@@ -59,7 +59,7 @@ class ResumenMesTarjeta extends ConsumerWidget {
             numero.format(r.kilosAprovechados),
           ),
         ),
-      if (r.restos.racionesComidas > 0 && r.mejoraRestos > 0)
+      if (r.restosMesAnterior.racionesComidas > 0 && r.mejoraRestos > 0)
         (Icons.trending_up, textos.mesMejora(numero.format(r.mejoraRestos))),
       if (r.restos.racionesTiradas > 0)
         (

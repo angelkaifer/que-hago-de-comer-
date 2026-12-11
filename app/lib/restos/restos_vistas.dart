@@ -12,6 +12,7 @@ import '../comun/reloj.dart';
 import '../comun/textos_dominio.dart';
 import '../datos/consultas.dart';
 import '../l10n/app_localizations.dart';
+import '../tema/paleta.dart';
 import 'restos.dart';
 import 'resumen_mes_tarjeta.dart';
 
@@ -29,7 +30,14 @@ String textoPlazo(Textos textos, Dia hoy, Dia caduca) =>
     switch (caduca.diasDesde(hoy)) {
       <= 0 => textos.plazoHoy,
       1 => textos.plazoManana,
-      _ => textos.plazoHasta(fechaCorta(caduca)),
+      <= 6 => textos.plazoHasta(fechaCorta(caduca)),
+      // Lejos (congelador): con el mes, para no confundir semanas.
+      _ => textos.plazoHasta(
+        DateFormat(
+          "d 'de' MMMM",
+          'es',
+        ).format(DateTime(caduca.anio, caduca.mes, caduca.dia)),
+      ),
     };
 
 /// Fecha corta en español: «jueves 12».
@@ -629,11 +637,14 @@ class AlergiasDelResto extends StatelessWidget {
     if (alergicos.isEmpty) return const SizedBox.shrink();
     final textos = Textos.of(context);
     final tema = Theme.of(context);
-    final lineas = <(IconData, Color, String)>[];
+    final colores = Paleta.de(context);
+    // (icono, color del icono, color del texto, texto)
+    final lineas = <(IconData, Color, Color?, String)>[];
     if (!receta.alergenosRevisados) {
       lineas.add((
         Icons.warning_amber_rounded,
-        tema.colorScheme.tertiary,
+        colores.aviso,
+        null,
         textos.alergenosSinRevisarResto(
           unirLista([for (final c in alergicos) c.nombre], textos.y),
         ),
@@ -645,12 +656,14 @@ class AlergiasDelResto extends StatelessWidget {
         lineas.add((
           Icons.block,
           tema.colorScheme.error,
+          tema.colorScheme.error,
           textos.noEsParaLleva(c.nombre, listaAlergenos(textos, lleva)),
         ));
       } else if (receta.alergenosRevisados) {
         lineas.add((
           Icons.check_circle_outline,
-          tema.colorScheme.primary,
+          colores.positivo,
+          colores.positivo,
           textos.aptoPara(c.nombre, listaAlergenos(textos, c.alergenos)),
         ));
       }
@@ -660,7 +673,7 @@ class AlergiasDelResto extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final (icono, color, texto) in lineas)
+          for (final (icono, color, colorTexto, texto) in lineas)
             Padding(
               padding: const EdgeInsets.only(bottom: 2),
               child: Row(
@@ -672,7 +685,7 @@ class AlergiasDelResto extends StatelessWidget {
                     child: Text(
                       texto,
                       style: tema.textTheme.bodyMedium?.copyWith(
-                        color: color,
+                        color: colorTexto,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -698,12 +711,10 @@ class AvisoSensible extends StatelessWidget {
   /// Mensaje que se muestra.
   final String texto;
 
-  /// Ámbar del triángulo de aviso, legible en tema claro y oscuro.
-  static const ambar = Color(0xFFF2B01E);
-
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
+    final ambar = Paleta.de(context).aviso;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: ambar.withValues(alpha: 0.14),
@@ -715,7 +726,7 @@ class AvisoSensible extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.warning_amber_rounded, color: ambar),
+            Icon(Icons.warning_amber_rounded, color: ambar),
             const SizedBox(width: 10),
             Expanded(child: Text(texto, style: tema.textTheme.bodyMedium)),
           ],
