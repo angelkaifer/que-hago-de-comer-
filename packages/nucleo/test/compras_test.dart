@@ -61,24 +61,64 @@ SERVILLETAS 1,10 €
 TOTAL 9,75
 TARJETA 9,75
 ''';
-      final lineas = leerTicket(texto, _catalogo);
+      final todas = leerTicket(texto, _catalogo);
+      final lineas = [...todas.where((l) => !l.revisar)];
       expect(lineas.map((l) => l.texto), [
-        'MERCADONA S.A.',
         'LECHE ENT 1L',
         'PECHUGA POLLO',
         'DETERGENTE',
         'SERVILLETAS',
       ]);
-      expect(lineas[1].importe, 0.95);
-      expect(lineas[1].baseId, 1);
-      expect(lineas[2].importe, 4.5);
-      expect(lineas[2].categoria, CategoriaGasto.carne);
-      expect(lineas[3].destino, DestinoLinea.drogueria);
-      expect(lineas[4].categoria, CategoriaGasto.menaje);
-      expect(lineas[0].importe, isNull);
+      expect(lineas[0].importe, 0.95);
+      expect(lineas[0].baseId, 1);
+      expect(lineas[1].importe, 4.5);
+      expect(lineas[1].categoria, CategoriaGasto.carne);
+      expect(lineas[2].destino, DestinoLinea.drogueria);
+      expect(lineas[3].categoria, CategoriaGasto.menaje);
+      // Nada se pierde en silencio: lo que no es producto, a revisar.
+      expect(todas.where((l) => l.revisar).map((l) => l.texto), [
+        'MERCADONA S.A.',
+        'TOTAL 9,75',
+        'TARJETA 9,75',
+      ]);
 
-      final gastos = gastosDeTicket(lineas, Dia(2026, 12, 10));
+      final gastos = gastosDeTicket(todas, Dia(2026, 12, 10));
       expect(gastos.map((g) => g.importe), [0.95, 4.5, 1.1]);
+    });
+
+    test('teléfono, fecha y operación van a revisar; lee las unidades', () {
+      const texto = '''
+TELEFONO: 964234
+22/03/2022 19:07 OP
+2 AGUA MINERAL 0,90
+1C COLOMBIA ALU 3,15
+''';
+      final lineas = leerTicket(texto, _catalogo);
+      final productos = [...lineas.where((l) => !l.revisar)];
+      expect(productos.map((l) => (l.texto, l.unidades, l.importe)), [
+        ('AGUA MINERAL', 2, 0.9),
+        ('COLOMBIA ALU', 1, 3.15),
+      ]);
+      expect(lineas.where((l) => l.revisar).map((l) => l.texto), [
+        'TELEFONO: 964234',
+        '22/03/2022 19:07 OP',
+      ]);
+      expect(
+        lineas.where((l) => l.revisar).map((l) => l.destino),
+        everyElement(DestinoLinea.ninguno),
+      );
+    });
+
+    test('rehace los renglones juntando lo que está a la misma altura', () {
+      // El OCR devuelve primero la columna de nombres y luego la de precios.
+      final texto = renglonesDeTicket(const [
+        Linea('2 AGUA MINERAL', x: 10, y: 100, alto: 20),
+        Linea('LECHE ENT 1L', x: 10, y: 130, alto: 20),
+        Linea('0,90', x: 300, y: 102, alto: 20),
+        Linea('0,95', x: 300, y: 131, alto: 20),
+      ]);
+      expect(texto, '2 AGUA MINERAL 0,90\nLECHE ENT 1L 0,95');
+      expect(renglonesDeTicket(const [Linea('A'), Linea('B')]), 'A\nB');
     });
 
     test('las correcciones de la casa mandan', () {

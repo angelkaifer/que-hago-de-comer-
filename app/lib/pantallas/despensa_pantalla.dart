@@ -108,9 +108,10 @@ class _Contenido extends ConsumerWidget {
         foto.path,
       ]);
       if (!context.mounted) return;
+      // Se rehacen los renglones por posición: el OCR lee por columnas.
       await context.push(
         '/despensa/ticket',
-        extra: documento.lineas.map((l) => l.texto).join('\n'),
+        extra: (renglonesDeTicket(documento.lineas), foto.path),
       );
     } on ErrorDominio catch (e) {
       if (context.mounted) _avisar(context, e.mensaje);

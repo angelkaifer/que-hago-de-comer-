@@ -31,6 +31,10 @@ void main() {
     );
     expect(find.text('LECHE ENT 1L'), findsOneWidget);
     expect(find.text('TOTAL'), findsNothing);
+    // El total no se pierde: queda aparte, para revisar, sin contar.
+    await buscar(tester, find.text('TOTAL 8,65'));
+    expect(find.text('TOTAL 8,65'), findsOneWidget);
+    expect(find.textContaining('Revisar: no parecen productos'), findsOne);
     expect(find.text('Droguería (no cuenta)'), findsOneWidget);
     expect(find.text('Gasto de comida: 5,45\u00a0€'), findsOneWidget);
 

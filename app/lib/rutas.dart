@@ -81,8 +81,14 @@ GoRouter crearRutas() => GoRouter(
                 ),
                 GoRoute(
                   path: 'ticket',
-                  builder: (context, state) =>
-                      TicketPantalla(texto: state.extra! as String),
+                  builder: (context, state) => switch (state.extra) {
+                    (final String texto, final String? foto) => TicketPantalla(
+                      texto: texto,
+                      foto: foto,
+                    ),
+                    final String texto => TicketPantalla(texto: texto),
+                    _ => const TicketPantalla(texto: ''),
+                  },
                 ),
                 GoRoute(
                   path: 'lista',

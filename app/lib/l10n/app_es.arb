@@ -1375,5 +1375,7 @@
       }
     }
   },
-  "siempreAyudaGestos": "Desliza a la derecha si siempre hay; a la izquierda si no."
+  "siempreAyudaGestos": "Desliza a la derecha si siempre hay; a la izquierda si no.",
+  "verFotoTicket": "Ver la foto del ticket",
+  "ticketRevisar": "Revisar: no parecen productos y no cuentan si no los cambias"
 }

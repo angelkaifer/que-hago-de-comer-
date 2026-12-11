@@ -8,6 +8,7 @@ library;
 
 import 'package:meta/meta.dart';
 
+import '../importacion/documento.dart';
 import 'dia.dart';
 import 'error_dominio.dart';
 import 'ingrediente.dart';
@@ -306,13 +307,24 @@ class LineaTicket {
   ///   destino: si cuenta como gasto.
   ///   categoria: partida propuesta.
   ///   baseId: ingrediente reconocido, si lo hay.
+  ///   unidades: unidades compradas («2 AGUA MINERAL» = 2).
+  ///   revisar: no parece un producto (teléfono, fecha, total…); se
+  ///     enseña aparte, sin contar, para que nada se pierda en silencio.
   const LineaTicket({
     required this.texto,
     required this.importe,
     required this.destino,
     required this.categoria,
     this.baseId,
+    this.unidades = 1,
+    this.revisar = false,
   });
+
+  /// Unidades compradas.
+  final int unidades;
+
+  /// Línea dudosa que se enseña aparte para revisarla.
+  final bool revisar;
 
   /// Texto leído.
   final String texto;
@@ -348,6 +360,8 @@ class LineaTicket {
     destino: destino ?? this.destino,
     categoria: categoria ?? this.categoria,
     baseId: baseId,
+    unidades: unidades,
+    revisar: revisar,
   );
 }
 
@@ -411,13 +425,79 @@ bool _contiene(String texto, List<String> palabras) =>
 /// Lo que la casa ya corrigió de otros tickets.
 typedef Aprendido = ({DestinoLinea destino, CategoriaGasto categoria});
 
+/// Datos del ticket que no son productos: teléfono, fecha, hora, NIF/CIF,
+/// dirección, web, caja u operación.
+final _noEsProductoTicket = RegExp(
+  r'\b(tel[eé]?f?o?n?o?|tlf|tfno|fecha|hora|caja|cajer[oa]|atendid[oa]|'
+  r'op|oper|n[ºo°]\s*op|factura|simplificada|c/|calle|avda|avenida|plaza|'
+  r'www|\.com|\.es|s\.?a\.?|s\.?l\.?|cp)\b'
+  r'|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}'
+  r'|\b\d{1,2}:\d{2}\b'
+  r'|\b[a-z]\d{7,8}[a-z0-9]?\b|\b\d{8}[a-z]\b'
+  r'|\b\d{9}\b|\b\d{6,}\b',
+  caseSensitive: false,
+);
+
+/// Cantidad al principio de una línea: «2 AGUA MINERAL», «1C COLOMBIA».
+final _unidadesDelante = RegExp(r'^(\d{1,2})[a-zA-Z]?\s+(?=[a-zA-ZñÑ])');
+
+/// Reconstruye los renglones de un ticket a partir de lo que leyó el OCR.
+///
+/// El reconocimiento de texto devuelve el ticket por bloques (la columna
+/// de nombres, luego la de precios), no por renglones. Con la posición de
+/// cada trozo se juntan los que están a la misma altura, de izquierda a
+/// derecha: «2 AGUA MINERAL … 0,90» vuelve a ser un renglón. Sin posición,
+/// se deja el orden que llegó.
+///
+/// Args:
+///   lineas: trozos leídos, con su posición si se conoce.
+///
+/// Returns:
+///   El texto del ticket, un renglón por línea.
+String renglonesDeTicket(List<Linea> lineas) {
+  final conPosicion = [
+    for (final l in lineas)
+      if (l.y != null && l.alto != null && l.x != null) l,
+  ];
+  if (conPosicion.length < lineas.length || conPosicion.isEmpty) {
+    return lineas.map((l) => l.texto).join('\n');
+  }
+  double centro(Linea l) => l.y! + l.alto! / 2;
+  final ordenadas = [...conPosicion]
+    ..sort((a, b) => centro(a).compareTo(centro(b)));
+  final renglones = <List<Linea>>[];
+  for (final l in ordenadas) {
+    final ultimo = renglones.isEmpty ? null : renglones.last;
+    if (ultimo != null) {
+      final medio =
+          ultimo.fold<double>(0, (s, x) => s + centro(x)) / ultimo.length;
+      final alto =
+          ultimo.fold<double>(0, (s, x) => s + x.alto!) / ultimo.length;
+      // Misma altura: el centro cae dentro de media línea del renglón.
+      if ((centro(l) - medio).abs() <= alto * 0.5) {
+        ultimo.add(l);
+        continue;
+      }
+    }
+    renglones.add([l]);
+  }
+  return [
+    for (final r in renglones)
+      ([...r]..sort((a, b) => a.x!.compareTo(b.x!)))
+          .map((l) => l.texto.trim())
+          .join(' '),
+  ].join('\n');
+}
+
 /// Interpreta el texto de un ticket: cada línea con su precio, destino y
 /// partida.
 ///
 /// Las líneas sin letras (solo cifras) se descartan. Si un precio quedó en
 /// una línea suelta, se asigna al producto anterior que no tenía (el
 /// reconocimiento de texto a veces separa columnas). Las correcciones
-/// anteriores de la casa mandan sobre las palabras clave.
+/// anteriores de la casa mandan sobre las palabras clave. Lo que no parece
+/// un producto (teléfono, fecha, totales…) no se pierde: va marcado para
+/// revisar, sin contar como gasto.
 ///
 /// Args:
 ///   texto: texto leído del ticket, una línea por renglón.
@@ -425,13 +505,14 @@ typedef Aprendido = ({DestinoLinea destino, CategoriaGasto categoria});
 ///   aprendido: correcciones por [claveTicket].
 ///
 /// Returns:
-///   Las líneas de producto, sin totales ni formas de pago.
+///   Las líneas: primero los productos y al final las que hay que revisar.
 List<LineaTicket> leerTicket(
   String texto,
   Iterable<IngredienteBase> catalogo, {
   Map<String, Aprendido> aprendido = const {},
 }) {
   final lineas = <LineaTicket>[];
+  final dudosas = <LineaTicket>[];
   for (final bruta in texto.split('\n')) {
     final linea = bruta.trim();
     if (linea.isEmpty) continue;
@@ -439,7 +520,7 @@ List<LineaTicket> leerTicket(
     final importe = precio == null
         ? null
         : double.parse(precio.group(1)!.replaceAll(',', '.'));
-    final nombre = precio == null
+    var nombre = precio == null
         ? linea
         : linea.substring(0, precio.start).trim();
     if (!RegExp('[a-zA-ZñÑáéíóú]{2,}').hasMatch(nombre)) {
@@ -452,15 +533,36 @@ List<LineaTicket> leerTicket(
           destino: lineas[i].destino,
           categoria: lineas[i].categoria,
           baseId: lineas[i].baseId,
+          unidades: lineas[i].unidades,
         );
       }
       continue;
     }
-    final baseId = reconocerIngrediente(nombre, catalogo);
     final previo = aprendido[claveTicket(nombre)];
+    if (previo == null &&
+        (_noEsProductoTicket.hasMatch(linea) ||
+            clasificarProducto(nombre).$1 == DestinoLinea.ninguno)) {
+      dudosas.add(
+        LineaTicket(
+          texto: linea,
+          importe: null,
+          destino: DestinoLinea.ninguno,
+          categoria: CategoriaGasto.otros,
+          revisar: true,
+        ),
+      );
+      continue;
+    }
+    var unidades = 1;
+    if (_unidadesDelante.firstMatch(nombre) case final m?) {
+      unidades = int.parse(m.group(1)!);
+      nombre = nombre.substring(m.end).trim();
+    }
+    final baseId = reconocerIngrediente(nombre, catalogo);
     final (destino, categoria) = previo == null
         ? clasificarProducto(nombre, baseId: baseId)
         : (previo.destino, previo.categoria);
+    // Lo que la casa ya dijo que no es un producto, no se vuelve a enseñar.
     if (destino == DestinoLinea.ninguno) continue;
     lineas.add(
       LineaTicket(
@@ -469,10 +571,11 @@ List<LineaTicket> leerTicket(
         destino: destino,
         categoria: categoria,
         baseId: destino == DestinoLinea.gasto ? baseId : null,
+        unidades: unidades < 1 ? 1 : unidades,
       ),
     );
   }
-  return lineas;
+  return [...lineas, ...dudosas];
 }
 
 /// Tipo de movimiento de gasto.
