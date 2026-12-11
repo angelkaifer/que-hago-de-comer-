@@ -249,6 +249,40 @@ TARJETA 9,75
       ]);
     });
 
+    test('saca los productos y deja aparte lo que no reconoce', () {
+      expect(separarArticulos('Carne servilleta turbo tres mil', _catalogo), [
+        'Carne',
+        'servilleta',
+        'turbo tres mil',
+      ]);
+      expect(
+        separarArticulos(
+          'Arroz el perro huesudo tomate que no para de ladrar',
+          _catalogo,
+        ),
+        ['Arroz', 'el perro huesudo', 'tomate', 'que no para de ladrar'],
+      );
+    });
+
+    test('lo largo o desconocido va sin sección, salvo si se aprendió', () {
+      expect(
+        articuloDeTexto('que no para de ladrar', _catalogo).seccion,
+        CategoriaGasto.otros,
+      );
+      expect(
+        articuloDeTexto('turbo tres mil', _catalogo).seccion,
+        CategoriaGasto.otros,
+      );
+      expect(
+        articuloDeTexto(
+          'turbo tres mil',
+          _catalogo,
+          aprendidas: {claveTicket('turbo tres mil'): CategoriaGasto.menaje},
+        ).seccion,
+        CategoriaGasto.menaje,
+      );
+    });
+
     test('deja enteros los nombres compuestos o desconocidos', () {
       expect(separarArticulos('pechuga de pollo', _catalogo), [
         'pechuga de pollo',

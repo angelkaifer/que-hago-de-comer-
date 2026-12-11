@@ -739,6 +739,7 @@ class ArticuloLista {
 ///   texto: «tomates», «leche».
 ///   catalogo: ingredientes base.
 ///   origen: por qué se añade.
+///   aprendidas: secciones que la casa eligió antes, por [claveTicket].
 ///
 /// Returns:
 ///   El artículo con su sección y su ingrediente.
@@ -746,9 +747,17 @@ ArticuloLista articuloDeTexto(
   String texto,
   Iterable<IngredienteBase> catalogo, {
   OrigenLista origen = OrigenLista.manual,
+  Map<String, CategoriaGasto> aprendidas = const {},
 }) {
   final baseId = reconocerIngrediente(texto, catalogo);
-  final (_, seccion) = clasificarProducto(texto, baseId: baseId);
+  final palabras = texto.trim().split(RegExp(r'\s+')).length;
+  // La sección se pone sola solo si la casa ya la eligió o si el texto es
+  // corto y contiene un producto conocido; si no, va a «Sin sección».
+  final seccion =
+      aprendidas[claveTicket(texto)] ??
+      (palabras > 3
+          ? CategoriaGasto.otros
+          : clasificarProducto(texto, baseId: baseId).$2);
   return ArticuloLista(
     id: 0,
     texto: texto.trim(),
@@ -829,29 +838,76 @@ bool _productoEntero(
       (destino == DestinoLinea.gasto && categoria != CategoriaGasto.otros);
 }
 
-/// Parte una secuencia de palabras en productos conocidos, prefiriendo los
-/// nombres más largos; null si alguna palabra no encaja.
+/// Parte una secuencia de palabras en productos conocidos y trozos sin
+/// reconocer, sin perder ninguna palabra.
+///
+/// Prefiere los nombres más largos. Un trozo desconocido de una palabra
+/// tras un producto lo completa («leche entera»); uno que empieza o acaba
+/// en palabra de enlace une los productos vecinos («pechuga de pollo»).
+/// Los demás trozos desconocidos quedan como artículos aparte, para que
+/// nada se clasifique a ciegas.
+///
+/// Returns:
+///   Los trozos en orden, o null si no hay ningún producto conocido.
 List<String>? _partirEnProductos(
   List<String> palabras,
   Iterable<IngredienteBase> catalogo,
 ) {
-  if (palabras.isEmpty) return const [];
-  final maximo = palabras.length < 3 ? palabras.length : 3;
-  for (var n = maximo; n >= 1; n--) {
-    final cabeza = palabras.sublist(0, n);
-    if (!_productoEntero(cabeza, catalogo)) continue;
-    final resto = _partirEnProductos(palabras.sublist(n), catalogo);
-    if (resto != null) return [cabeza.join(' '), ...resto];
+  // Trozos: (palabras, es producto).
+  final trozos = <(List<String>, bool)>[];
+  var i = 0;
+  while (i < palabras.length) {
+    final maximo = palabras.length - i < 3 ? palabras.length - i : 3;
+    var n = maximo;
+    while (n >= 1 && !_productoEntero(palabras.sublist(i, i + n), catalogo)) {
+      n--;
+    }
+    if (n == 0) {
+      if (trozos.isNotEmpty && !trozos.last.$2) {
+        trozos.last.$1.add(palabras[i]);
+      } else {
+        trozos.add(([palabras[i]], false));
+      }
+      i++;
+    } else {
+      trozos.add(([...palabras.sublist(i, i + n)], true));
+      i += n;
+    }
   }
-  return null;
+  if (!trozos.any((t) => t.$2)) return null;
+  bool enlace(String p) => _enlaces.contains(normalizar(p));
+  final salida = <List<String>>[];
+  var unirSiguiente = false;
+  var anteriorProducto = false;
+  for (final (trozo, producto) in trozos) {
+    if (unirSiguiente && salida.isNotEmpty) {
+      salida.last.addAll(trozo);
+      unirSiguiente = !producto && enlace(trozo.last);
+      anteriorProducto = producto;
+      continue;
+    }
+    if (!producto &&
+        anteriorProducto &&
+        (trozo.length == 1 || enlace(trozo.first))) {
+      salida.last.addAll(trozo);
+      unirSiguiente = enlace(trozo.last);
+      anteriorProducto = false;
+      continue;
+    }
+    salida.add([...trozo]);
+    unirSiguiente = !producto && enlace(trozo.last);
+    anteriorProducto = producto;
+  }
+  return [for (final t in salida) t.join(' ')];
 }
 
 /// Separa lo dictado o escrito para la lista de la compra en artículos.
 ///
 /// Corta por comas, saltos de línea, punto y coma e «y». Un trozo sin
-/// comas como «carne servilletas» se parte solo si cada parte es un
-/// producto conocido; si lleva cifras o palabras de enlace («carne de
-/// cerdo», «2 kg patatas») o algo que no se reconoce, se deja entero.
+/// comas como «carne servilletas turbo» se parte en los productos que se
+/// reconocen y deja lo que no como artículo aparte («turbo»), para no
+/// clasificarlo a ciegas. Si lleva cifras («2 kg patatas») o no hay ningún
+/// producto conocido, se deja entero.
 ///
 /// Args:
 ///   texto: lo escrito o dictado.
@@ -868,10 +924,8 @@ List<String> separarArticulos(
     final t = trozo.trim();
     if (t.isEmpty) continue;
     final palabras = t.split(RegExp(r'\s+'));
-    final compuesto = palabras.any(
-      (p) => _enlaces.contains(normalizar(p)) || RegExp(r'\d').hasMatch(p),
-    );
-    final partes = palabras.length < 2 || compuesto
+    final conCifras = palabras.any((p) => RegExp(r'\d').hasMatch(p));
+    final partes = palabras.length < 2 || conCifras
         ? null
         : _partirEnProductos(palabras, catalogo);
     if (partes == null || partes.length < 2) {

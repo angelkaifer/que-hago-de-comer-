@@ -132,6 +132,33 @@ class _ListaCompraPantallaState extends ConsumerState<ListaCompraPantalla> {
     await _guardar(elegidos);
   }
 
+  /// Elige la sección de un artículo que no se reconoció; la app la
+  /// recuerda para la próxima vez.
+  Future<void> _elegirSeccion(ArticuloLista a) async {
+    final textos = Textos.of(context);
+    final seccion = await showModalBottomSheet<CategoriaGasto>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(title: Text(textos.dondeVaArticulo(a.texto))),
+              for (final c in CategoriaGasto.values)
+                if (c != CategoriaGasto.otros)
+                  ListTile(
+                    title: Text(nombreCategoria(textos, c)),
+                    onTap: () => Navigator.pop(context, c),
+                  ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (seccion != null) await cambiarSeccion(ref, a, seccion);
+  }
+
   @override
   Widget build(BuildContext context) {
     final textos = Textos.of(context);
@@ -151,20 +178,35 @@ class _ListaCompraPantallaState extends ConsumerState<ListaCompraPantalla> {
                 icon: const Icon(Icons.close),
               ),
               title: Text(textos.elegidosN(elegidos.length)),
-              actions: [
-                IconButton(
-                  tooltip: textos.terminarCompra,
-                  onPressed: () => _terminarElegidos(elegidos),
-                  icon: const Icon(Icons.shopping_cart_checkout),
-                ),
-                IconButton(
-                  tooltip: textos.borrarDeLaLista,
-                  onPressed: () => _borrarElegidos(elegidos),
-                  icon: const Icon(Icons.delete_outline),
-                ),
-              ],
             )
           : AppBar(title: Text(textos.listaCompra)),
+      // Al elegir, las dos acciones abajo, al alcance del pulgar.
+      bottomNavigationBar: eligiendo
+          ? SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () => _terminarElegidos(elegidos),
+                        icon: const Icon(Icons.shopping_cart_checkout),
+                        label: Text(textos.terminarCompra),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _borrarElegidos(elegidos),
+                        icon: const Icon(Icons.delete_outline),
+                        label: Text(textos.borrarElegidos(elegidos.length)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : null,
       body: Cargando(
         valor: ref.watch(listaCompraProvider),
         datos: (todos) {
@@ -218,7 +260,9 @@ class _ListaCompraPantallaState extends ConsumerState<ListaCompraPantalla> {
                   Padding(
                     padding: const EdgeInsets.only(top: 16, bottom: 4),
                     child: Text(
-                      nombreCategoria(textos, seccion = a.seccion),
+                      (seccion = a.seccion) == CategoriaGasto.otros
+                          ? textos.sinSeccion
+                          : nombreCategoria(textos, a.seccion),
                       style: tema.textTheme.titleSmall?.copyWith(
                         color: tema.colorScheme.primary,
                       ),
@@ -254,6 +298,16 @@ class _ListaCompraPantallaState extends ConsumerState<ListaCompraPantalla> {
                     controlAffinity: ListTileControlAffinity.leading,
                     value: _elegidos.contains(a.id),
                     title: Text(a.texto),
+                    subtitle: !a.comprado && a.seccion == CategoriaGasto.otros
+                        ? Text(textos.dondeVa)
+                        : null,
+                    secondary: !a.comprado && a.seccion == CategoriaGasto.otros
+                        ? IconButton(
+                            tooltip: textos.elegirSeccion,
+                            onPressed: () => _elegirSeccion(a),
+                            icon: const Icon(Icons.drive_file_move_outline),
+                          )
+                        : null,
                     onChanged: (_) => _alternarEleccion(a),
                   ),
                 ),

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nucleo/nucleo.dart';
 
@@ -94,6 +96,60 @@ Future<Gasto?> seEstropeo(WidgetRef ref, IngredienteBase base) async {
   return merma;
 }
 
+/// Ajuste: secciones que la casa eligió para textos que no se reconocían
+/// (JSON clave del texto → nombre de la sección).
+const claveSeccionesLista = 'secciones_lista';
+
+Future<Map<String, CategoriaGasto>> _seccionesAprendidas(WidgetRef ref) async {
+  final json = await ref
+      .read(repositorioAjustesProvider)
+      .leer(claveSeccionesLista);
+  if (json == null || json.isEmpty) return const {};
+  final mapa = jsonDecode(json) as Map<String, dynamic>;
+  return {
+    for (final MapEntry(:key, :value) in mapa.entries)
+      key: ?CategoriaGasto.values.asNameMap()[value],
+  };
+}
+
+/// Pone un artículo en otra sección y recuerda la elección para la
+/// próxima vez que se escriba lo mismo.
+///
+/// Args:
+///   ref: acceso a los proveedores.
+///   articulo: artículo de la lista.
+///   seccion: sección elegida.
+Future<void> cambiarSeccion(
+  WidgetRef ref,
+  ArticuloLista articulo,
+  CategoriaGasto seccion,
+) async {
+  await ref
+      .read(repositorioComprasProvider)
+      .guardarArticulo(
+        ArticuloLista(
+          id: articulo.id,
+          texto: articulo.texto,
+          seccion: seccion,
+          origen: articulo.origen,
+          comprado: articulo.comprado,
+          baseId: articulo.baseId,
+        ),
+      );
+  final aprendidas = {...await _seccionesAprendidas(ref)};
+  aprendidas[claveTicket(articulo.texto)] = seccion;
+  await ref
+      .read(repositorioAjustesProvider)
+      .escribir(
+        claveSeccionesLista,
+        jsonEncode({
+          for (final MapEntry(:key, :value) in aprendidas.entries)
+            key: value.name,
+        }),
+      );
+  ref.invalidate(listaCompraProvider);
+}
+
 /// Añade textos a la lista de la compra sin repetir lo pendiente.
 ///
 /// Args:
@@ -110,10 +166,16 @@ Future<int> anadirALista(
 }) async {
   final compras = ref.read(repositorioComprasProvider);
   final catalogo = await ref.read(ingredientesBaseProvider.future);
+  final aprendidas = await _seccionesAprendidas(ref);
   final nuevos = sinRepetir(await compras.lista(), [
     for (final t in textos)
       for (final parte in separarArticulos(t, catalogo))
-        articuloDeTexto(parte, catalogo, origen: origen),
+        articuloDeTexto(
+          parte,
+          catalogo,
+          origen: origen,
+          aprendidas: aprendidas,
+        ),
   ]);
   for (final a in nuevos) {
     await compras.guardarArticulo(a);

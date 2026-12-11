@@ -1355,5 +1355,24 @@
         "type": "String"
       }
     }
+  },
+  "borrarElegidos": "{n, plural, =1{Borrar seleccionado} other{Borrar seleccionados}}",
+  "@borrarElegidos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "sinSeccion": "Sin sección",
+  "dondeVa": "¿En qué sección va? Toca la carpeta",
+  "elegirSeccion": "Elegir sección",
+  "dondeVaArticulo": "¿Dónde va «{texto}»? La app lo recordará.",
+  "@dondeVaArticulo": {
+    "placeholders": {
+      "texto": {
+        "type": "String"
+      }
+    }
   }
 }
