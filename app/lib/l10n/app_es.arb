@@ -1377,5 +1377,108 @@
   },
   "siempreAyudaGestos": "Desliza a la derecha si siempre hay; a la izquierda si no.",
   "verFotoTicket": "Ver la foto del ticket",
-  "ticketRevisar": "Revisar: no parecen productos y no cuentan si no los cambias"
+  "ticketRevisar": "Revisar: no parecen productos y no cuentan si no los cambias",
+  "ticketTraducido": "Ticket en {idioma}: los productos se han pasado al español. Debajo de cada uno verás lo que ponía.",
+  "@ticketTraducido": {
+    "placeholders": {
+      "idioma": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketOtraMoneda": "Importes en {moneda}: la compra entra en la despensa, pero no se suma a tu gasto en euros.",
+  "@ticketOtraMoneda": {
+    "placeholders": {
+      "moneda": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketCuadra": "La suma cuadra con el total del ticket ({total}).",
+  "@ticketCuadra": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketFaltan": "La suma no cuadra con el total del ticket ({total}): faltan {diferencia}. Mira si se ha saltado algún producto.",
+  "@ticketFaltan": {
+    "placeholders": {
+      "diferencia": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketSobran": "La suma no cuadra con el total del ticket ({total}): sobran {diferencia}. Mira si hay algún producto repetido.",
+  "@ticketSobran": {
+    "placeholders": {
+      "diferencia": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketFecha": "Compra del {dia}/{mes}/{anio}: el gasto se apunta ese día.",
+  "@ticketFecha": {
+    "placeholders": {
+      "dia": {
+        "type": "int"
+      },
+      "mes": {
+        "type": "int"
+      },
+      "anio": {
+        "type": "int"
+      }
+    }
+  },
+  "ticketFechaAntigua": "El ticket es del {dia}/{mes}/{anio}: como es antiguo, el gasto se apunta hoy.",
+  "@ticketFechaAntigua": {
+    "placeholders": {
+      "dia": {
+        "type": "int"
+      },
+      "mes": {
+        "type": "int"
+      },
+      "anio": {
+        "type": "int"
+      }
+    }
+  },
+  "ticketDatos": "Datos del ticket que no son compras ({n})",
+  "@ticketDatos": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ticketDatosAyuda": "Tienda, pago, IVA… No se guardan; están aquí por si falta algo.",
+  "enElTicket": "En el ticket: {texto}",
+  "@enElTicket": {
+    "placeholders": {
+      "texto": {
+        "type": "String"
+      }
+    }
+  },
+  "pareceTicket": "Esto parece un ticket de compra, no una receta.",
+  "leerComoTicket": "Leerlo como ticket",
+  "pareceLista": "Esto parece una lista de la compra ({n} artículos), no una receta.",
+  "@pareceLista": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "anadirALaLista": "Añadir a la lista de la compra",
+  "noPareceNada": "No parece una receta, un ticket ni una lista de la compra: no se ha guardado nada."
 }
