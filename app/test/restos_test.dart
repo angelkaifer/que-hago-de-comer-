@@ -51,7 +51,7 @@ void main() {
 
     expect(find.text('En la nevera: Lentejas estofadas'), findsOneWidget);
     expect(find.textContaining('1-2 raciones · hasta el domingo 13'), findsOne);
-    expect(find.textContaining('ahorras unos 1,8 €'), findsOneWidget);
+    expect(find.textContaining('ahorras unos 1,8\u00a0€'), findsOneWidget);
     expect(find.text('Apto para Lucía: sin gluten.'), findsOneWidget);
 
     await tocar(tester, find.text('Las comemos'));
@@ -177,6 +177,30 @@ void main() {
     expect(find.text('¿Qué tal Lentejas estofadas?'), findsOneWidget);
     await tocar(tester, find.text('Opinar'));
     expect(find.text('¿Qué os ha parecido?'), findsOneWidget);
+  });
+
+  testWidgets('«Guardé sobras» en el «¿qué tal?» guarda el resto', (
+    tester,
+  ) async {
+    final db = await abrirCon(tester, (db, recetas) async {
+      final id = recetas['Lentejas estofadas']!.id;
+      await RepositorioAjustesSql(db)
+          .escribir('que_tal', '{"r":$id,"d":"2026-12-11T12:30:00.000"}');
+    });
+    await tocar(tester, find.text('Guardé sobras'));
+    await tocar(tester, find.widgetWithText(ChoiceChip, '1 o 2 raciones'));
+    expect(find.textContaining('A la nevera'), findsWidgets);
+    await tocar(tester, find.text('Congelador'));
+    expect(find.textContaining('Congélalo antes de 2 horas'), findsOneWidget);
+    await tocar(tester, find.text('Guardar'));
+    await esperarA(tester, find.textContaining('Guardado en el congelador'));
+    final (restos, sobras) = (await tester.runAsync(() async {
+      final r = await RepositorioRestosSql(db).todos();
+      return (r, await RepositorioRestosSql(db).sobrasDe(r.single.recetaId));
+    }))!;
+    expect(restos.single.lugar, LugarResto.congelador);
+    // No cuenta dos veces para ajustar raciones.
+    expect(sobras, isEmpty);
   });
 
   testWidgets('«¿Qué tal?» no sale antes de probarlo', (tester) async {

@@ -220,6 +220,9 @@ class _RecetarioState extends ConsumerState<RecetarioPantalla> {
     return Scaffold(
       appBar: AppBar(title: Text(textos.navRecetario)),
       floatingActionButton: FloatingActionButton.extended(
+        // Las pestañas siguen vivas a la vez: sin héroe para no repetir
+        // la etiqueta al abrir otra pantalla.
+        heroTag: null,
         onPressed: () => _nuevaReceta(context),
         icon: const Icon(Icons.add),
         label: Text(textos.nuevaReceta),
@@ -235,7 +238,8 @@ class _RecetarioState extends ConsumerState<RecetarioPantalla> {
             ))
               r.id,
           };
-          final visibles = filtrarRecetario(
+          final buscado = normalizar(_texto.trim());
+          final filtradas = filtrarRecetario(
             [
               for (final f in fichas)
                 if (_encaja(f.receta, porIngredientes)) f,
@@ -245,6 +249,17 @@ class _RecetarioState extends ConsumerState<RecetarioPantalla> {
             ascendente: _ascendente,
             hoy: hoy,
           );
+          // Al buscar, lo que se llama así va antes que lo que solo lo lleva.
+          final visibles = buscado.isEmpty
+              ? filtradas
+              : [
+                  ...filtradas.where(
+                    (f) => normalizar(f.receta.titulo).contains(buscado),
+                  ),
+                  ...filtradas.where(
+                    (f) => !normalizar(f.receta.titulo).contains(buscado),
+                  ),
+                ];
           return ListView(
             padding: const EdgeInsets.only(bottom: 88),
             children: [

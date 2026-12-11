@@ -18,6 +18,8 @@ const _unidades = [
   'cucharaditas?',
   'cdas?',
   'cditas?',
+  'cdtas?',
+  'cabezas?',
   'vasos?',
   'tazas?',
   'dientes?',
@@ -41,7 +43,7 @@ const _unidades = [
 ];
 
 final _cantidad = RegExp(
-  r'^\s*((?:\d+\s*/\s*\d+|\d+(?:[.,]\d+)?|[½¼¾⅓⅔])'
+  r'^\s*((?:\d+\s*/\s*\d+|\d*[½¼¾⅓⅔]|\d+(?:[.,]\d+)?)'
   '(?:\\s*(?:${_unidades.join('|')})\\b\\.?)?)'
   r'(?:\s+de\b)?\s*',
   caseSensitive: false,

@@ -70,6 +70,19 @@ void main() {
     expect(v[2].duracion, const Duration(minutes: 2));
   });
 
+  test('el consejo de guardar lo que sobra no sale en los pasos', () {
+    final conSobras = GuionReceta.desdeTexto(
+      '{"f":[{"n":"Servir","d":"1 min","r":"Sirve.","p":['
+      '{"a":"Sirve.","h":"Si sobra, a la nevera.",'
+      '"hc":"si sobra arroz, enfríalo ya."}]}]}',
+    );
+    for (final nivel in NivelCocina.values) {
+      final v = pasosParaNivel(conSobras, nivel);
+      expect(v.single.criticos, isEmpty);
+      expect(v.single.higiene, isNull);
+    }
+  });
+
   test('pasos sencillos para recetas sin guion', () {
     final v = pasosSencillos(['Uno', 'Dos']);
     expect(v.map((p) => p.texto), ['Uno', 'Dos']);

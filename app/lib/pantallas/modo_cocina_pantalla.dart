@@ -6,10 +6,16 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
 
+import '../ajustes/servicios.dart';
 import '../cocina/apuntar.dart';
+import '../cocina/asistente.dart';
+import '../cocina/escucha.dart';
+import '../cocina/fin_cocina.dart';
 import '../cocina/formato.dart';
 import '../cocina/pantalla_encendida.dart';
+import '../cocina/preparacion_vista.dart';
 import '../cocina/quien_come.dart';
+import '../cocina/temporizadores.dart';
 import '../cocina/voz.dart';
 import '../comun/cargando.dart';
 import '../comun/reloj.dart';
@@ -20,7 +26,6 @@ import '../l10n/app_localizations.dart';
 import '../recetas/nivel.dart';
 import '../recetas/paso_guiado_vista.dart';
 import '../restos/restos.dart';
-import '../restos/restos_vistas.dart';
 import '../tema/paleta.dart';
 import '../tema/tema.dart';
 
@@ -49,11 +54,16 @@ class DatosCocina {
   final bool yaApuntada;
 }
 
-/// Modo cocina: un paso por pantalla, letra grande y tema oscuro.
+/// Modo cocina con asistente: preparación, plan de tiempos y un paso por
+/// pantalla, con letra grande y tema oscuro.
 ///
-/// Mantiene la pantalla encendida, ofrece temporizador cuando el paso
-/// menciona un tiempo y lee el paso en voz alta. Al terminar pide opinión y
-/// permite apuntar la comida; en ese caso devuelve el apunte a la ficha.
+/// Empieza con lo que hay que saber antes (tiempo real, hora de empezar,
+/// víspera, lo que falta y seguridad). Los pasos siguen el plan de tiempos:
+/// en las esperas propone adelantar preparaciones. Lleva varios
+/// temporizadores con nombre a la vez, entiende órdenes de voz cerradas y
+/// mantiene la pantalla encendida. Al terminar pide opinión, aprende el
+/// ritmo de quien cocina y permite apuntar la comida; en ese caso devuelve
+/// el apunte a la ficha.
 class ModoCocinaPantalla extends ConsumerStatefulWidget {
   /// Crea el modo cocina.
   ///
@@ -74,71 +84,165 @@ class ModoCocinaPantalla extends ConsumerStatefulWidget {
 
 class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
   int _paso = 0;
+  bool _preparando = true;
   bool _terminado = false;
+  bool _escuchando = false;
+  bool _recordando = false;
+  DateTime? _inicio;
 
-  /// Paso del temporizador en uso (solo hay uno a la vez).
-  int? _pasoReloj;
-  Duration _restante = Duration.zero;
-  bool _enMarcha = false;
-  bool _cumplido = false;
+  /// Temporizador que se muestra en grande (al ponerlo o al acabar) hasta
+  /// que se toca la pantalla, y lo que dice el paso sobre cuándo está listo.
+  ({int id, String? listoCuando})? _destacado;
+  final Set<String> _notas = {};
   Timer? _tic;
   late final Voz _voz;
+  late final Avisos _avisos;
+  late final Temporizadores _relojes;
+  late final Escucha _escucha;
+
+  /// Base de los ids de los avisos de temporizador.
+  static const _idAvisoTemporizador = 9100;
 
   @override
   void initState() {
     super.initState();
     _voz = ref.read(vozProvider);
+    _avisos = ref.read(avisosProvider);
+    _relojes = ref.read(temporizadoresProvider.notifier);
+    _escucha = ref.read(escuchaProvider);
     unawaited(PantallaEncendida.pedir());
+    // Al volver de segundo plano, los temporizadores se ponen al día ya.
+    _ciclo = AppLifecycleListener(onResume: _segundo);
   }
+
+  late final AppLifecycleListener _ciclo;
 
   @override
   void dispose() {
+    _ciclo.dispose();
     _tic?.cancel();
+    for (final t in _relojes.lista) {
+      _cancelarAviso(t.id);
+    }
     unawaited(_voz.callar());
+    unawaited(_escucha.parar());
     unawaited(PantallaEncendida.soltar());
     super.dispose();
   }
 
-  void _alternarReloj(int paso, Duration total) {
-    setState(() {
-      _cumplido = false;
-      if (_pasoReloj != paso) {
-        _pasoReloj = paso;
-        _restante = total;
-        _enMarcha = true;
-      } else if (_restante == Duration.zero) {
-        _restante = total;
-        _enMarcha = true;
-      } else {
-        _enMarcha = !_enMarcha;
-      }
-    });
-    _tic?.cancel();
-    if (_enMarcha) {
+  void _cancelarAviso(int id) => unawaited(
+    _avisos.cancelar(_idAvisoTemporizador + id).catchError((Object _) {}),
+  );
+
+  /// Pasos en el orden del plan, con el de alergias delante si hace falta.
+  List<(PasoVisible, TareaPlan?)> _pasos(Receta receta, PlanCocina? plan) {
+    final alergia = pasoAlergias(
+      ref.watch(alergiasMesaProvider),
+      receta.alergenos,
+    );
+    final base = switch (receta.guion) {
+      final g? => pasosParaNivel(g, widget.datos.nivel),
+      null => pasosSencillos(receta.pasos),
+    };
+    return [
+      if (alergia != null) (alergia, null),
+      ...pasosDelPlan(base, plan, seguridadDe(receta)),
+    ];
+  }
+
+  PlanCocina? _plan(Receta receta) {
+    if (widget.datos.nivel == NivelCocina.recordatorio) return null;
+    return planDe(receta, ref.watch(ritmoProvider).value ?? 1);
+  }
+
+  void _alternarReloj(
+    int id,
+    String nombre,
+    Duration total, {
+    String? listoCuando,
+  }) {
+    final t = _relojes.alternar(id, nombre, total);
+    if (t.enMarcha) {
+      // Que se note que ha empezado: sonido, vibración y el reloj en grande.
+      unawaited(SystemSound.play(SystemSoundType.click));
+      unawaited(HapticFeedback.mediumImpact());
+      setState(() => _destacado = (id: id, listoCuando: listoCuando));
+      final cuando = ref.read(relojProvider).ahora().add(t.restante);
+      final textos = Textos.of(context);
+      unawaited(
+        _avisos
+            .programarUnaVez(
+              _idAvisoTemporizador + id,
+              cuando,
+              textos.temporizadorListo(nombre),
+              textos.temporizadorListoCuerpo,
+            )
+            .catchError((Object _) {}),
+      );
+    } else {
+      _cancelarAviso(id);
+    }
+    _asegurarTic();
+  }
+
+  void _asegurarTic() {
+    final alguno = _relojes.lista.any((t) => t.enMarcha && !t.cumplido);
+    if (alguno && _tic == null) {
       _tic = Timer.periodic(const Duration(seconds: 1), (_) => _segundo());
+    } else if (!alguno) {
+      _tic?.cancel();
+      _tic = null;
     }
   }
 
   void _segundo() {
     if (!mounted) return;
-    final quedan = _restante - const Duration(seconds: 1);
-    if (quedan > Duration.zero) {
-      setState(() => _restante = quedan);
-      return;
+    final cumplidos = _relojes.tic();
+    if (cumplidos.isNotEmpty) {
+      setState(() => _destacado = (id: cumplidos.last.id, listoCuando: null));
     }
-    _tic?.cancel();
-    setState(() {
-      _restante = Duration.zero;
-      _enMarcha = false;
-      _cumplido = true;
-    });
-    unawaited(HapticFeedback.vibrate());
-    unawaited(SystemSound.play(SystemSoundType.alert));
+    for (final t in cumplidos) {
+      unawaited(HapticFeedback.vibrate());
+      unawaited(SystemSound.play(SystemSoundType.alert));
+      // Sin aviso abajo: taparía los botones; lo dice la vista grande.
+      unawaited(_voz.leer(Textos.of(context).temporizadorListo(t.nombre)));
+    }
+    _asegurarTic();
   }
 
   void _ir(int paso) {
     unawaited(_voz.callar());
     setState(() => _paso = paso);
+  }
+
+  void _empezar() => setState(() {
+    _preparando = false;
+    _inicio = ref.read(relojProvider).ahora();
+  });
+
+  void _terminar(Receta receta, PlanCocina? plan) {
+    setState(() => _terminado = true);
+    unawaited(
+      ref.read(repositorioAjustesProvider).leer(claveRecuerdaOculto).then((v) {
+        if (mounted && v != '1') setState(() => _recordando = true);
+      }),
+    );
+    unawaited(ref.read(queTalProvider.notifier).programar(receta));
+    unawaited(
+      ref
+          .read(anotarGestoProvider)
+          .cocinada(
+            receta.id,
+            ref.read(presentesProvider),
+            Dia.de(ref.read(relojProvider).ahora()),
+          ),
+    );
+    final inicio = _inicio;
+    if (plan != null && inicio != null) {
+      final real = ref.read(relojProvider).ahora().difference(inicio).inMinutes;
+      // Menos de 5 minutos: se ha pasado los pasos sin cocinar.
+      if (real >= 5) unawaited(aprenderRitmo(ref, plan.total, real));
+    }
   }
 
   Future<void> _apuntar() async {
@@ -154,13 +258,144 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
     }
   }
 
+  /// Escucha una orden y la ejecuta.
+  Future<void> _escuchar(Receta receta) async {
+    final textos = Textos.of(context);
+    final mensajero = ScaffoldMessenger.of(context);
+    await _voz.callar();
+    setState(() => _escuchando = true);
+    final (frase, fallo) = await _escucha.escuchar();
+    if (!mounted) return;
+    setState(() => _escuchando = false);
+    if (fallo != null) {
+      mensajero
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(switch (fallo) {
+              FalloEscucha.sinPermiso => textos.vozSinPermiso,
+              FalloEscucha.noDisponible => textos.vozNoDisponible,
+              FalloEscucha.silencio => textos.vozSilencio,
+            }),
+          ),
+        );
+      return;
+    }
+    final orden = interpretarOrden(frase!);
+    if (orden == null) {
+      mensajero
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(textos.vozNoEntendida(frase))));
+      return;
+    }
+    _ejecutar(orden, receta);
+  }
+
+  void _ejecutar(OrdenVoz orden, Receta receta) {
+    final textos = Textos.of(context);
+    final plan = _plan(receta);
+    final pasos = _pasos(receta, plan);
+    final (paso, tarea) = pasos[_paso.clamp(0, pasos.length - 1)];
+    final factor = widget.datos.raciones / receta.raciones;
+    void decir(String t) => unawaited(_voz.leer(t));
+    switch (orden) {
+      case Siguiente():
+        if (_preparando) {
+          _empezar();
+        } else if (_paso < pasos.length - 1) {
+          _ir(_paso + 1);
+          _leerPaso(pasos, _paso);
+        } else {
+          _terminar(receta, plan);
+        }
+      case Atras():
+        if (_paso > 0) {
+          _ir(_paso - 1);
+          _leerPaso(pasos, _paso);
+        }
+      case Repite():
+        _leerPaso(pasos, _paso);
+      case CuantoQueda():
+        final activos = [
+          for (final t in _relojes.lista)
+            if (!t.cumplido) textos.quedaReloj(t.nombre, hablado(t.restante)),
+        ];
+        decir(activos.isEmpty ? textos.sinTemporizadores : activos.join('. '));
+      case PonTemporizador(:final minutos):
+        _alternarReloj(
+          2000 + minutos,
+          textos.minutos(minutos),
+          Duration(minutes: minutos),
+        );
+        decir(textos.temporizadorPuesto(minutos));
+      case Pausa():
+        _relojes.pausarTodos();
+        for (final t in _relojes.lista) {
+          if (!t.enMarcha) _cancelarAviso(t.id);
+        }
+        _asegurarTic();
+      case Cantidad(:final ingrediente):
+        final lineas = [
+          for (final l in receta.ingredientes)
+            escalarIngrediente(l.texto, factor),
+        ];
+        decir(
+          lineaDeCantidad(ingrediente, lineas) ?? textos.noLoVeo(ingrediente),
+        );
+      case QueHagoMientras():
+        decir(
+          _mientras(pasos, _paso, paso, tarea, textos) ?? textos.nadaMientras,
+        );
+      case Ayuda():
+        decir(textos.vozAyuda);
+    }
+  }
+
+  void _leerPaso(List<(PasoVisible, TareaPlan?)> pasos, int i) {
+    final (paso, _) = pasos[i.clamp(0, pasos.length - 1)];
+    final textos = Textos.of(context);
+    unawaited(
+      _voz.leer(
+        [
+          '${textos.pasoDe(i + 1, pasos.length)}.',
+          paso.texto,
+          ?paso.listoCuando,
+          ...paso.criticos,
+        ].join(' '),
+      ),
+    );
+  }
+
+  /// Qué hacer durante la espera del paso actual: la siguiente tarea
+  /// adelantada, o lo que propone la receta.
+  String? _mientras(
+    List<(PasoVisible, TareaPlan?)> pasos,
+    int i,
+    PasoVisible paso,
+    TareaPlan? tarea,
+    Textos textos,
+  ) {
+    if (tarea == null || tarea.tipo == TipoTarea.activa) return null;
+    if (i + 1 < pasos.length) {
+      final (siguiente, t) = pasos[i + 1];
+      if (t?.durante == tarea.paso) return siguiente.texto;
+    }
+    return paso.mientras ??
+        (tarea.tipo == TipoTarea.espera && tarea.duracion >= 5
+            ? textos.recogeMientras
+            : null);
+  }
+
   @override
   Widget build(BuildContext context) => Theme(
     data: temaOscuro,
     child: Builder(
       builder: (context) {
         final textos = Textos.of(context);
+        // Mantiene vivos los temporizadores mientras dura la sesión.
+        ref.watch(temporizadoresProvider);
         final receta = ref.watch(recetaProvider(widget.id));
+        final r = receta.value;
         return Scaffold(
           appBar: AppBar(
             leading: IconButton(
@@ -171,7 +406,7 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
             centerTitle: true,
             title: Text(
               [
-                receta.value?.titulo ?? '',
+                r?.titulo ?? '',
                 textos.raciones(widget.datos.raciones),
               ].join(' · '),
               style: Theme.of(context).textTheme.bodyMedium
@@ -179,6 +414,14 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
               overflow: TextOverflow.ellipsis,
             ),
             actions: [
+              if (r != null && !_terminado)
+                IconButton(
+                  tooltip: _escuchando ? textos.escuchando : textos.ordenVoz,
+                  isSelected: _escuchando,
+                  onPressed: _escuchando ? null : () => _escuchar(r),
+                  icon: const Icon(Icons.mic_none),
+                  selectedIcon: const Icon(Icons.mic),
+                ),
               Tooltip(
                 message: textos.pantallaEncendida,
                 child: Padding(
@@ -192,43 +435,90 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
               ),
             ],
           ),
-          body: Cargando(
-            valor: receta,
-            datos: (receta) => receta == null
-                ? Center(child: Text(textos.recetaNoExiste))
-                : SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                      child: _terminado
-                          ? _fin(context, receta)
-                          : _pasoActual(context, receta),
-                    ),
+          body: Stack(
+            children: [
+              Positioned.fill(child: _cuerpo(context, receta)),
+              if (_destacado case final d?)
+                Positioned.fill(
+                  child: RelojDestacado(
+                    temporizador: ref
+                        .watch(temporizadoresProvider)
+                        .where((t) => t.id == d.id)
+                        .firstOrNull,
+                    listoCuando: d.listoCuando,
+                    alTocar: () => setState(() => _destacado = null),
                   ),
+                ),
+            ],
           ),
         );
       },
     ),
   );
 
+  Widget _cuerpo(BuildContext context, AsyncValue<Receta?> receta) {
+    final textos = Textos.of(context);
+    return Cargando(
+      valor: receta,
+      datos: (receta) => receta == null
+          ? Center(child: Text(textos.recetaNoExiste))
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                child: _terminado && _recordando
+                    ? RecuerdaGuardar(
+                        receta: receta,
+                        alTerminar: () => setState(() => _recordando = false),
+                      )
+                    : _terminado
+                    ? _fin(context, receta)
+                    : _preparando
+                    ? PreparacionVista(
+                        receta: receta,
+                        raciones: widget.datos.raciones,
+                        plan: _plan(receta),
+                        seguridad: seguridadDe(receta),
+                        alEmpezar: _empezar,
+                      )
+                    : _pasoActual(context, receta),
+              ),
+            ),
+    );
+  }
+
   Widget _pasoActual(BuildContext context, Receta receta) {
     final textos = Textos.of(context);
     final tema = Theme.of(context);
     const c = Paleta.oscuro;
-    final pasos = pasosAMostrar(
-      receta,
-      widget.datos.nivel,
-      ref.watch(alergiasMesaProvider),
-    );
+    final plan = _plan(receta);
+    final pasos = _pasos(receta, plan);
     final total = pasos.length;
-    final paso = pasos[_paso.clamp(0, total - 1)];
+    final indice = _paso.clamp(0, total - 1);
+    final (paso, tarea) = pasos[indice];
     final texto = paso.texto;
     final factor = widget.datos.raciones / receta.raciones;
     final lineas = [for (final l in receta.ingredientes) l.texto];
     final usa = cantidadesDe(paso, lineas, factor);
     final duracion = duracionDe(paso);
-    final ultimo = _paso == total - 1;
-    final relojAqui = _pasoReloj == _paso;
-    final mostrado = relojAqui ? _restante : duracion;
+    final ultimo = indice == total - 1;
+    final relojes = ref.watch(temporizadoresProvider);
+    final idReloj = tarea?.paso ?? 1000 + indice;
+    final nombreReloj = tarea?.fase ?? textos.pasoN(indice + 1);
+    final relojAqui = relojes.where((t) => t.id == idReloj).firstOrNull;
+    final mostrado = relojAqui?.restante ?? duracion;
+    final mientras = _mientras(pasos, indice, paso, tarea, textos);
+    final durante = tarea?.durante == null
+        ? null
+        : plan?.tareas.where((t) => t.paso == tarea!.durante).firstOrNull;
+    final avisos = [
+      for (final a in plan?.avisos ?? const <AvisoPlan>[])
+        if (tarea != null &&
+            tarea.inicio <= a.minuto &&
+            (indice + 1 >= total ||
+                (pasos[indice + 1].$2?.inicio ?? 1 << 30) > a.minuto))
+          a.texto,
+    ];
+    final siguiente = ultimo ? null : pasos[indice + 1].$1.texto;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -240,7 +530,7 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
                   height: 5,
                   margin: EdgeInsets.only(right: i < total - 1 ? 6 : 0),
                   decoration: BoxDecoration(
-                    color: i <= _paso ? c.acento : c.borde,
+                    color: i <= indice ? c.acento : c.borde,
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
@@ -248,33 +538,80 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
           ],
         ),
         const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                textos.pasoDe(_paso + 1, total).toUpperCase(),
-                style: tema.textTheme.labelLarge?.copyWith(
-                  color: c.acento,
-                  letterSpacing: 0.6,
-                ),
-              ),
-            ),
-            if (_pasoReloj case final p? when p != _paso && _enMarcha)
-              ActionChip(
-                avatar: const Icon(Icons.timer_outlined, size: 16),
-                label: Text(
-                  textos.temporizadorOtroPaso(p + 1, reloj(_restante)),
-                ),
-                onPressed: () => _ir(p),
-              ),
-          ],
+        Text(
+          textos.pasoDe(indice + 1, total).toUpperCase(),
+          style: tema.textTheme.labelLarge?.copyWith(
+            color: c.acento,
+            letterSpacing: 0.6,
+          ),
         ),
-        const SizedBox(height: 16),
+        if (relojes.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final t in relojes)
+                  InputChip(
+                    avatar: Icon(
+                      t.cumplido
+                          ? Icons.notifications_active_outlined
+                          : (t.enMarcha ? Icons.timer_outlined : Icons.pause),
+                      size: 16,
+                    ),
+                    label: Text(
+                      t.cumplido
+                          ? textos.temporizadorListo(t.nombre)
+                          : '${t.nombre} · ${reloj(t.restante)}',
+                    ),
+                    onPressed: t.cumplido
+                        ? null
+                        : () => _alternarReloj(t.id, t.nombre, t.total),
+                    onDeleted: () {
+                      _relojes.quitar(t.id);
+                      _cancelarAviso(t.id);
+                      _asegurarTic();
+                    },
+                    deleteButtonTooltipMessage: textos.quitarTemporizador,
+                  ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 12),
         Expanded(
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (tarea != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: _TipoTareaEtiqueta(tarea: tarea),
+                  ),
+                if (durante != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      textos.aprovechaEspera(_primeraFrase(durante.texto)),
+                      style: tema.textTheme.bodyMedium?.copyWith(
+                        color: c.positivo,
+                      ),
+                    ),
+                  ),
+                for (final a in avisos)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      children: [
+                        Icon(Icons.local_fire_department, color: c.aviso),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(a, style: tema.textTheme.titleMedium),
+                        ),
+                      ],
+                    ),
+                  ),
                 if (paso.fase case final f?)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6),
@@ -290,6 +627,16 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
                   style: tema.textTheme.headlineSmall?.copyWith(height: 1.3),
                 ),
                 DetallesPaso(paso, oscuro: true),
+                if (mientras != null && paso.mientras == null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(
+                      textos.mientrasEspera(mientras),
+                      style: tema.textTheme.bodyLarge?.copyWith(
+                        color: c.positivo,
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -327,24 +674,29 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
                   borderRadius: BorderRadius.circular(18),
                 ),
               ),
-              onPressed: () => _alternarReloj(_paso, duracion),
+              onPressed: () => _alternarReloj(
+                idReloj,
+                nombreReloj,
+                duracion,
+                listoCuando: paso.listoCuando,
+              ),
               child: Row(
                 children: [
                   Icon(Icons.timer_outlined, color: c.acento),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Semantics(
-                      liveRegion: relojAqui && _cumplido,
+                      liveRegion: relojAqui?.cumplido ?? false,
                       child: Text(
-                        relojAqui && _cumplido
-                            ? textos.tiempoCumplido(_paso + 1)
+                        relojAqui?.cumplido ?? false
+                            ? textos.tiempoCumplido(indice + 1)
                             : reloj(mostrado),
                         style:
-                            (relojAqui && _cumplido
+                            (relojAqui?.cumplido ?? false
                                     ? tema.textTheme.titleLarge
                                     : tema.textTheme.headlineMedium)
                                 ?.copyWith(
-                                  color: relojAqui && _cumplido
+                                  color: relojAqui?.cumplido ?? false
                                       ? c.acento
                                       : c.texto,
                                   fontFeatures: const [
@@ -355,7 +707,9 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
                     ),
                   ),
                   Text(
-                    relojAqui && _enMarcha ? textos.pausar : textos.iniciar,
+                    relojAqui != null && relojAqui.enMarcha
+                        ? textos.pausar
+                        : textos.iniciar,
                     style: tema.textTheme.titleMedium?.copyWith(
                       color: c.acento,
                     ),
@@ -364,8 +718,20 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
         ],
+        if (siguiente != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              textos.despues(_primeraFrase(siguiente)),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: tema.textTheme.bodyMedium?.copyWith(
+                color: c.textoSecundario,
+              ),
+            ),
+          ),
         Row(
           children: [
             SizedBox(
@@ -373,14 +739,7 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
               height: 64,
               child: IconButton.outlined(
                 tooltip: textos.leerPaso,
-                onPressed: () => _voz.leer(
-                  [
-                    '${textos.pasoDe(_paso + 1, total)}.',
-                    texto,
-                    ?paso.listoCuando,
-                    ...paso.criticos,
-                  ].join(' '),
-                ),
+                onPressed: () => _leerPaso(pasos, indice),
                 icon: const Icon(Icons.volume_up_outlined),
               ),
             ),
@@ -390,7 +749,9 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(64),
                 ),
-                onPressed: _paso == 0 ? null : () => _ir(_paso - 1),
+                onPressed: indice == 0
+                    ? () => setState(() => _preparando = true)
+                    : () => _ir(indice - 1),
                 child: Text(textos.anterior),
               ),
             ),
@@ -401,22 +762,8 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
                   minimumSize: const Size.fromHeight(64),
                 ),
                 onPressed: ultimo
-                    ? () {
-                        setState(() => _terminado = true);
-                        unawaited(
-                          ref.read(queTalProvider.notifier).programar(receta),
-                        );
-                        unawaited(
-                          ref
-                              .read(anotarGestoProvider)
-                              .cocinada(
-                                receta.id,
-                                ref.read(presentesProvider),
-                                Dia.de(ref.read(relojProvider).ahora()),
-                              ),
-                        );
-                      }
-                    : () => _ir(_paso + 1),
+                    ? () => _terminar(receta, plan)
+                    : () => _ir(indice + 1),
                 child: Text(ultimo ? textos.terminar : textos.siguiente),
               ),
             ),
@@ -424,6 +771,23 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
         ),
       ],
     );
+  }
+
+  /// Añade a la nota de la casa un cambio rápido, con la fecha.
+  Future<void> _anotar(Receta receta, String nota) async {
+    setState(() => _notas.add(nota));
+    final dia = Dia.de(ref.read(relojProvider).ahora());
+    final linea = '${dia.dia}/${dia.mes}: $nota';
+    final actual = (await ref.read(repositorioRecetasProvider).porId(receta.id))
+        ?.nota;
+    await ref
+        .read(repositorioRecetasProvider)
+        .guardar(
+          receta.copiar(
+            nota: actual == null || actual.isEmpty ? linea : '$actual\n$linea',
+          ),
+        );
+    ref.invalidate(recetaProvider(receta.id));
   }
 
   Widget _fin(BuildContext context, Receta receta) {
@@ -463,8 +827,29 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
                   color: c.textoSecundario,
                 ),
               ),
-              const SizedBox(height: 28),
-              PreguntaSobras(receta: receta),
+              const SizedBox(height: 20),
+              CuestionarioFinal(receta: receta),
+              Text(textos.comoHaSalido, style: tema.textTheme.titleMedium),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final nota in [
+                    textos.notaMenosSal,
+                    textos.notaMasSal,
+                    textos.notaMasTiempo,
+                    textos.notaMenosTiempo,
+                  ])
+                    FilterChip(
+                      label: Text(nota),
+                      selected: _notas.contains(nota),
+                      onSelected: _notas.contains(nota)
+                          ? null
+                          : (_) => _anotar(receta, nota),
+                    ),
+                ],
+              ),
             ],
           ),
         ),
@@ -483,6 +868,54 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
         TextButton(
           onPressed: () => context.pop(),
           child: Text(textos.volverReceta),
+        ),
+      ],
+    );
+  }
+}
+
+String _primeraFrase(String texto) {
+  final i = texto.indexOf('. ');
+  return i < 0 ? texto : texto.substring(0, i + 1);
+}
+
+/// Cómo ocupa el paso a quien cocina.
+class _TipoTareaEtiqueta extends StatelessWidget {
+  const _TipoTareaEtiqueta({required this.tarea});
+
+  final TareaPlan tarea;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    const c = Paleta.oscuro;
+    final (icono, texto, color) = switch (tarea.tipo) {
+      TipoTarea.activa => (
+        Icons.back_hand_outlined,
+        textos.tareaActiva,
+        c.texto,
+      ),
+      TipoTarea.vigilada => (
+        Icons.local_fire_department_outlined,
+        textos.tareaVigilada,
+        c.aviso,
+      ),
+      TipoTarea.espera => (
+        Icons.hourglass_bottom,
+        textos.tareaEspera(tarea.duracion),
+        c.positivo,
+      ),
+    };
+    return Row(
+      children: [
+        Icon(icono, size: 18, color: color),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            texto,
+            style: Theme.of(context).textTheme.labelLarge
+                ?.copyWith(color: color),
+          ),
         ),
       ],
     );

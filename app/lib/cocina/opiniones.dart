@@ -73,44 +73,44 @@ class OpinionesComensales extends ConsumerWidget {
         ),
         const SizedBox(height: 4),
         for (final c in quienes)
+          // Nombre encima y opciones debajo: en un móvil estrecho no caben
+          // en una sola fila sin aplastar el nombre.
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(c.nombre),
-                      if (unirLista([
-                            for (final b in bases)
-                              if (porIngrediente[(c.id, b)] ==
-                                  GustoIngrediente.noLoCome)
-                                ?catalogo[b],
-                          ], textos.y)
-                          case final lista when lista.isNotEmpty)
-                        Text(
-                          textos.noCome(lista),
-                          style: tema.textTheme.bodySmall?.copyWith(
-                            color: tema.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                for (final (gusto, etiqueta) in [
-                  (GustoReceta.leEncanta, textos.leEncanta),
-                  (GustoReceta.leGusta, textos.leGusta),
-                  (GustoReceta.noLeGusta, textos.noLeGusta),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: ChoiceChip(
-                      label: Text(etiqueta),
-                      selected: gustos[(c.id, receta.id)] == gusto,
-                      onSelected: (si) => fijar(c.id, si ? gusto : null),
+                Text(c.nombre, style: tema.textTheme.titleSmall),
+                if (unirLista([
+                      for (final b in bases)
+                        if (porIngrediente[(c.id, b)] ==
+                            GustoIngrediente.noLoCome)
+                          ?catalogo[b],
+                    ], textos.y)
+                    case final lista when lista.isNotEmpty)
+                  Text(
+                    textos.noCome(lista),
+                    style: tema.textTheme.bodySmall?.copyWith(
+                      color: tema.colorScheme.onSurfaceVariant,
                     ),
                   ),
+                const SizedBox(height: 4),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    for (final (gusto, etiqueta) in [
+                      (GustoReceta.leEncanta, textos.leEncanta),
+                      (GustoReceta.leGusta, textos.leGusta),
+                      (GustoReceta.noLeGusta, textos.noLeGusta),
+                    ])
+                      ChoiceChip(
+                        label: Text(etiqueta),
+                        selected: gustos[(c.id, receta.id)] == gusto,
+                        onSelected: (si) => fijar(c.id, si ? gusto : null),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),

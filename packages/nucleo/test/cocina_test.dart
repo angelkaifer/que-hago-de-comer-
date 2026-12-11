@@ -3,6 +3,18 @@ import 'package:test/test.dart';
 
 void main() {
   group('separarCantidad', () {
+    test('entiende cantidades mixtas con fracción', () {
+      expect(separarCantidad('1½ cdas. de aceite'), (
+        cantidad: '1½ cdas.',
+        nombre: 'aceite',
+      ));
+      expect(escalarIngrediente('1½ vasos de agua', 2), '3 vasos de agua');
+      expect(separarCantidad('½ cdta. de pimentón'), (
+        cantidad: '½ cdta.',
+        nombre: 'pimentón',
+      ));
+    });
+
     test('cantidad con unidad y «de»', () {
       expect(separarCantidad('700 g de patatas'), (
         cantidad: '700 g',

@@ -45,10 +45,10 @@ void main() {
     expect(find.text('Lentejas estofadas'), findsOneWidget);
 
     await tocar(tester, find.text('Tiempo'));
-    await tocar(tester, find.text('≤ 20 min').last);
+    await tocar(tester, find.text('≤ 20\u00a0min').last);
     expect(find.text('Lentejas estofadas'), findsNothing);
 
-    await tocar(tester, find.text('≤ 20 min'));
+    await tocar(tester, find.text('≤ 20\u00a0min'));
     await tocar(tester, find.text('Cualquier tiempo').last);
     await tocar(tester, find.text('Momento'));
     await tocar(tester, find.text('Cena').last);

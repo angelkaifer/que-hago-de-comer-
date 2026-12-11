@@ -347,10 +347,16 @@ class _Cabecera extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                valor,
-                style: tema.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
+              // «200 min» no cabe en un móvil estrecho: se encoge, no se parte.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  valor,
+                  maxLines: 1,
+                  style: tema.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               Text(

@@ -8,6 +8,7 @@ environment:
   sdk: ^3.14.2
 
 dependencies:
+  clock: ^1.1.2
   cupertino_ui: ^1.1.8
   datos:
     path: ../packages/datos
@@ -34,6 +35,7 @@ dependencies:
   path_provider: ^2.1.6
   pdfrx: ^3.6.0
   share_plus: ^13.3.1
+  speech_to_text: ^7.5.0
   timezone: ^0.11.2
   wakelock_plus: ^1.8.2
 

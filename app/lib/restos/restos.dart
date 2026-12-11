@@ -72,9 +72,11 @@ final racionesSugeridasProvider = FutureProvider.family<int?, (int, int)>((
 ///   cantidad: cuánto ha sobrado.
 ///   lugar: nevera o congelador.
 ///   buscado: se hizo de más a propósito.
+///   calibrar: cuenta para ajustar raciones; no si ya se respondió al
+///     terminar de cocinar.
 ///
 /// Returns:
-///   El resto creado, o null si no sobró o el plato no se guarda.
+///   El resto creado, o null si no sobró.
 ///
 /// Throws:
 ///   ErrorDominio: si se intenta congelar algo que no se congela.
@@ -84,11 +86,14 @@ Future<Resto?> anotarSobras(
   CantidadResto cantidad, {
   LugarResto lugar = LugarResto.nevera,
   bool buscado = false,
+  bool calibrar = true,
 }) async {
   final repo = ref.read(repositorioRestosProvider);
   final hoy = Dia.de(ref.read(relojProvider).ahora());
-  await repo.anotarSobra(receta.id, hoy, cantidad, buscado: buscado);
-  ref.invalidate(racionesSugeridasProvider);
+  if (calibrar) {
+    await repo.anotarSobra(receta.id, hoy, cantidad, buscado: buscado);
+    ref.invalidate(racionesSugeridasProvider);
+  }
   final resto = guardarResto(
     receta: receta,
     cantidad: cantidad,

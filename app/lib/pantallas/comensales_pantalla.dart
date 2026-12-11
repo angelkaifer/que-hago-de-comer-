@@ -39,6 +39,9 @@ class ComensalesPantalla extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(textos.navComensales)),
       floatingActionButton: FloatingActionButton.extended(
+        // Las pestañas siguen vivas a la vez: sin héroe para no repetir
+        // la etiqueta al abrir otra pantalla.
+        heroTag: null,
         onPressed: () => context.push('/comensales/nuevo'),
         icon: const Icon(Icons.person_add_alt),
         label: Text(textos.nuevoComensal),
