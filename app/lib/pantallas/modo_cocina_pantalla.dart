@@ -6,16 +6,17 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
 
+import '../ajustes/servicios.dart';
 import '../cocina/apuntar.dart';
 import '../cocina/asistente.dart';
 import '../cocina/escucha.dart';
 import '../cocina/formato.dart';
 import '../cocina/pantalla_encendida.dart';
 import '../cocina/preparacion_vista.dart';
+import '../cocina/quien_come.dart';
 import '../cocina/temporizadores.dart';
 import '../cocina/voz.dart';
 import '../comun/cargando.dart';
-import '../ajustes/servicios.dart';
 import '../comun/reloj.dart';
 import '../datos/consultas.dart';
 import '../datos/proveedores.dart';
@@ -221,6 +222,7 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
   }
 
   Future<void> _apuntar() async {
+    if (!await asegurarQuienCome(context, ref)) return;
     try {
       final apunte = await apuntarHoy(ref, widget.id);
       if (mounted) context.pop(apunte);

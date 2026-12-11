@@ -22,6 +22,35 @@ class RelojFijo implements Reloj {
   DateTime ahora() => _ahora;
 }
 
+/// Reloj de pruebas que se puede adelantar, como si pasara el tiempo con
+/// la app abierta (o en segundo plano).
+class RelojMovil {
+  /// Crea el reloj en una hora inicial.
+  RelojMovil(this.ahora);
+
+  /// Hora actual del reloj.
+  DateTime ahora;
+
+  /// Adelanta el reloj.
+  void adelantar(Duration tiempo) => ahora = ahora.add(tiempo);
+}
+
+/// Simula que la app pasa a segundo plano y vuelve, como al salir al
+/// inicio del móvil y reabrirla.
+Future<void> irYVolver(WidgetTester tester) async {
+  for (final estado in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(estado);
+  }
+  await asentar(tester);
+}
+
 /// Abre la app sobre una base en memoria ya sembrada.
 ///
 /// [comensales] se dan de alta antes de pintar la app.
@@ -31,6 +60,7 @@ Future<BaseDatos> abrir(
   BaseDatos? base,
   List<Comensal> comensales = const [],
   List<Override> extra = const [],
+  RelojMovil? relojMovil,
 }) async {
   final db = base ?? BaseDatos(NativeDatabase.memory());
   final dependencias = (await tester.runAsync(() async {
@@ -49,7 +79,14 @@ Future<BaseDatos> abrir(
     ProviderScope(
       overrides: [
         ...dependencias,
-        relojProvider.overrideWithValue(RelojFijo(ahora)),
+        if (relojMovil == null)
+          relojProvider.overrideWithValue(RelojFijo(ahora))
+        else
+          // Como el de la app: se renueva al volver a primer plano.
+          relojProvider.overrideWith((ref) {
+            ref.watch(despertaresProvider);
+            return RelojFijo(relojMovil.ahora);
+          }),
         ...extra,
       ],
       child: const App(),

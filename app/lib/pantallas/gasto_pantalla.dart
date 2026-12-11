@@ -9,7 +9,7 @@ import '../despensa/compras.dart';
 import '../despensa/textos_compras.dart';
 import '../l10n/app_localizations.dart';
 
-/// Gasto de comer en casa por mes y por partida, sacado de los tickets.
+/// Gasto de comida en casa por mes y por partida, sacado de los tickets.
 ///
 /// No incluye droguería. Los datos no salen del teléfono.
 class GastoPantalla extends ConsumerStatefulWidget {

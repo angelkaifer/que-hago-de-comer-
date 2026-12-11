@@ -122,6 +122,37 @@ void main() {
     expect(queTal, contains('2026-12-11T14:00'));
   });
 
+  testWidgets('sin nadie marcado, pregunta quién come antes de apuntar', (
+    tester,
+  ) async {
+    final db = await abrir(tester, hoy, comensales: familia);
+    await tocar(tester, find.widgetWithText(FilterChip, 'Carmen'));
+    await tocar(tester, find.widgetWithText(FilterChip, 'Lucía'));
+    await abrirLentejas(tester);
+
+    await tocar(tester, find.text('Apuntar como comida de hoy'));
+    expect(find.text('¿Quién come?'), findsWidgets);
+    await tocar(tester, find.text('Listo'));
+    await esperarA(tester, find.text('Deshacer'));
+    final comida = await tester.runAsync(
+      () => RepositorioComidasSql(db).en(Dia.de(hoy), Momento.comida),
+    );
+    expect(comida!.comensales, hasLength(2));
+  });
+
+  testWidgets('sin comensales registrados lo dice y ofrece añadir', (
+    tester,
+  ) async {
+    await abrir(tester, hoy);
+    await abrirLentejas(tester);
+    await tocar(tester, find.text('Apuntar como comida de hoy'));
+    expect(
+      find.textContaining('No hay comensales registrados por el momento'),
+      findsOneWidget,
+    );
+    expect(find.text('Añadir comensal'), findsOneWidget);
+  });
+
   testWidgets('se apunta desde la ficha y se deshace', (tester) async {
     final db = await abrir(tester, hoy, comensales: familia);
     await abrirLentejas(tester);

@@ -11,6 +11,7 @@ import '../comun/textos_dominio.dart';
 import '../datos/consultas.dart';
 import '../datos/proveedores.dart';
 import '../l10n/app_localizations.dart';
+import '../restos/restos.dart';
 
 /// Días que muestra el historial.
 const diasHistorial = 60;
@@ -51,6 +52,7 @@ class HistorialPantalla extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final textos = Textos.of(context);
     final hoy = Dia.de(ref.watch(relojProvider).ahora());
+    final restos = ref.watch(restosProvider).value ?? const <Resto>[];
     return Scaffold(
       appBar: AppBar(title: Text(textos.historialTitulo)),
       body: Cargando(
@@ -74,14 +76,21 @@ class HistorialPantalla extends ConsumerWidget {
                 TituloBloque('${nombreDia(textos, hoy, comida.dia)}, $fecha'),
               );
             }
+            final momento = comida.momento == Momento.comida
+                ? textos.momentoComida
+                : textos.momentoCena;
+            final acompanan = [
+              for (final r in restosComidosEn(restos, comida))
+                ?ref.watch(recetaProvider(r.recetaId)).value?.titulo,
+            ];
             filas.add(
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(titulo),
                 subtitle: Text(
-                  comida.momento == Momento.comida
-                      ? textos.momentoComida
-                      : textos.momentoCena,
+                  acompanan.isEmpty
+                      ? momento
+                      : '$momento · ${textos.yRestoDe(acompanan.join(', '))}',
                 ),
                 onTap: () => context.push('/receta/${comida.recetaId}'),
                 trailing: IconButton(

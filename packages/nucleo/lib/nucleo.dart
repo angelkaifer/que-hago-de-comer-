@@ -39,6 +39,7 @@ export 'src/dominio/momento.dart';
 export 'src/dominio/raciones.dart';
 export 'src/dominio/receta.dart';
 export 'src/dominio/restos.dart';
+export 'src/dominio/resumen_mes.dart';
 export 'src/importacion/documento.dart';
 export 'src/importacion/html.dart';
 export 'src/importacion/lector_recetas.dart';

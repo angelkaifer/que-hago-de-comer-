@@ -806,3 +806,79 @@ List<ArticuloLista> ordenarParaTienda(Iterable<ArticuloLista> lista) =>
       final s = a.seccion.index.compareTo(b.seccion.index);
       return s != 0 ? s : normalizar(a.texto).compareTo(normalizar(b.texto));
     });
+
+/// Palabras que unen un nombre compuesto («carne de cerdo», «papel para
+/// horno»): si aparecen, el trozo no se parte.
+const _enlaces = {'de', 'del', 'con', 'para', 'al', 'a', 'en', 'sin', 'la'};
+
+/// El trozo entero es un producto conocido: un ingrediente del catálogo
+/// (o su plural) o, si es una sola palabra, una palabra clave del súper.
+bool _productoEntero(
+  List<String> palabras,
+  Iterable<IngredienteBase> catalogo,
+) {
+  final texto = normalizar(palabras.join(' '));
+  for (final b in catalogo) {
+    for (final t in [b.nombre, ...b.sinonimos.map(normalizar)]) {
+      if (texto == t || texto == '${t}s' || texto == '${t}es') return true;
+    }
+  }
+  if (palabras.length > 1) return false;
+  final (destino, categoria) = clasificarProducto(texto);
+  return destino == DestinoLinea.drogueria ||
+      (destino == DestinoLinea.gasto && categoria != CategoriaGasto.otros);
+}
+
+/// Parte una secuencia de palabras en productos conocidos, prefiriendo los
+/// nombres más largos; null si alguna palabra no encaja.
+List<String>? _partirEnProductos(
+  List<String> palabras,
+  Iterable<IngredienteBase> catalogo,
+) {
+  if (palabras.isEmpty) return const [];
+  final maximo = palabras.length < 3 ? palabras.length : 3;
+  for (var n = maximo; n >= 1; n--) {
+    final cabeza = palabras.sublist(0, n);
+    if (!_productoEntero(cabeza, catalogo)) continue;
+    final resto = _partirEnProductos(palabras.sublist(n), catalogo);
+    if (resto != null) return [cabeza.join(' '), ...resto];
+  }
+  return null;
+}
+
+/// Separa lo dictado o escrito para la lista de la compra en artículos.
+///
+/// Corta por comas, saltos de línea, punto y coma e «y». Un trozo sin
+/// comas como «carne servilletas» se parte solo si cada parte es un
+/// producto conocido; si lleva cifras o palabras de enlace («carne de
+/// cerdo», «2 kg patatas») o algo que no se reconoce, se deja entero.
+///
+/// Args:
+///   texto: lo escrito o dictado.
+///   catalogo: ingredientes base.
+///
+/// Returns:
+///   Los artículos, en el orden en que se dijeron.
+List<String> separarArticulos(
+  String texto,
+  Iterable<IngredienteBase> catalogo,
+) {
+  final salida = <String>[];
+  for (final trozo in texto.split(RegExp(r'[,;\n]|\s+[ye]\s+'))) {
+    final t = trozo.trim();
+    if (t.isEmpty) continue;
+    final palabras = t.split(RegExp(r'\s+'));
+    final compuesto = palabras.any(
+      (p) => _enlaces.contains(normalizar(p)) || RegExp(r'\d').hasMatch(p),
+    );
+    final partes = palabras.length < 2 || compuesto
+        ? null
+        : _partirEnProductos(palabras, catalogo);
+    if (partes == null || partes.length < 2) {
+      salida.add(t);
+    } else {
+      salida.addAll(partes);
+    }
+  }
+  return salida;
+}

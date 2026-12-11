@@ -10,7 +10,6 @@ import '../cocina/apuntar.dart';
 import '../comun/reloj.dart';
 import '../datos/consultas.dart';
 import '../datos/proveedores.dart';
-import '../hoy/apunte.dart';
 import '../hoy/peticion.dart';
 import '../l10n/app_localizations.dart';
 
@@ -65,15 +64,6 @@ final racionesSugeridasProvider = FutureProvider.family<int?, (int, int)>((
   return racionesSugeridas(sobro, habituales);
 });
 
-/// Alergias de quienes comen hoy, por comensal.
-Map<int, Set<Alergeno>> alergiasPresentes(WidgetRef ref) {
-  final presentes = ref.watch(presentesProvider);
-  return {
-    for (final c in ref.watch(comensalesProvider).value ?? const <Comensal>[])
-      if (presentes.contains(c.id) && c.alergenos.isNotEmpty) c.id: c.alergenos,
-  };
-}
-
 /// Anota lo que ha sobrado y, si se puede guardar, crea el resto.
 ///
 /// Args:
@@ -99,7 +89,6 @@ Future<Resto?> anotarSobras(
   final hoy = Dia.de(ref.read(relojProvider).ahora());
   await repo.anotarSobra(receta.id, hoy, cantidad, buscado: buscado);
   ref.invalidate(racionesSugeridasProvider);
-  if (!conservacionDe(receta).seGuarda) return null;
   final resto = guardarResto(
     receta: receta,
     cantidad: cantidad,
@@ -113,24 +102,48 @@ Future<Resto?> anotarSobras(
   return guardado;
 }
 
-/// Apunta un resto como la comida o cena de ahora y lo da por comido.
+/// Da por comido un resto en la comida o cena de ahora.
 ///
-/// No toca la despensa: no se ha cocinado nada.
+/// Si ese hueco aún está vacío, el resto pasa a ser lo que se come; si ya
+/// hay algo apuntado (otro resto o un plato), se conserva y el resto queda
+/// como acompañamiento de ese hueco: nunca se pisa el historial. No toca la
+/// despensa: no se ha cocinado nada.
 ///
 /// Args:
 ///   ref: acceso a los proveedores.
 ///   resto: resto que se come.
 ///
-/// Returns:
-///   El apunte, con lo necesario para deshacerlo.
-///
 /// Throws:
 ///   ErrorDominio: si no se puede registrar (p. ej. por una dieta estricta).
-Future<Apunte> comerResto(WidgetRef ref, Resto resto) async {
-  final apunte = await apuntarHoy(ref, resto.recetaId, cocinado: false);
-  await cerrarResto(ref, resto, EstadoResto.comido);
-  return apunte;
+Future<void> comerResto(WidgetRef ref, Resto resto) async {
+  final ahora = ref.read(relojProvider).ahora();
+  final dia = Dia.de(ahora);
+  final momento = ref.read(peticionProvider).momentoEn(ahora);
+  final apuntada = await ref.read(repositorioComidasProvider).en(dia, momento);
+  if (apuntada == null) {
+    await apuntarHoy(ref, resto.recetaId, cocinado: false);
+  }
+  await cerrarResto(ref, resto, EstadoResto.comido, momento: momento);
+  ref.invalidate(historialProvider);
 }
+
+/// Restos que se comieron en el mismo hueco que una comida apuntada, sin
+/// ser esa misma receta: lo que acompañó al plato del historial.
+///
+/// Args:
+///   restos: todos los restos.
+///   comida: comida del historial.
+///
+/// Returns:
+///   Los restos comidos ese día y momento.
+List<Resto> restosComidosEn(Iterable<Resto> restos, Comida comida) => [
+  for (final r in restos)
+    if (r.estado == EstadoResto.comido &&
+        r.cerradoEl == comida.dia &&
+        r.comidoEn == comida.momento &&
+        r.recetaId != comida.recetaId)
+      r,
+];
 
 /// Cierra un resto con la respuesta de la familia.
 ///
@@ -138,9 +151,17 @@ Future<Apunte> comerResto(WidgetRef ref, Resto resto) async {
 ///   ref: acceso a los proveedores.
 ///   resto: resto a cerrar.
 ///   estado: comido o tirado.
-Future<void> cerrarResto(WidgetRef ref, Resto resto, EstadoResto estado) async {
+///   momento: comida o cena en que se comió, si se comió.
+Future<void> cerrarResto(
+  WidgetRef ref,
+  Resto resto,
+  EstadoResto estado, {
+  Momento? momento,
+}) async {
   final hoy = Dia.de(ref.read(relojProvider).ahora());
-  await ref.read(repositorioRestosProvider).guardar(resto.cerrar(estado, hoy));
+  await ref
+      .read(repositorioRestosProvider)
+      .guardar(resto.cerrar(estado, hoy, momento: momento));
   ref.invalidate(restosProvider);
 }
 

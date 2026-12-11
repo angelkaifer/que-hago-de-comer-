@@ -32,7 +32,7 @@ void main() {
     expect(find.text('LECHE ENT 1L'), findsOneWidget);
     expect(find.text('TOTAL'), findsNothing);
     expect(find.text('Droguería (no cuenta)'), findsOneWidget);
-    expect(find.text('Gasto de comer: 5,45 €'), findsOneWidget);
+    expect(find.text('Gasto de comida: 5,45 €'), findsOneWidget);
 
     // La pechuga se pasa a congelados y la casa lo recuerda.
     await tocar(tester, find.text('Carne y charcutería'));
@@ -102,7 +102,7 @@ void main() {
     );
 
     await tocar(tester, find.text('leche'));
-    await tocar(tester, find.text('Terminar compra'));
+    await tocar(tester, find.byTooltip('Terminar compra'));
     await esperarA(tester, find.text('1 artículo apuntado en la despensa.'));
     final (lista, despensa) = (await tester.runAsync(
       () async => (
@@ -115,6 +115,70 @@ void main() {
 
     await tocar(tester, find.text('Añadir lo que se acabó'));
     expect(find.text('No había nada nuevo que añadir.'), findsOneWidget);
+  });
+
+  testWidgets('lista: deslizar, separar sin comas y elegir varios', (
+    tester,
+  ) async {
+    final db = await abrir(tester, hoy, comensales: familia);
+    await tocar(tester, find.text('Despensa'));
+    await tocar(tester, find.text('Lista de la compra'));
+    await tester.enterText(
+      find.byType(TextField),
+      'carne servilletas leche tomate',
+    );
+    await tocar(tester, find.byTooltip('Añadir'));
+    final articulos = (await tester.runAsync(
+      () => RepositorioComprasSql(db).lista(),
+    ))!;
+    expect(articulos.map((a) => a.texto).toSet(), {
+      'carne',
+      'servilletas',
+      'leche',
+      'tomate',
+    });
+
+    // Derecha: a la despensa.
+    await tester.drag(find.text('carne'), const Offset(500, 0));
+    await esperarA(tester, find.text('1 artículo apuntado en la despensa.'));
+    expect(find.text('carne'), findsNothing);
+    await tester.pump(const Duration(seconds: 6));
+    await asentar(tester);
+
+    // Izquierda: descartar, con «Deshacer».
+    await buscar(tester, find.text('servilletas'));
+    await tester.drag(find.text('servilletas'), const Offset(-500, 0));
+    await esperarA(tester, find.text('Artículo borrado de la lista.'));
+    expect(find.text('servilletas'), findsNothing);
+    await tocar(tester, find.text('Deshacer'));
+    await esperarA(tester, find.text('servilletas'));
+    await tester.pump(const Duration(seconds: 6));
+    await asentar(tester);
+
+    // Marcar varios: borrar con confirmación en plural.
+    await buscar(tester, find.text('servilletas'));
+    await tocar(tester, find.text('servilletas'));
+    await buscar(tester, find.text('leche'));
+    await tocar(tester, find.text('leche'));
+    expect(find.text('2 elegidos'), findsOneWidget);
+    await tocar(tester, find.byTooltip('Borrar de la lista'));
+    expect(find.text('¿Borrar estos 2 artículos de la lista?'), findsOneWidget);
+    await tocar(tester, find.text('Borrar'));
+    await esperarA(tester, find.text('2 artículos borrados de la lista.'));
+
+    // Uno solo: sin confirmación.
+    await buscar(tester, find.text('tomate'));
+    await tocar(tester, find.text('tomate'));
+    await tocar(tester, find.byTooltip('Terminar compra'));
+    await esperarA(tester, find.text('1 artículo apuntado en la despensa.'));
+    final (lista, despensa) = (await tester.runAsync(
+      () async => (
+        await RepositorioComprasSql(db).lista(),
+        await RepositorioDespensaSql(db).todo(),
+      ),
+    ))!;
+    expect(lista, isEmpty);
+    expect(despensa, isNotEmpty);
   });
 
   testWidgets('la receta añade lo que falta a la lista', (tester) async {
@@ -131,6 +195,39 @@ void main() {
     ))!;
     expect(lista, isNotEmpty);
     expect(lista.every((a) => a.origen == OrigenLista.receta), isTrue);
+  });
+
+  testWidgets('la receta marca lo que no está registrado en la despensa', (
+    tester,
+  ) async {
+    final db = await abrir(tester, hoy, comensales: familia);
+    await tester.runAsync(() async {
+      final recetas = RepositorioRecetasSql(db);
+      final lentejas = (await recetas.todas()).firstWhere(
+        (r) => r.titulo == 'Lentejas estofadas',
+      );
+      final base = lentejas.ingredientes.firstWhere((l) => l.baseId != null);
+      await RepositorioDespensaSql(db).fijar([
+        ArticuloDespensa(
+          baseId: base.baseId!,
+          estado: EstadoDespensa.tengo,
+          fecha: Dia.de(hoy),
+        ),
+      ]);
+    });
+    await tester.pumpWidget(const SizedBox());
+    await abrir(tester, hoy, base: db);
+    await tocar(tester, find.text('Recetario'));
+    await tester.enterText(find.byType(TextField), 'lentejas estofadas');
+    await asentar(tester);
+    await tocar(tester, find.text('Lentejas estofadas'));
+    await buscar(tester, find.text('no registrado en despensa').first);
+    expect(find.text('no registrado en despensa'), findsWidgets);
+    await buscar(tester, find.text('Añadir lo que falta a la lista'));
+    expect(
+      tester.getTopLeft(find.text('Añadir lo que falta a la lista')).dy,
+      lessThan(tester.getTopLeft(find.textContaining('Revisa la etiqueta')).dy),
+    );
   });
 
   testWidgets('modo sencillo: letra grande y Hoy con menos opciones', (

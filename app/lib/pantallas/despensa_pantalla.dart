@@ -78,7 +78,29 @@ class _Contenido extends ConsumerWidget {
 
   Future<void> _ticket(BuildContext context, WidgetRef ref) async {
     final textos = Textos.of(context);
-    final foto = await ImagePicker().pickImage(source: ImageSource.camera);
+    final origen = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(title: Text(textos.ticketDeDonde)),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: Text(textos.fotoHacer),
+              onTap: () => Navigator.pop(context, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(textos.ticketGaleria),
+              onTap: () => Navigator.pop(context, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (origen == null || !context.mounted) return;
+    final foto = await ImagePicker().pickImage(source: origen);
     if (foto == null || !context.mounted) return;
     _avisar(context, textos.ticketLeyendo);
     try {
@@ -135,11 +157,22 @@ class _Contenido extends ConsumerWidget {
     final seguras = estado.con(Certeza.segura);
     final dudosas = estado.con(Certeza.dudosa);
     final faltan = estado.con(Certeza.falta);
-    Widget seccion(String titulo, List<IngredienteBase> lista) => Column(
+    Widget seccion(
+      String titulo,
+      List<IngredienteBase> lista, [
+      String? ayuda,
+    ]) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 20),
         Text(titulo, style: tema.textTheme.titleMedium),
+        if (ayuda != null)
+          Text(
+            ayuda,
+            style: tema.textTheme.bodySmall?.copyWith(
+              color: tema.colorScheme.onSurfaceVariant,
+            ),
+          ),
         const SizedBox(height: 8),
         Wrap(
           spacing: 8,
@@ -264,8 +297,10 @@ class _Contenido extends ConsumerWidget {
           ],
         ),
         if (seguras.isNotEmpty) seccion(textos.despensaHay, seguras),
-        if (dudosas.isNotEmpty) seccion(textos.despensaQuiza, dudosas),
-        if (faltan.isNotEmpty) seccion(textos.despensaFalta, faltan),
+        if (dudosas.isNotEmpty)
+          seccion(textos.despensaQuiza, dudosas, textos.despensaQuizaAyuda),
+        if (faltan.isNotEmpty)
+          seccion(textos.despensaFalta, faltan, textos.despensaFaltaAyuda),
         if (!estado.vacia) ...[
           const SizedBox(height: 16),
           TextButton.icon(
@@ -391,10 +426,33 @@ class _DialogoCompraState extends State<_DialogoCompra> {
   }
 }
 
+/// Ingredientes que se preguntan uno a uno en el repaso rápido.
+const preguntasRepaso = 30;
+
+/// Nombre legible de un ingrediente del catálogo: con tildes si algún
+/// sinónimo las tiene y con mayúscula inicial.
+///
+/// Args:
+///   base: ingrediente del catálogo (su nombre está normalizado).
+///
+/// Returns:
+///   «Pimentón», por ejemplo.
+String nombreLegible(IngredienteBase base) {
+  final conTildes = base.sinonimos.firstWhere(
+    (s) => normalizar(s) == base.nombre,
+    orElse: () => base.nombre,
+  );
+  return conTildes.isEmpty
+      ? conTildes
+      : conTildes[0].toUpperCase() + conTildes.substring(1);
+}
+
 /// Elegir lo que siempre hay en casa.
 ///
-/// No se da nada por supuesto: cada casa marca lo suyo. Los básicos se
-/// muestran primero solo como sugerencia.
+/// No se da nada por supuesto: cada casa marca lo suyo. Por defecto es un
+/// repaso de una pregunta cada vez («¿Suele haber ajo en casa?», Sí / No),
+/// con los básicos y lo más usado en el recetario primero; la lista
+/// completa con buscador queda para quien prefiera verlo todo.
 class DespensaSiemprePantalla extends ConsumerStatefulWidget {
   /// Crea la pantalla.
   const DespensaSiemprePantalla({super.key});
@@ -406,6 +464,8 @@ class DespensaSiemprePantalla extends ConsumerStatefulWidget {
 class _SiempreState extends ConsumerState<DespensaSiemprePantalla> {
   Set<int>? _marcados;
   String _filtro = '';
+  bool? _lista;
+  int _actual = 0;
 
   Future<void> _guardar() async {
     await ref
@@ -415,16 +475,162 @@ class _SiempreState extends ConsumerState<DespensaSiemprePantalla> {
     if (mounted) context.pop();
   }
 
+  /// Orden del repaso: básicos y, después, lo que más recetas usan.
+  List<IngredienteBase> _orden(
+    List<IngredienteBase> catalogo,
+    List<Receta> recetas,
+  ) {
+    final usos = <int, int>{};
+    for (final r in recetas) {
+      for (final l in r.ingredientes) {
+        final id = l.baseId;
+        if (id != null) usos.update(id, (n) => n + 1, ifAbsent: () => 1);
+      }
+    }
+    return [...catalogo]..sort((a, b) {
+      final basico = (b.basico ? 1 : 0) - (a.basico ? 1 : 0);
+      if (basico != 0) return basico;
+      final porUso = (usos[b.id] ?? 0) - (usos[a.id] ?? 0);
+      return porUso != 0 ? porUso : a.nombre.compareTo(b.nombre);
+    });
+  }
+
+  void _responder(IngredienteBase b, {required bool hay}) => setState(() {
+    hay ? _marcados!.add(b.id) : _marcados!.remove(b.id);
+    _actual++;
+  });
+
   @override
   Widget build(BuildContext context) {
     final textos = Textos.of(context);
-    final tema = Theme.of(context);
     final estado = ref.watch(despensaProvider).value;
     final catalogo = ref.watch(ingredientesBaseProvider).value;
-    if (estado == null || catalogo == null) {
+    final recetas = ref.watch(recetasProvider).value;
+    if (estado == null || catalogo == null || recetas == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     final marcados = _marcados ??= {for (final b in estado.siempre) b.id};
+    // La primera vez, una pregunta cada vez; si ya hay algo, la lista.
+    final lista = _lista ??= marcados.isNotEmpty;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(textos.despensaSiempre),
+        actions: [TextButton(onPressed: _guardar, child: Text(textos.guardar))],
+      ),
+      body: lista
+          ? _listaCompleta(context, catalogo, marcados)
+          : _repaso(context, _orden(catalogo, recetas), marcados),
+    );
+  }
+
+  Widget _repaso(
+    BuildContext context,
+    List<IngredienteBase> orden,
+    Set<int> marcados,
+  ) {
+    final textos = Textos.of(context);
+    final tema = Theme.of(context);
+    final total = orden.length < preguntasRepaso
+        ? orden.length
+        : preguntasRepaso;
+    final cambiarALista = TextButton.icon(
+      onPressed: () => setState(() => _lista = true),
+      icon: const Icon(Icons.list),
+      label: Text(textos.verListaCompleta),
+    );
+    if (_actual >= total) {
+      return ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          Icon(Icons.check_circle, size: 64, color: tema.colorScheme.primary),
+          const SizedBox(height: 16),
+          Text(
+            textos.repasoTerminado(marcados.length),
+            style: tema.textTheme.headlineSmall,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Text(textos.repasoTerminadoAyuda, textAlign: TextAlign.center),
+          const SizedBox(height: 24),
+          FilledButton(onPressed: _guardar, child: Text(textos.guardar)),
+          const SizedBox(height: 8),
+          cambiarALista,
+        ],
+      );
+    }
+    final b = orden[_actual];
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: [
+        LinearProgressIndicator(value: _actual / total),
+        const SizedBox(height: 8),
+        Text(
+          textos.repasoProgreso(_actual + 1, total),
+          style: tema.textTheme.labelLarge,
+        ),
+        const SizedBox(height: 32),
+        Text(
+          textos.sueleHaber,
+          style: tema.textTheme.titleMedium,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 8),
+        Text(
+          nombreLegible(b),
+          style: tema.textTheme.displaySmall,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 40),
+        SizedBox(
+          height: 64,
+          child: FilledButton.icon(
+            onPressed: () => _responder(b, hay: true),
+            icon: const Icon(Icons.check),
+            label: Text(
+              textos.siSiempreHay,
+              style: tema.textTheme.titleMedium?.copyWith(
+                color: tema.colorScheme.onPrimary,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 64,
+          child: OutlinedButton.icon(
+            onPressed: () => _responder(b, hay: false),
+            icon: const Icon(Icons.close),
+            label: Text(textos.no, style: tema.textTheme.titleMedium),
+          ),
+        ),
+        const SizedBox(height: 24),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            TextButton.icon(
+              onPressed: _actual == 0 ? null : () => setState(() => _actual--),
+              icon: const Icon(Icons.undo),
+              label: Text(textos.anterior),
+            ),
+            TextButton(
+              onPressed: () => setState(() => _actual = total),
+              child: Text(textos.terminarPorAhora),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        cambiarALista,
+      ],
+    );
+  }
+
+  Widget _listaCompleta(
+    BuildContext context,
+    List<IngredienteBase> catalogo,
+    Set<int> marcados,
+  ) {
+    final textos = Textos.of(context);
+    final tema = Theme.of(context);
     final filtro = normalizar(_filtro);
     final visibles =
         [
@@ -434,45 +640,48 @@ class _SiempreState extends ConsumerState<DespensaSiemprePantalla> {
           final basico = (b.basico ? 1 : 0) - (a.basico ? 1 : 0);
           return basico != 0 ? basico : a.nombre.compareTo(b.nombre);
         });
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(textos.despensaSiempre),
-        actions: [TextButton(onPressed: _guardar, child: Text(textos.guardar))],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          Text(textos.despensaSiempreDetalle),
-          const SizedBox(height: 12),
-          TextField(
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.search),
-              hintText: textos.buscarIngrediente,
-            ),
-            onChanged: (v) => setState(() => _filtro = v),
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      children: [
+        Text(textos.despensaSiempreDetalle),
+        const SizedBox(height: 12),
+        TextField(
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search),
+            hintText: textos.buscarIngrediente,
           ),
-          const SizedBox(height: 12),
-          Text(
-            textos.despensaMarcados(marcados.length),
-            style: tema.textTheme.labelLarge,
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final b in visibles)
-                FilterChip(
-                  label: Text(b.nombre),
-                  selected: marcados.contains(b.id),
-                  onSelected: (si) => setState(
-                    () => si ? marcados.add(b.id) : marcados.remove(b.id),
-                  ),
+          onChanged: (v) => setState(() => _filtro = v),
+        ),
+        const SizedBox(height: 12),
+        Text(
+          textos.despensaMarcados(marcados.length),
+          style: tema.textTheme.labelLarge,
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final b in visibles)
+              FilterChip(
+                label: Text(b.nombre),
+                selected: marcados.contains(b.id),
+                onSelected: (si) => setState(
+                  () => si ? marcados.add(b.id) : marcados.remove(b.id),
                 ),
-            ],
-          ),
-        ],
-      ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        TextButton.icon(
+          onPressed: () => setState(() {
+            _lista = false;
+            _actual = 0;
+          }),
+          icon: const Icon(Icons.quiz_outlined),
+          label: Text(textos.repasoUnaAUna),
+        ),
+      ],
     );
   }
 }

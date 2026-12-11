@@ -142,7 +142,7 @@
   "recetaArchivada": "Receta archivada",
   "sinResultados": "No hay recetas que coincidan.",
   "titulo": "Título",
-  "grupo": "Tipo de plato",
+  "grupo": "Ingrediente principal",
   "minutosCampo": "Minutos",
   "racionesCampo": "Raciones",
   "sirveParaComida": "Sirve para comida",
@@ -532,7 +532,7 @@
   "despensaPreguntaPorQue": "Es lo que más recetas desbloquea ahora mismo.",
   "despensaHay": "Seguro que hay",
   "despensaQuiza": "Puede que quede",
-  "despensaFalta": "Se acabó o hace mucho",
+  "despensaFalta": "Probablemente no hay",
   "despensaComoFunciona": "La app no ve tu nevera: calcula lo que probablemente queda según lo que compras, lo que cocinas y lo que dura cada cosa. Toca un ingrediente para corregirlo.",
   "nuncaHecha": "Nunca hecha",
   "hoyHecha": "Hecha hoy",
@@ -657,9 +657,6 @@
   "nevera": "Nevera",
   "congelador": "Congelador",
   "hechoAProposito": "Lo he hecho de más a propósito",
-  "consejoGuardar": "Guárdalo tapado en la nevera antes de 2 horas. Recaliéntalo una sola vez y hasta que humee.",
-  "noGuardarPescado": "Pescado y marisco cocinados: mejor no guardarlos como resto. Lo anotamos para ajustar la cantidad la próxima vez.",
-  "noGuardarHuevo": "Los platos con huevo mejor no guardarlos como resto. Lo anotamos para ajustar la cantidad la próxima vez.",
   "noCongelar": "Este plato no se congela bien.",
   "guardadoEn": "Guardado en {lugar}: {plazo}.",
   "@guardadoEn": {
@@ -712,14 +709,6 @@
       }
     }
   },
-  "noEsPara": "No es para {nombres}: alergia.",
-  "@noEsPara": {
-    "placeholders": {
-      "nombres": {
-        "type": "String"
-      }
-    }
-  },
   "lasComemos": "Las comemos",
   "yaNoEstan": "Ya no están",
   "nosLasComimos": "Nos las comimos",
@@ -748,21 +737,6 @@
   },
   "dadosPorTirados": "Dados por tirados",
   "dadoPorTiradoAyuda": "Como no supimos nada, lo dimos por tirado. Si os lo comisteis antes del plazo, dínoslo.",
-  "esteMes": "Este mes",
-  "resumenRestos": "Aprovechasteis {comidas} raciones (unos {euros} €) y se tiraron {tiradas}.",
-  "@resumenRestos": {
-    "placeholders": {
-      "comidas": {
-        "type": "String"
-      },
-      "euros": {
-        "type": "String"
-      },
-      "tiradas": {
-        "type": "String"
-      }
-    }
-  },
   "sinAvisos": "Nada pendiente. Aquí verás los restos y su plazo.",
   "suelesSobrar": "Últimamente sobra. ¿Cocinar para {n}?",
   "@suelesSobrar": {
@@ -795,7 +769,7 @@
   "revisarTicket": "Revisar ticket",
   "revisarTicketAyuda": "Revisa el precio y la sección de cada línea. Lo que corrijas lo recordaremos en el próximo ticket. La droguería no cuenta como gasto.",
   "ticketVacio": "No hemos encontrado productos en el ticket.",
-  "totalGasto": "Gasto de comer: {total}",
+  "totalGasto": "Gasto de comida: {total}",
   "@totalGasto": {
     "placeholders": {
       "total": {
@@ -1095,5 +1069,189 @@
         "type": "String"
       }
     }
-  }
+  },
+  "yRestoDe": "y el resto de {platos}",
+  "@yRestoDe": {
+    "placeholders": {
+      "platos": {
+        "type": "String"
+      }
+    }
+  },
+  "noEsParaLleva": "No es para {nombre}: lleva {alergenos}.",
+  "@noEsParaLleva": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      },
+      "alergenos": {
+        "type": "String"
+      }
+    }
+  },
+  "aptoPara": "Apto para {nombre}: sin {alergenos}.",
+  "@aptoPara": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      },
+      "alergenos": {
+        "type": "String"
+      }
+    }
+  },
+  "alergenosSinRevisarResto": "Alérgenos sin revisar: compruébalos antes de dárselo a {nombres}.",
+  "@alergenosSinRevisarResto": {
+    "placeholders": {
+      "nombres": {
+        "type": "String"
+      }
+    }
+  },
+  "avisoSensible": "Pescado, marisco cocinados y alimentos con huevo son alimentos más sensibles. Te recomendamos cocinar la medida justa y no guardar sobras. Si las guardas, que sea cuanto antes y respetando el plazo.",
+  "consejoNevera": "A la nevera (5 °C o menos) antes de 2 horas, tapado y en un recipiente poco hondo para que se enfríe rápido. Al recalentar, que quede muy caliente por dentro (70 °C) y solo una vez.",
+  "consejoNeveraArroz": "El arroz, a la nevera en menos de 1 hora, extendido en un recipiente plano y tapado. Recaliéntalo una sola vez y hasta que humee: recalentar no elimina las toxinas si se dejó fuera.",
+  "consejoCongelador": "Congélalo antes de 2 horas, en raciones y en recipientes o bolsas bien cerradas. Descongélalo en la nevera, nunca en la encimera, y cómelo en 24 horas sin volver a congelarlo.",
+  "fuenteAesan": "Fuente: AESAN (Agencia Española de Seguridad Alimentaria y Nutrición).",
+  "mesTitulo": "Tu {mes} en la cocina",
+  "@mesTitulo": {
+    "placeholders": {
+      "mes": {
+        "type": "String"
+      }
+    }
+  },
+  "mesComidas": "{comidas, plural, =1{1 comida apuntada} other{{comidas} comidas apuntadas}} con {platos, plural, =1{1 plato} other{{platos} platos distintos}}.",
+  "@mesComidas": {
+    "placeholders": {
+      "comidas": {
+        "type": "int"
+      },
+      "platos": {
+        "type": "int"
+      }
+    }
+  },
+  "mesRacha": "{dias} días seguidos apuntando. ¡Sigue así!",
+  "@mesRacha": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "mesEstrella": "El favorito del mes: {plato} ({veces} veces).",
+  "@mesEstrella": {
+    "placeholders": {
+      "plato": {
+        "type": "String"
+      },
+      "veces": {
+        "type": "int"
+      }
+    }
+  },
+  "mesAprovechado": "Aprovechasteis {raciones} raciones de restos: unos {euros} € y {kilos} kg de comida que no acabaron en la basura.",
+  "@mesAprovechado": {
+    "placeholders": {
+      "raciones": {
+        "type": "String"
+      },
+      "euros": {
+        "type": "String"
+      },
+      "kilos": {
+        "type": "String"
+      }
+    }
+  },
+  "mesMejora": "{raciones} raciones más que el mes pasado.",
+  "@mesMejora": {
+    "placeholders": {
+      "raciones": {
+        "type": "String"
+      }
+    }
+  },
+  "mesTiradas": "Se tiraron {raciones} raciones: lo tendremos en cuenta para proponeros cocinar un poco menos.",
+  "@mesTiradas": {
+    "placeholders": {
+      "raciones": {
+        "type": "String"
+      }
+    }
+  },
+  "mesVariado": "¡Buena variedad este mes!",
+  "anotadoComido": "Anotado. ¡Gracias! Así sabemos cuánto aprovecháis.",
+  "anotadoTirado": "Anotado, gracias. Nos ayuda a ajustar las cantidades.",
+  "graciasOpinion": "¡Gracias! Así acertamos más con lo que os gusta.",
+  "avisoSensibleCorto": "Alimento sensible: mejor comerlo cuanto antes y recalentarlo bien.",
+  "sinComensalesRegistrados": "No hay comensales registrados por el momento. Añade a quien come en casa para poder apuntar comidas.",
+  "anadirComensal": "Añadir comensal",
+  "noRegistradoDespensa": "no registrado en despensa",
+  "sueleHaber": "¿Suele haber en casa…",
+  "siSiempreHay": "Sí, casi siempre",
+  "terminarPorAhora": "Terminar por ahora",
+  "verListaCompleta": "Ver la lista completa",
+  "repasoUnaAUna": "Repasar una a una",
+  "repasoProgreso": "{n} de {total}",
+  "@repasoProgreso": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "repasoTerminado": "{n, plural, =0{Listo} =1{¡Listo! 1 cosa que siempre hay} other{¡Listo! {n} cosas que siempre hay}}",
+  "@repasoTerminado": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "repasoTerminadoAyuda": "Gracias: con esto las propuestas ya saben qué tienes a mano. Puedes cambiarlo cuando quieras.",
+  "despensaFaltaAyuda": "Se acabó o hace tiempo que no se compra. Toca uno si sí lo tienes.",
+  "despensaQuizaAyuda": "Lo compraste hace un tiempo o se usó en una receta.",
+  "ticketDeDonde": "¿De dónde sacamos el ticket?",
+  "ticketGaleria": "Elegir de la galería",
+  "descartar": "Descartar",
+  "borrarDeLaLista": "Borrar de la lista",
+  "elegidosN": "{n, plural, =1{1 elegido} other{{n} elegidos}}",
+  "@elegidosN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "borradosDeLista": "{n, plural, =1{Artículo borrado de la lista.} other{{n} artículos borrados de la lista.}}",
+  "@borradosDeLista": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "confirmarBorrarLista": "{n, plural, =1{¿Borrar este artículo de la lista?} other{¿Borrar estos {n} artículos de la lista?}}",
+  "@confirmarBorrarLista": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "confirmarTerminarLista": "{n, plural, =1{¿Terminar la compra con este artículo? Entrará en la despensa.} other{¿Terminar la compra con estos {n} artículos? Entrarán en la despensa.}}",
+  "@confirmarTerminarLista": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "listaAyudaGestos": "Desliza a la derecha lo que ya tienes: entra en la despensa. A la izquierda, para descartar. Marca varios para terminar la compra o borrarlos de una vez.",
+  "guardarEnDespensa": "A la despensa"
 }

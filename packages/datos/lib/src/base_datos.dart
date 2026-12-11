@@ -43,7 +43,7 @@ class BaseDatos extends _$BaseDatos {
   BaseDatos(super.e);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -106,6 +106,11 @@ class BaseDatos extends _$BaseDatos {
         await customStatement(
           'CREATE INDEX idx_mostradas_dia ON propuestas_mostradas (dia)',
         );
+      }
+      // Restos: en qué comida o cena se comió (las bases anteriores a la 5
+      // ya crean la tabla con la columna).
+      if (desde >= 5 && desde < 8) {
+        await m.addColumn(restos, restos.comidoEn);
       }
     },
     beforeOpen: (detalles) async {
