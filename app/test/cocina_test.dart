@@ -166,6 +166,9 @@ void main() {
       ),
       '1',
     );
+    // Al terminar se vuelve al inicio, no a la receta recién cocinada.
+    await tocar(tester, find.text('Volver al inicio'));
+    expect(find.text('Dame tres ideas'), findsOneWidget);
   });
 
   testWidgets('sin nadie marcado, pregunta quién come antes de apuntar', (
