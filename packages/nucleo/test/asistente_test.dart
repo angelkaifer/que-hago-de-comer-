@@ -485,4 +485,11 @@ void main() {
       expect(plan.tareas.firstWhere((t) => t.paso == 1).inicio, 10);
     });
   });
+
+  test('a la misma hora va antes el fuego que lo que se hace mientras', () {
+    final tareas = planificar(lentejas).tareas;
+    final pocha = tareas.indexWhere((t) => t.texto.startsWith('Pocha'));
+    final durante = tareas.indexWhere((t) => t.durante != null);
+    expect(durante, greaterThan(pocha));
+  });
 }

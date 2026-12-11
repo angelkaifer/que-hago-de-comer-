@@ -196,16 +196,18 @@ class PlanCocina {
   ///   minuto: minuto del plan.
   ///
   /// Returns:
-  ///   La tarea activa o vigilada en curso, o la espera si no hay otra.
+  ///   La tarea con las manos en curso; si no, la vigilada; si no, la espera.
   TareaPlan? enMinuto(int minuto) {
+    TareaPlan? vigilada;
     TareaPlan? espera;
     for (final t in tareas) {
       if (t.inicio <= minuto && minuto < t.fin) {
-        if (t.tipo != TipoTarea.espera) return t;
+        if (t.tipo == TipoTarea.activa) return t;
+        if (t.tipo == TipoTarea.vigilada) vigilada ??= t;
         espera ??= t;
       }
     }
-    return espera ?? (tareas.isEmpty ? null : tareas.last);
+    return vigilada ?? espera ?? (tareas.isEmpty ? null : tareas.last);
   }
 }
 
@@ -594,8 +596,14 @@ List<TareaPlan> _programar(
   for (final j in pendientes) {
     preparar(j);
   }
+  // A la misma hora, primero lo que pone en marcha la espera (el fuego) y
+  // luego lo que se hace durante ella.
   tareas.sort(
-    (a, b) => a.inicio != b.inicio ? a.inicio - b.inicio : a.paso - b.paso,
+    (a, b) => a.inicio != b.inicio
+        ? a.inicio - b.inicio
+        : (a.durante == null) != (b.durante == null)
+        ? (a.durante == null ? -1 : 1)
+        : a.paso - b.paso,
   );
   return tareas;
 }
