@@ -485,6 +485,45 @@ void main() {
       expect(pela.inicio, greaterThanOrEqualTo(tapa.inicio + tapa.duracion));
     });
 
+    test('si lo enciende mucho antes, se avisa en el paso justo', () {
+      final g = guion([
+        [
+          paso(
+            'Enciende el horno a 200 °C. Pela y corta las patatas.',
+            i: ['4 patatas'],
+          ),
+          paso('Fríe las patatas.', m: 25, f: 'Medio'),
+          paso('Pica la cebolla.', i: ['1 cebolla']),
+          paso('Gratina.', m: 10, f: 'Horno 200 °C'),
+        ],
+      ]);
+      final plan = planificar(g);
+      final horno = plan.tareas.singleWhere((t) => t.paso == 3);
+      expect(plan.hornoMovido, 0);
+      expect(plan.avisos.single.minuto, horno.inicio - 10);
+      expect(plan.avisos.single.texto, contains('Enciende ahora el horno'));
+      expect(plan.avisos.single.texto, contains('200 °C'));
+      expect(
+        sinEncenderHorno('Enciende el horno a 200 °C. pela las patatas.'),
+        'Pela las patatas.',
+      );
+      expect(sinEncenderHorno('Enciende el horno.'), 'Enciende el horno.');
+    });
+
+    test('a 220 °C o más, el horno se enciende 15 minutos antes', () {
+      final plan = planificar(
+        guion([
+          [
+            paso('Pica la cebolla.', i: ['1 cebolla']),
+            paso('Pocha la cebolla.', m: 20, f: 'Medio'),
+            paso('Asa.', m: 30, f: 'Horno 230 °C'),
+          ],
+        ]),
+      );
+      final horno = plan.tareas.singleWhere((t) => t.paso == 2);
+      expect(plan.avisos.single.minuto, horno.inicio - 15);
+    });
+
     test('si la receta enciende el horno, no se repite el aviso', () {
       final g = guion([
         [

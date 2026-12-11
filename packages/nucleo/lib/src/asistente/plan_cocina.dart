@@ -146,12 +146,18 @@ class PlanCocina {
   ///   avisos: avisos a una hora (horno).
   ///   previas: tareas de la víspera, fuera del plan del día.
   ///   enSerie: minutos que llevaría hacer los pasos uno detrás de otro.
+  ///   hornoMovido: paso cuyo «Enciende el horno…» pasó a un aviso.
   PlanCocina({
     required List<TareaPlan> tareas,
     this.avisos = const [],
     this.previas = const [],
     required this.enSerie,
+    this.hornoMovido,
   }) : tareas = List.unmodifiable(tareas);
+
+  /// Paso del guion del que se quitó «Enciende el horno a X °C» porque el
+  /// plan avisa en el momento justo; null si no se movió.
+  final int? hornoMovido;
 
   /// Tareas ordenadas por inicio.
   final List<TareaPlan> tareas;
@@ -402,7 +408,7 @@ PlanCocina planificar(GuionReceta guion, {double ritmo = 1}) {
   if (horno == null) {
     return PlanCocina(tareas: primero, previas: previas, enSerie: enSerie);
   }
-  final (aviso, paso, minimo) = horno;
+  final (aviso, paso, minimo, movido) = horno;
   final tareas = minimo == null
       ? primero
       : _programar(pasos, ritmo, {paso: minimo});
@@ -411,6 +417,7 @@ PlanCocina planificar(GuionReceta guion, {double ritmo = 1}) {
     avisos: [?aviso],
     previas: previas,
     enSerie: enSerie,
+    hornoMovido: movido,
   );
 }
 
@@ -612,49 +619,104 @@ List<TareaPlan> _programar(
   return tareas;
 }
 
-/// Aviso de encender el horno 10 minutos antes del primer paso que asa u
-/// hornea. Si la receta ya dice cuándo encenderlo, no hay aviso, pero el
-/// paso de horno no empieza hasta 10 minutos después de encenderlo.
+/// Frase «Enciende el horno a X °C.» (o «Precalienta…») al principio de un
+/// paso, que se puede quitar para avisar en el momento justo.
+final _fraseEncender = RegExp(
+  r'^\s*(enciende|precalienta|calienta) el horno( a (\d+)\s*°\s*c)?\.\s*',
+  caseSensitive: false,
+);
+
+/// Quita «Enciende el horno a X °C.» del principio de un texto.
+///
+/// Args:
+///   texto: texto de un paso.
 ///
 /// Returns:
-///   El aviso (o null), el paso del horno y, si hace falta esperar a que
-///   se caliente, el minuto mínimo al que debe empezar ese paso.
-(AvisoPlan?, int, int?)? _avisoHorno(
+///   El texto sin esa frase, con la primera letra en mayúscula.
+String sinEncenderHorno(String texto) {
+  final resto = texto.replaceFirst(_fraseEncender, '');
+  if (resto.isEmpty) return texto;
+  return resto[0].toUpperCase() + resto.substring(1);
+}
+
+/// Minutos que tarda el horno en calentarse: 15 a 220 °C o más, 10 si no.
+int _precalentarA(String? grados) =>
+    (int.tryParse(grados ?? '') ?? 0) >= 220 ? 15 : 10;
+
+/// Aviso de encender el horno justo antes del primer paso que asa u
+/// hornea: 10 minutos antes (15 a 220 °C o más).
+///
+/// Si la receta lo enciende mucho antes de usarlo, esa frase se quita del
+/// paso y se avisa en el momento justo (ahorra luz). Si el horno entra
+/// enseguida, se deja donde está y el paso de horno espera a que caliente.
+///
+/// Returns:
+///   El aviso (o null), el paso del horno, el minuto mínimo al que debe
+///   empezar ese paso si hay que esperar a que caliente, y el paso del que
+///   se quitó «Enciende el horno» (o null).
+(AvisoPlan?, int, int?, int?)? _avisoHorno(
   List<_Paso> pasos,
   List<TareaPlan> tareas,
 ) {
-  const precalentar = 10;
   int inicioDe(int indice) => tareas.firstWhere((t) => t.paso == indice).inicio;
   int? encendido;
+  int? pasoEncendido;
   String? grados;
   for (final p in pasos) {
-    if (_precalienta.hasMatch(normalizar(p.paso.accion))) {
-      encendido ??= inicioDe(p.indice);
+    final accion = normalizar(p.paso.accion);
+    if (_precalienta.hasMatch(accion) && encendido == null) {
+      encendido = inicioDe(p.indice);
+      pasoEncendido = p.indice;
+      grados ??= _fraseEncender.firstMatch(p.paso.accion)?.group(3);
     }
     final m = _horno.firstMatch(normalizar(p.paso.fuego ?? ''));
     if (m != null) grados ??= m.group(2);
     final enHorno =
         m != null ||
-        (grados != null || encendido != null) &&
-            _hornea.hasMatch(normalizar(p.paso.accion));
+        (grados != null || encendido != null) && _hornea.hasMatch(accion);
     if (!enHorno || p.paso.minutos == null) continue;
     final inicio = inicioDe(p.indice);
-    if (encendido != null && encendido + precalentar <= inicio) {
-      return (null, p.indice, null);
-    }
-    if (encendido != null && inicio - precalentar <= encendido) {
+    final precalentar = _precalentarA(grados);
+    final texto = grados == null
+        ? 'Enciende ahora el horno: lo necesitarás en $precalentar min.'
+        : 'Enciende ahora el horno a $grados °C: lo necesitarás en '
+              '$precalentar min.';
+    if (encendido != null) {
+      final frase = pasos
+          .firstWhere((q) => q.indice == pasoEncendido)
+          .paso
+          .accion;
+      // Solo se mueve si el paso tiene algo más que hacer.
+      final movible =
+          pasoEncendido != p.indice &&
+          _fraseEncender.hasMatch(frase) &&
+          frase.replaceFirst(_fraseEncender, '').trim().isNotEmpty;
+      if (movible && inicio - precalentar > encendido) {
+        // Encendido demasiado pronto: se avisa en el momento justo.
+        return (
+          AvisoPlan(
+            minuto: inicio - precalentar,
+            texto: texto,
+            antesDePaso: p.indice,
+          ),
+          p.indice,
+          null,
+          pasoEncendido,
+        );
+      }
+      if (encendido + precalentar <= inicio) {
+        return (null, p.indice, null, null);
+      }
       // La receta ya lo enciende y no da tiempo a avisar antes: sin aviso,
       // pero el paso de horno espera a que se caliente.
-      return (null, p.indice, encendido + precalentar);
+      return (null, p.indice, encendido + precalentar, null);
     }
     final aviso = AvisoPlan(
       minuto: inicio < precalentar ? 0 : inicio - precalentar,
-      texto: grados == null
-          ? 'Enciende el horno para que esté caliente a tiempo.'
-          : 'Enciende el horno a $grados °C para que esté caliente a tiempo.',
+      texto: texto,
       antesDePaso: p.indice,
     );
-    return (aviso, p.indice, inicio < precalentar ? precalentar : null);
+    return (aviso, p.indice, inicio < precalentar ? precalentar : null, null);
   }
   return null;
 }

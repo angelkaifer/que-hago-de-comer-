@@ -25,7 +25,7 @@ void main(List<String> args) {
     if (plan.ahorro > 0) conAhorro++;
     if (filtro == 'resumen') {
       print(
-        '${g.titulo}: receta ${g.minutos} · serie ${plan.enSerie} · plan ${plan.total} · activo ${plan.activo} · adel ${plan.adelantadas.length} · prev ${plan.previas.length} · horno ${plan.avisos.length}',
+        '${g.titulo}: receta ${g.minutos} · serie ${plan.enSerie} · plan ${plan.total} · activo ${plan.activo} · adel ${plan.adelantadas.length} · prev ${plan.previas.length} · horno ${plan.avisos.length}${plan.hornoMovido == null ? '' : ' (movido)'}',
       );
       continue;
     }
