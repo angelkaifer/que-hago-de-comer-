@@ -9,6 +9,8 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../l10n/app_localizations.dart';
+
 /// Prefijo de las fotos que vienen con la app (recetario inicial).
 const prefijoAsset = 'asset:';
 
@@ -303,15 +305,33 @@ class FotoReceta extends ConsumerWidget {
     if (foto == null) return const SizedBox.shrink();
     final creditos = credito ? ref.watch(creditosFotosProvider).value : null;
     final autoria = creditos == null ? null : creditos[foto];
+    final origen = ref.watch(almacenFotosProvider).imagen(foto);
+    final densidad = MediaQuery.devicePixelRatioOf(context);
     final imagen = ClipRRect(
       borderRadius: BorderRadius.circular(radio),
-      child: Image(
-        image: ref.watch(almacenFotosProvider).imagen(foto),
-        height: alto,
-        width: double.infinity,
-        fit: BoxFit.cover,
-        // Si el fichero ya no está, la receta se ve igual que sin foto.
-        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      child: LayoutBuilder(
+        builder: (context, limites) {
+          // Decodifica a la medida del hueco (con margen para BoxFit.cover)
+          // en vez de a la resolución original: las miniaturas del recetario
+          // ocupan una fracción de la memoria.
+          final ancho = limites.maxWidth.isFinite ? limites.maxWidth : alto;
+          final lado = (2 * max(alto, ancho) * densidad).round();
+          return Image(
+            image: ResizeImage(
+              origen,
+              width: lado,
+              height: lado,
+              policy: ResizeImagePolicy.fit,
+            ),
+            height: alto,
+            width: double.infinity,
+            fit: BoxFit.cover,
+            // Decorativa: el nombre de la receta ya la describe.
+            excludeFromSemantics: true,
+            // Si el fichero ya no está, la receta se ve igual que sin foto.
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          );
+        },
       ),
     );
     if (autoria == null) return imagen;
@@ -322,7 +342,7 @@ class FotoReceta extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Text(
-            'Foto: ${autoria.autor} · ${autoria.licencia} · Wikimedia Commons',
+            Textos.of(context).fotoCredito(autoria.autor, autoria.licencia),
             style: Theme.of(context).textTheme.labelSmall,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
