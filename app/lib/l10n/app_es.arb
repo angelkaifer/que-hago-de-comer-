@@ -19,7 +19,7 @@
   "empezar": "Empezar",
   "quienCome": "¿Quién come?",
   "cuantoTiempo": "¿Cuánto tiempo tienes?",
-  "minutos": "{n} min",
+  "minutos": "{n} min",
   "@minutos": {
     "placeholders": {
       "n": {
@@ -383,7 +383,7 @@
   "filtroYaHoy": "Ya se comieron hoy",
   "filtroMostrada": "Ya te los he propuesto",
   "cualquierTiempo": "Cualquier tiempo",
-  "hastaMinutos": "≤ {n} min",
+  "hastaMinutos": "≤ {n} min",
   "@hastaMinutos": {
     "placeholders": {
       "n": {
@@ -417,7 +417,7 @@
     }
   },
   "revisarDetalle": "Marca las que quieras guardar. Toca una para corregirla. Los alérgenos son una sugerencia: revísalos.",
-  "revisarResumen": "{ingredientes} ingredientes · {pasos} pasos · {minutos} min",
+  "revisarResumen": "{ingredientes} ingredientes · {pasos} pasos · {minutos} min",
   "@revisarResumen": {
     "placeholders": {
       "ingredientes": {
@@ -701,7 +701,7 @@
   "restoPoco": "un poco",
   "restoUnaODos": "1-2 raciones",
   "restoMas": "3 o más raciones",
-  "ahorrasUnos": "ahorras unos {euros} €",
+  "ahorrasUnos": "ahorras unos {euros} €",
   "@ahorrasUnos": {
     "placeholders": {
       "euros": {
@@ -899,7 +899,7 @@
       }
     }
   },
-  "tiempoConPlan": "Unos {total} min; {activo} con las manos ocupadas",
+  "tiempoConPlan": "Unos {total} min; {activo} con las manos ocupadas",
   "@tiempoConPlan": {
     "placeholders": {
       "total": {
@@ -910,7 +910,7 @@
       }
     }
   },
-  "ahorroPlan": "Con el plan ahorras {n} min: te diré qué adelantar en las esperas.",
+  "ahorroPlan": "Con el plan ahorras {n} min: te diré qué adelantar en las esperas.",
   "@ahorroPlan": {
     "placeholders": {
       "n": {
@@ -981,7 +981,7 @@
   "quitarTemporizador": "Quitar temporizador",
   "tareaActiva": "Manos a la obra",
   "tareaVigilada": "Junto al fuego: no te alejes",
-  "tareaEspera": "Espera: {n} min libres",
+  "tareaEspera": "Espera: {n} min libres",
   "@tareaEspera": {
     "placeholders": {
       "n": {
@@ -1151,7 +1151,7 @@
       }
     }
   },
-  "mesAprovechado": "Aprovechasteis {raciones} raciones de restos: unos {euros} € y {kilos} kg de comida que no acabaron en la basura.",
+  "mesAprovechado": "Aprovechasteis {raciones} raciones de restos: unos {euros} € y {kilos} kg de comida que no acabaron en la basura.",
   "@mesAprovechado": {
     "placeholders": {
       "raciones": {

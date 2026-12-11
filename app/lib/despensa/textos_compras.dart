@@ -32,4 +32,4 @@ String nombreCategoria(Textos textos, CategoriaGasto categoria) =>
 /// Returns:
 ///   El texto.
 String euros(double euros) =>
-    '${euros.toStringAsFixed(2).replaceAll('.', ',')} €';
+    '${euros.toStringAsFixed(2).replaceAll('.', ',')}\u00a0€';

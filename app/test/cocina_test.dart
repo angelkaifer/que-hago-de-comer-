@@ -32,7 +32,7 @@ void main() {
     await abrir(tester, hoy, comensales: familia);
     await abrirLentejas(tester);
 
-    expect(find.text('55 min'), findsOneWidget);
+    expect(find.text('55\u00a0min'), findsOneWidget);
     expect(find.text('Contiene apio'), findsOneWidget);
     await buscar(tester, find.text('Hoy coméis 2'));
     expect(find.text('Hoy coméis 2'), findsOneWidget);
@@ -43,8 +43,8 @@ void main() {
     expect(tachado.style?.decoration, TextDecoration.lineThrough);
 
     await verPasos(tester);
-    await buscar(tester, find.text('30 min'));
-    expect(find.text('30 min'), findsOneWidget);
+    await buscar(tester, find.text('30\u00a0min'));
+    expect(find.text('30\u00a0min'), findsOneWidget);
     expect(find.text('200 g de lentejas'), findsOneWidget);
   });
 

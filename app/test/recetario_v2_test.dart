@@ -200,7 +200,7 @@ void main() {
     await asentar(tester);
     expect(find.text('Lentejas estofadas'), findsOneWidget);
     await tocar(tester, find.text('Tiempo'));
-    await tocar(tester, find.text('≤ 30 min').last);
+    await tocar(tester, find.text('≤ 30\u00a0min').last);
     expect(find.text('Lentejas estofadas'), findsNothing);
     // Sin despensa no se ofrece «Con lo que hay en casa».
     await tocar(tester, find.text('Ingredientes'));

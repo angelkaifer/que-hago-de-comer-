@@ -51,7 +51,7 @@ void main() {
 
     expect(find.text('En la nevera: Lentejas estofadas'), findsOneWidget);
     expect(find.textContaining('1-2 raciones · hasta el domingo 13'), findsOne);
-    expect(find.textContaining('ahorras unos 1,8 €'), findsOneWidget);
+    expect(find.textContaining('ahorras unos 1,8\u00a0€'), findsOneWidget);
     expect(find.text('Apto para Lucía: sin gluten.'), findsOneWidget);
 
     await tocar(tester, find.text('Las comemos'));

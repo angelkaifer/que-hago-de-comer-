@@ -32,13 +32,13 @@ void main() {
     expect(find.text('LECHE ENT 1L'), findsOneWidget);
     expect(find.text('TOTAL'), findsNothing);
     expect(find.text('Droguería (no cuenta)'), findsOneWidget);
-    expect(find.text('Gasto de comida: 5,45 €'), findsOneWidget);
+    expect(find.text('Gasto de comida: 5,45\u00a0€'), findsOneWidget);
 
     // La pechuga se pasa a congelados y la casa lo recuerda.
     await tocar(tester, find.text('Carne y charcutería'));
     await tocar(tester, find.text('Congelados').last);
     await tocar(tester, find.text('Guardar compra'));
-    await esperarA(tester, find.text('Compra guardada: 5,45 €.'));
+    await esperarA(tester, find.text('Compra guardada: 5,45\u00a0€.'));
 
     final (gastos, aprendido, despensa) = (await tester.runAsync(
       () async => (
@@ -57,7 +57,7 @@ void main() {
 
     await tocar(tester, find.text('Gasto'));
     expect(find.text('Diciembre 2026'), findsOneWidget);
-    expect(find.text('5,45 €'), findsOneWidget);
+    expect(find.text('5,45\u00a0€'), findsOneWidget);
     expect(find.text('Congelados'), findsOneWidget);
     await tocar(tester, find.byTooltip('Mes anterior'));
     expect(find.text('Noviembre 2026'), findsOneWidget);
@@ -75,7 +75,7 @@ void main() {
     await tocar(tester, find.text('Se estropeó'));
     await esperarA(tester, find.textContaining('apuntado como estropeado'));
     expect(
-      find.text('leche: apuntado como estropeado (0,95 €).'),
+      find.text('leche: apuntado como estropeado (0,95\u00a0€).'),
       findsOneWidget,
     );
     final gastos = (await tester.runAsync(

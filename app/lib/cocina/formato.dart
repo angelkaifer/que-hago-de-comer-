@@ -12,9 +12,9 @@ String duracionCorta(Duration d) {
   final h = d.inHours;
   final m = d.inMinutes % 60;
   final s = d.inSeconds % 60;
-  if (h > 0) return m == 0 ? '$h h' : '$h h $m min';
-  if (m > 0) return s == 0 ? '$m min' : '$m min $s s';
-  return '$s s';
+  if (h > 0) return m == 0 ? '$h\u00a0h' : '$h\u00a0h $m\u00a0min';
+  if (m > 0) return s == 0 ? '$m\u00a0min' : '$m\u00a0min $s\u00a0s';
+  return '$s\u00a0s';
 }
 
 /// Reloj de un temporizador: «19:59» o «1:05:00».
