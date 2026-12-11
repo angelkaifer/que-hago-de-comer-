@@ -8,11 +8,34 @@ void main() {
     test('escala enteros, decimales y fracciones', () {
       expect(escalarIngrediente('400 g de lentejas', 0.5), '200 g de lentejas');
       expect(escalarIngrediente('1,5 kg de patatas', 2), '3 kg de patatas');
-      expect(escalarIngrediente('3 huevos', 0.5), '1,5 huevos');
+      expect(escalarIngrediente('3 huevos', 0.5), '1½ huevos');
       expect(escalarIngrediente('1/2 vaso de vino', 2), '1 vaso de vino');
-      expect(escalarIngrediente('½ cebolla', 3), '1,5 cebolla');
+      expect(escalarIngrediente('½ cebolla', 3), '1½ cebollas');
       expect(escalarIngrediente('2.5 l de agua', 1), '2.5 l de agua');
       expect(escalarIngrediente('8 dientes de ajo', 1.5), '12 dientes de ajo');
+    });
+
+    test('escribe como en la cocina: fracciones, gramos y singular', () {
+      expect(escalarIngrediente('1 cebolla', 0.5), '½ cebolla');
+      expect(escalarIngrediente('1 cebolla morada', 2), '2 cebollas moradas');
+      expect(
+        escalarIngrediente('2 patatas medianas (800 g)', 0.5),
+        '1 patata mediana (800 g)',
+      );
+      expect(escalarIngrediente('2 limones', 0.5), '1 limón');
+      expect(escalarIngrediente('1 limón', 2), '2 limones');
+      expect(escalarIngrediente('2 pimientos verdes', 0.5), '1 pimiento verde');
+      expect(escalarIngrediente('4 nueces', 0.25), '1 nuez');
+      expect(
+        escalarIngrediente('1,5 l de agua fría', 0.5),
+        '750 ml de agua fría',
+      );
+      expect(escalarIngrediente('1 kg de patatas', 0.4), '400 g de patatas');
+      expect(escalarIngrediente('125 g de harina', 0.5), '65 g de harina');
+      expect(escalarIngrediente('2 cdas. de aceite', 0.5), '1 cdas. de aceite');
+      expect(escalarIngrediente('1 huevo', 0.1), '¼ huevo');
+      expect(escalarIngrediente('3 huevos', 1 / 3 * 2), '2 huevos');
+      expect(escalarIngrediente('1 vaso de vino', 1 / 3), '⅓ vaso de vino');
     });
 
     test('deja igual las líneas sin cantidad o con fracción inválida', () {
