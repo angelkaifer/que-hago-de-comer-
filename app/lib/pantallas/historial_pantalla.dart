@@ -37,6 +37,7 @@ class HistorialPantalla extends ConsumerWidget {
       ..showSnackBar(
         SnackBar(
           content: Text(textos.entradaBorrada),
+          persist: false,
           action: SnackBarAction(
             label: textos.deshacer,
             onPressed: () async {

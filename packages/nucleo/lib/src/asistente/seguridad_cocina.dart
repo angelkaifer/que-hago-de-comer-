@@ -2,7 +2,7 @@
 ///
 /// Solo se avisa de lo que lleva la receta: manipular ave cruda, carne
 /// picada, otras carnes, pescado, marisco o huevo. Cada aviso cita su
-/// fuente (AESAN, Comunidad de Madrid o el USDA para las temperaturas en el
+/// fuente (AESAN, Comunidad de Madrid, Madrid Salud o el USDA para las temperaturas en el
 /// centro de la pieza) para que quien cocina pueda comprobarlo.
 library;
 
@@ -24,6 +24,12 @@ enum FuenteSeguridad {
   madrid(
     'Comunidad de Madrid',
     'https://www.comunidad.madrid/salud/campylobacter-responsable-zoonosis-alimentaria-frecuente',
+  ),
+
+  /// Madrid Salud, Ayuntamiento de Madrid (huevos frescos).
+  madridSalud(
+    'Madrid Salud',
+    'https://madridsalud.es/pdf/publicaciones/saludpublica/HuevosFrescos.pdf',
   ),
 
   /// Departamento de Agricultura de EE. UU. (temperaturas mínimas).
@@ -192,8 +198,10 @@ List<AvisoSeguridad> seguridadDe(Receta receta) {
     avisos.add(
       const AvisoSeguridad(
         texto:
-            'No laves los huevos; si están muy sucios, justo antes de usarlos.',
-        fuente: FuenteSeguridad.aesan,
+            'No laves los huevos: el agua ayuda a que los microbios de la '
+            'cáscara pasen dentro. Usa huevos con la cáscara limpia y entera, '
+            'y no los casques en el borde del bol donde los vas a batir.',
+        fuente: FuenteSeguridad.madridSalud,
         momento: MomentoSeguridad.antes,
       ),
     );

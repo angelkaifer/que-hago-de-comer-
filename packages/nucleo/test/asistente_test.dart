@@ -343,7 +343,7 @@ void main() {
       expect(antes.map((a) => a.fuente), [
         FuenteSeguridad.aesan,
         FuenteSeguridad.madrid,
-        FuenteSeguridad.aesan,
+        FuenteSeguridad.madridSalud,
       ]);
       final punto = avisos.firstWhere((a) => a.texto.contains('74 °C'));
       expect(punto.momento, MomentoSeguridad.enPaso);

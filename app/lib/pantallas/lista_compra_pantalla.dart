@@ -66,6 +66,7 @@ class _ListaCompraPantallaState extends ConsumerState<ListaCompraPantalla> {
       ..showSnackBar(
         SnackBar(
           content: Text(textos.borradosDeLista(articulos.length)),
+          persist: false,
           action: SnackBarAction(
             label: textos.deshacer,
             onPressed: () => recuperarEnLista(ref, articulos),
