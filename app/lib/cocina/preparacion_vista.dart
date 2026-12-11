@@ -71,7 +71,6 @@ class PreparacionVista extends ConsumerWidget {
     final momento = ref.watch(peticionProvider).momentoEn(ahora);
     final hora = ref.watch(horaObjetivoProvider(momento)).value;
     final total = plan?.total ?? receta.minutos;
-    final factor = raciones / receta.raciones;
     final despensa = ref.watch(despensaProvider).value;
     final probable = despensa?.probable;
     final faltan = probable == null || probable.conocidos.isEmpty
@@ -265,19 +264,29 @@ class PreparacionVista extends ConsumerWidget {
                       color: c.textoSecundario,
                     ),
                 ]),
-              if (receta.guion?.utensilios case final u?)
+              if ([
+                    for (final r in [receta, ?otra]) ?r.guion?.utensilios,
+                  ]
+                  case final u when u.isNotEmpty)
                 bloque(textos.tenAMano, [
-                  Text(u, style: tema.textTheme.bodyLarge),
+                  for (final x in u) Text(x, style: tema.textTheme.bodyLarge),
                 ]),
               bloque(textos.ingredientesPara(raciones), [
-                for (final l in receta.ingredientes)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Text(
-                      '· ${escalarIngrediente(l.texto, factor)}',
-                      style: tema.textTheme.bodyLarge,
+                for (final r in [receta, ?otra]) ...[
+                  if (otra != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6, bottom: 2),
+                      child: Text(r.titulo, style: tema.textTheme.titleSmall),
                     ),
-                  ),
+                  for (final l in r.ingredientes)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Text(
+                        '· ${escalarIngrediente(l.texto, raciones / r.raciones)}',
+                        style: tema.textTheme.bodyLarge,
+                      ),
+                    ),
+                ],
                 if (faltan.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
