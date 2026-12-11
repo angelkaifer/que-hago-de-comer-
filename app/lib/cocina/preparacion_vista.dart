@@ -102,7 +102,7 @@ class PreparacionVista extends ConsumerWidget {
     final empezar = objetivo == null
         ? null
         : (plan?.empezarPara(objetivo) ??
-              objetivo.subtract(Duration(minutes: total + 5)));
+              objetivo.subtract(Duration(minutes: total + margenServir)));
     final tarde = empezar != null && empezar.isBefore(ahora);
 
     return Column(
@@ -150,7 +150,11 @@ class PreparacionVista extends ConsumerWidget {
                         child: Text(
                           tarde
                               ? textos.siEmpiezasAhora(
-                                  hhmm(ahora.add(Duration(minutes: total + 5))),
+                                  hhmm(
+                                    ahora.add(
+                                      Duration(minutes: total + margenServir),
+                                    ),
+                                  ),
                                 )
                               : textos.empiezaALas(
                                   hhmm(objetivo),
