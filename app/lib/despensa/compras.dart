@@ -112,7 +112,8 @@ Future<int> anadirALista(
   final catalogo = await ref.read(ingredientesBaseProvider.future);
   final nuevos = sinRepetir(await compras.lista(), [
     for (final t in textos)
-      if (t.trim().isNotEmpty) articuloDeTexto(t, catalogo, origen: origen),
+      for (final parte in separarArticulos(t, catalogo))
+        articuloDeTexto(parte, catalogo, origen: origen),
   ]);
   for (final a in nuevos) {
     await compras.guardarArticulo(a);
@@ -166,6 +167,66 @@ Future<void> alternarComprado(WidgetRef ref, ArticuloLista articulo) async {
   await ref
       .read(repositorioComprasProvider)
       .guardarArticulo(articulo.marcar(comprado: !articulo.comprado));
+  ref.invalidate(listaCompraProvider);
+}
+
+/// Marca varios artículos como comprados y termina la compra.
+///
+/// Args:
+///   ref: acceso a los proveedores.
+///   articulos: artículos elegidos.
+///
+/// Returns:
+///   Cuántos artículos entraron en la despensa.
+Future<int> terminarCompraDe(
+  WidgetRef ref,
+  Iterable<ArticuloLista> articulos,
+) async {
+  final compras = ref.read(repositorioComprasProvider);
+  for (final a in articulos) {
+    if (!a.comprado) await compras.guardarArticulo(a.marcar(comprado: true));
+  }
+  return terminarCompra(ref);
+}
+
+/// Borra varios artículos de la lista.
+///
+/// Args:
+///   ref: acceso a los proveedores.
+///   articulos: artículos elegidos.
+Future<void> borrarVariosDeLista(
+  WidgetRef ref,
+  Iterable<ArticuloLista> articulos,
+) async {
+  final compras = ref.read(repositorioComprasProvider);
+  for (final a in articulos) {
+    await compras.borrarArticulo(a.id);
+  }
+  ref.invalidate(listaCompraProvider);
+}
+
+/// Vuelve a poner en la lista artículos borrados (para «Deshacer»).
+///
+/// Args:
+///   ref: acceso a los proveedores.
+///   articulos: artículos borrados.
+Future<void> recuperarEnLista(
+  WidgetRef ref,
+  Iterable<ArticuloLista> articulos,
+) async {
+  final compras = ref.read(repositorioComprasProvider);
+  for (final a in articulos) {
+    await compras.guardarArticulo(
+      ArticuloLista(
+        id: 0,
+        texto: a.texto,
+        seccion: a.seccion,
+        origen: a.origen,
+        comprado: a.comprado,
+        baseId: a.baseId,
+      ),
+    );
+  }
   ref.invalidate(listaCompraProvider);
 }
 

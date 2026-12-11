@@ -229,4 +229,34 @@ TARJETA 9,75
       ]);
     });
   });
+
+  group('separarArticulos', () {
+    test('parte lo dictado sin comas si cada parte es un producto', () {
+      expect(separarArticulos('carne servilletas', _catalogo), [
+        'carne',
+        'servilletas',
+      ]);
+      expect(separarArticulos('leche tomates merluza', _catalogo), [
+        'leche',
+        'tomates',
+        'merluza',
+      ]);
+      expect(separarArticulos('Pollo y huevos; pan\ndetergente', _catalogo), [
+        'Pollo',
+        'huevos',
+        'pan',
+        'detergente',
+      ]);
+    });
+
+    test('deja enteros los nombres compuestos o desconocidos', () {
+      expect(separarArticulos('pechuga de pollo', _catalogo), [
+        'pechuga de pollo',
+      ]);
+      expect(separarArticulos('2 kg patatas', _catalogo), ['2 kg patatas']);
+      expect(separarArticulos('leche entera', _catalogo), ['leche entera']);
+      expect(separarArticulos('leche', _catalogo), ['leche']);
+      expect(separarArticulos(' , ', _catalogo), isEmpty);
+    });
+  });
 }

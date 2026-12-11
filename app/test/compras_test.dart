@@ -32,7 +32,7 @@ void main() {
     expect(find.text('LECHE ENT 1L'), findsOneWidget);
     expect(find.text('TOTAL'), findsNothing);
     expect(find.text('Droguería (no cuenta)'), findsOneWidget);
-    expect(find.text('Gasto de comer: 5,45 €'), findsOneWidget);
+    expect(find.text('Gasto de comida: 5,45 €'), findsOneWidget);
 
     // La pechuga se pasa a congelados y la casa lo recuerda.
     await tocar(tester, find.text('Carne y charcutería'));
@@ -115,6 +115,53 @@ void main() {
 
     await tocar(tester, find.text('Añadir lo que se acabó'));
     expect(find.text('No había nada nuevo que añadir.'), findsOneWidget);
+  });
+
+  testWidgets('lista: deslizar, separar sin comas y elegir varios', (
+    tester,
+  ) async {
+    final db = await abrir(tester, hoy, comensales: familia);
+    await tocar(tester, find.text('Despensa'));
+    await tocar(tester, find.text('Lista de la compra'));
+    await tester.enterText(find.byType(TextField), 'carne servilletas leche');
+    await tocar(tester, find.byTooltip('Añadir'));
+    for (final t in ['carne', 'servilletas', 'leche']) {
+      expect(find.text(t), findsOneWidget);
+    }
+
+    // Derecha: al carro (sigue en la lista, tachado).
+    await tester.drag(find.text('carne'), const Offset(500, 0));
+    await asentar(tester);
+    expect(find.text('carne'), findsOneWidget);
+    expect(find.text('Terminar compra'), findsOneWidget);
+
+    // Izquierda: descartar, con «Deshacer».
+    await tester.drag(find.text('servilletas'), const Offset(-500, 0));
+    await asentar(tester);
+    expect(find.text('servilletas'), findsNothing);
+    expect(find.text('Artículo borrado de la lista.'), findsOneWidget);
+    await tocar(tester, find.text('Deshacer'));
+    await esperarA(tester, find.text('servilletas'));
+
+    // Pulsación larga: selección múltiple con confirmación en plural.
+    await tester.longPress(find.text('servilletas'));
+    await asentar(tester);
+    await tocar(tester, find.text('leche'));
+    expect(find.text('2 elegidos'), findsOneWidget);
+    await tocar(tester, find.byTooltip('Borrar de la lista'));
+    expect(find.text('¿Borrar estos 2 artículos de la lista?'), findsOneWidget);
+    await tocar(tester, find.text('Borrar'));
+    await esperarA(tester, find.text('2 artículos borrados de la lista.'));
+    final lista = (await tester.runAsync(
+      () => RepositorioComprasSql(db).lista(),
+    ))!;
+    expect(lista.single.texto, 'carne');
+    expect(lista.single.comprado, isTrue);
+
+    await tester.longPress(find.text('carne'));
+    await asentar(tester);
+    await tocar(tester, find.byTooltip('Terminar compra'));
+    await esperarA(tester, find.text('1 artículo apuntado en la despensa.'));
   });
 
   testWidgets('la receta añade lo que falta a la lista', (tester) async {

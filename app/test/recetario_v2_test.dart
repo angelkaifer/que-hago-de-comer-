@@ -124,15 +124,26 @@ void main() {
     expect(find.text('¿Qué hay siempre en tu cocina?'), findsOneWidget);
 
     await tocar(tester, find.text('Lo que siempre hay'));
+    // La primera vez, una pregunta cada vez y con nombres legibles.
+    expect(find.text('1 de 30'), findsOneWidget);
+    await tocar(tester, find.text('Sí, casi siempre'));
+    expect(find.text('2 de 30'), findsOneWidget);
+    await tocar(tester, find.text('No'));
+    await tocar(tester, find.text('Anterior'));
+    expect(find.text('2 de 30'), findsOneWidget);
+    await tocar(tester, find.text('Terminar por ahora'));
+    expect(find.text('¡Listo! 1 cosa que siempre hay'), findsOneWidget);
+    await tocar(tester, find.text('Ver la lista completa'));
+    expect(find.text('1 marcado'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'arroz');
     await asentar(tester);
     await tocar(tester, find.widgetWithText(FilterChip, 'arroz'));
-    expect(find.text('1 marcado'), findsOneWidget);
+    expect(find.text('2 marcados'), findsOneWidget);
     await tocar(tester, find.text('Guardar'));
 
     expect(find.text('¿Qué hay siempre en tu cocina?'), findsNothing);
     expect(find.text('Seguro que hay'), findsOneWidget);
-    expect(find.text('Lo que siempre hay (1)'), findsOneWidget);
+    expect(find.text('Lo que siempre hay (2)'), findsOneWidget);
 
     await tocar(tester, find.text('Apuntar compra'));
     await tester.enterText(
@@ -148,12 +159,12 @@ void main() {
 
     await tocar(tester, find.byTooltip('pollo'));
     await tocar(tester, find.text('Se acabó').last);
-    expect(find.text('Se acabó o hace mucho'), findsOneWidget);
+    expect(find.text('Probablemente no hay'), findsOneWidget);
 
     final articulos = (await tester.runAsync(
       () => RepositorioDespensaSql(db).todo(),
     ))!;
-    expect(articulos, hasLength(3));
+    expect(articulos, hasLength(4));
     expect(
       articulos.where((a) => a.estado == EstadoDespensa.noTengo),
       hasLength(1),

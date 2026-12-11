@@ -532,7 +532,7 @@
   "despensaPreguntaPorQue": "Es lo que más recetas desbloquea ahora mismo.",
   "despensaHay": "Seguro que hay",
   "despensaQuiza": "Puede que quede",
-  "despensaFalta": "Se acabó o hace mucho",
+  "despensaFalta": "Probablemente no hay",
   "despensaComoFunciona": "La app no ve tu nevera: calcula lo que probablemente queda según lo que compras, lo que cocinas y lo que dura cada cosa. Toca un ingrediente para corregirlo.",
   "nuncaHecha": "Nunca hecha",
   "hoyHecha": "Hecha hoy",
@@ -769,7 +769,7 @@
   "revisarTicket": "Revisar ticket",
   "revisarTicketAyuda": "Revisa el precio y la sección de cada línea. Lo que corrijas lo recordaremos en el próximo ticket. La droguería no cuenta como gasto.",
   "ticketVacio": "No hemos encontrado productos en el ticket.",
-  "totalGasto": "Gasto de comer: {total}",
+  "totalGasto": "Gasto de comida: {total}",
   "@totalGasto": {
     "placeholders": {
       "total": {
@@ -1008,5 +1008,71 @@
   "avisoSensibleCorto": "Alimento sensible: mejor comerlo cuanto antes y recalentarlo bien.",
   "sinComensalesRegistrados": "No hay comensales registrados por el momento. Añade a quien come en casa para poder apuntar comidas.",
   "anadirComensal": "Añadir comensal",
-  "noRegistradoDespensa": "no registrado en despensa"
+  "noRegistradoDespensa": "no registrado en despensa",
+  "sueleHaber": "¿Suele haber en casa…",
+  "siSiempreHay": "Sí, casi siempre",
+  "terminarPorAhora": "Terminar por ahora",
+  "verListaCompleta": "Ver la lista completa",
+  "repasoUnaAUna": "Repasar una a una",
+  "repasoProgreso": "{n} de {total}",
+  "@repasoProgreso": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "repasoTerminado": "{n, plural, =0{Listo} =1{¡Listo! 1 cosa que siempre hay} other{¡Listo! {n} cosas que siempre hay}}",
+  "@repasoTerminado": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "repasoTerminadoAyuda": "Gracias: con esto las propuestas ya saben qué tienes a mano. Puedes cambiarlo cuando quieras.",
+  "despensaFaltaAyuda": "Se acabó o hace tiempo que no se compra. Toca uno si sí lo tienes.",
+  "despensaQuizaAyuda": "Lo compraste hace un tiempo o se usó en una receta.",
+  "ticketDeDonde": "¿De dónde sacamos el ticket?",
+  "ticketGaleria": "Elegir de la galería",
+  "alCarro": "Al carro",
+  "sacarDelCarro": "Sacar del carro",
+  "descartar": "Descartar",
+  "borrarDeLaLista": "Borrar de la lista",
+  "elegidosN": "{n, plural, =1{1 elegido} other{{n} elegidos}}",
+  "@elegidosN": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "borradosDeLista": "{n, plural, =1{Artículo borrado de la lista.} other{{n} artículos borrados de la lista.}}",
+  "@borradosDeLista": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "confirmarBorrarLista": "{n, plural, =1{¿Borrar este artículo de la lista?} other{¿Borrar estos {n} artículos de la lista?}}",
+  "@confirmarBorrarLista": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "confirmarTerminarLista": "{n, plural, =1{¿Terminar la compra con este artículo? Entrará en la despensa.} other{¿Terminar la compra con estos {n} artículos? Entrarán en la despensa.}}",
+  "@confirmarTerminarLista": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "listaAyudaGestos": "Toca o desliza a la derecha para meter en el carro; a la izquierda, para descartar. Mantén pulsado para elegir varios."
 }
