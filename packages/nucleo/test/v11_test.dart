@@ -20,7 +20,15 @@ void main() {
       expect(escalarIngrediente('1 cebolla morada', 2), '2 cebollas moradas');
       expect(
         escalarIngrediente('2 patatas medianas (800 g)', 0.5),
-        '1 patata mediana (800 g)',
+        '1 patata mediana (400 g)',
+      );
+      expect(
+        escalarIngrediente('1 coliflor (1,2 kg)', 0.5),
+        '½ coliflor (600 g)',
+      );
+      expect(
+        escalarIngrediente('2 calabacines (800 g cada uno)', 0.5),
+        '1 calabacín (800 g cada uno)',
       );
       expect(escalarIngrediente('2 limones', 0.5), '1 limón');
       expect(escalarIngrediente('1 limón', 2), '2 limones');

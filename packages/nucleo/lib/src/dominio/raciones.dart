@@ -9,7 +9,8 @@
 ///   «1¼ vasos»);
 /// - menos de 1 kg o 1 l pasa a gramos o mililitros («800 ml de agua»);
 /// - el nombre que sigue a la cantidad pasa a singular o plural cuando
-///   cruza la unidad («1 patata mediana», «2 cebollas»).
+///   cruza la unidad («1 patata mediana», «2 cebollas»);
+/// - el peso entre paréntesis se escala con ella («1 patata (200 g)»).
 ///
 /// Args:
 ///   linea: texto del ingrediente.
@@ -53,6 +54,11 @@ String escalarIngrediente(String linea, double factor) {
   if (antes != despues) {
     resto = _cambiarNumero(resto, plural: !despues);
   }
+  // El peso entre paréntesis acompaña a la cantidad: «2 patatas (400 g)».
+  resto = resto.replaceFirstMapped(
+    RegExp(r'\((\d+(?:[.,]\d+)?\s*(?:kg|g|ml|l)(?:\s+de\s+[^)]*)?)\)'),
+    (p) => '(${escalarIngrediente(p.group(1)!, factor)})',
+  );
   return '${m.group(1)}$texto$resto';
 }
 
