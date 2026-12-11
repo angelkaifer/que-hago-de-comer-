@@ -20,7 +20,7 @@
 ///   La línea con la cantidad escalada.
 String escalarIngrediente(String linea, double factor) {
   if (factor == 1) return linea;
-  final m = RegExp(r'^(\s*)(\d+\s*/\s*\d+|\d+(?:[.,]\d+)?|[½¼¾⅓⅔])')
+  final m = RegExp(r'^(\s*)(\d+\s*/\s*\d+|\d*[½¼¾⅓⅔]|\d+(?:[.,]\d+)?)')
       .firstMatch(linea);
   if (m == null) return linea;
   final original = _leer(m.group(2)!);
@@ -65,7 +65,11 @@ String escalarIngrediente(String linea, double factor) {
 const _unicode = {'½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3};
 
 double? _leer(String texto) {
-  if (_unicode.containsKey(texto)) return _unicode[texto];
+  final mixto = RegExp(r'^(\d*)([½¼¾⅓⅔])$').firstMatch(texto);
+  if (mixto != null) {
+    final entero = mixto.group(1)!.isEmpty ? 0 : int.parse(mixto.group(1)!);
+    return entero + _unicode[mixto.group(2)]!;
+  }
   if (texto.contains('/')) {
     final [a, b] = texto.split('/').map((p) => int.parse(p.trim())).toList();
     return b == 0 ? null : a / b;
