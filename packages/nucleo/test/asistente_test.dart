@@ -386,6 +386,19 @@ void main() {
       expect(interpretarOrden('me gusta el fútbol'), isNull);
     });
 
+    test('tolera palabras de más alrededor de la orden', () {
+      expect(interpretarOrden('Vale, siguiente paso'), isA<Siguiente>());
+      expect(interpretarOrden('siguiente por favor'), isA<Siguiente>());
+      expect(interpretarOrden('ya está hecho'), isA<Siguiente>());
+      expect(interpretarOrden('Vuelve al paso anterior'), isA<Atras>());
+      expect(interpretarOrden('vuelve a leer'), isA<Repite>());
+      expect(interpretarOrden('repítelo otra vez'), isA<Repite>());
+      expect(interpretarOrden('espera un momento'), isA<Pausa>());
+      expect(interpretarOrden('para el tiempo'), isA<Pausa>());
+      expect(interpretarOrden('necesito ayuda'), isA<Ayuda>());
+      expect(interpretarOrden('Perdona'), isA<Repite>());
+    });
+
     test('temporizadores con número o con palabras', () {
       int? min(String f) => switch (interpretarOrden(f)) {
         PonTemporizador(:final minutos) => minutos,

@@ -153,26 +153,30 @@ OrdenVoz? interpretarOrden(String frase) {
   if (RegExp(r'\b(mientras|y ahora que|que hago ahora)\b').hasMatch(f)) {
     return const QueHagoMientras();
   }
-  if (RegExp(
-    r'^(siguiente|sigue|adelante|hecho|listo|ya esta|vale siguiente|'
-    r'paso siguiente|el siguiente)$',
-  ).hasMatch(f)) {
-    return const Siguiente();
-  }
-  if (RegExp(r'^(atras|anterior|vuelve|paso anterior|vuelve atras)$')
-      .hasMatch(f)) {
-    return const Atras();
-  }
-  if (RegExp(r'^(repite|repitelo|otra vez|que has dicho|como|perdona)$')
-      .hasMatch(f)) {
+  // El reconocimiento suele añadir palabras («vale, siguiente paso», «paso
+  // anterior por favor»): se buscan palabras clave, de la más concreta a
+  // la más general, en lugar de exigir la frase exacta.
+  bool hay(String patron) => RegExp('\\b(?:$patron)\\b').hasMatch(f);
+  if (hay('ayuda|que puedo decir|que digo')) return const Ayuda();
+  if (hay(
+    'repite|repitelo|repitemelo|otra vez|que has dicho|vuelve a leer|'
+    'lee otra|no te he oido',
+  )) {
     return const Repite();
   }
-  if (RegExp(r'^(pausa|para|espera|detente|sigue el tiempo|continua)$')
-      .hasMatch(f)) {
+  if (hay('pausa|espera|detente|sigue el tiempo|continua|reanuda') ||
+      RegExp(r'^para\b').hasMatch(f)) {
     return const Pausa();
   }
-  if (RegExp(r'^(ayuda|que puedo decir|que digo)$').hasMatch(f)) {
-    return const Ayuda();
+  if (hay('atras|anterior|vuelve|retrocede')) return const Atras();
+  if (hay(
+    'siguiente|sigue|adelante|hecho|listo|lista|ya esta|terminado|'
+    'avanza|pasa|proximo|next',
+  )) {
+    return const Siguiente();
+  }
+  if (RegExp(r'^(como|perdona|perdon|que)$').hasMatch(f)) {
+    return const Repite();
   }
   return null;
 }
