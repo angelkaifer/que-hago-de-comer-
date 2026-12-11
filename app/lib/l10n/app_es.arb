@@ -1038,8 +1038,6 @@
   "despensaQuizaAyuda": "Lo compraste hace un tiempo o se usó en una receta.",
   "ticketDeDonde": "¿De dónde sacamos el ticket?",
   "ticketGaleria": "Elegir de la galería",
-  "alCarro": "Al carro",
-  "sacarDelCarro": "Sacar del carro",
   "descartar": "Descartar",
   "borrarDeLaLista": "Borrar de la lista",
   "elegidosN": "{n, plural, =1{1 elegido} other{{n} elegidos}}",
@@ -1074,5 +1072,6 @@
       }
     }
   },
-  "listaAyudaGestos": "Toca o desliza a la derecha para meter en el carro; a la izquierda, para descartar. Mantén pulsado para elegir varios."
+  "listaAyudaGestos": "Desliza a la derecha lo que ya tienes: entra en la despensa. A la izquierda, para descartar. Marca varios para terminar la compra o borrarlos de una vez.",
+  "guardarEnDespensa": "A la despensa"
 }

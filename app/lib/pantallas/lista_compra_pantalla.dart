@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
 
 import '../comun/cargando.dart';
+import '../comun/refuerzo.dart';
 import '../despensa/compras.dart';
 import '../despensa/textos_compras.dart';
 import '../l10n/app_localizations.dart';
@@ -73,6 +74,13 @@ class _ListaCompraPantallaState extends ConsumerState<ListaCompraPantalla> {
       );
   }
 
+  Future<void> _guardar(List<ArticuloLista> articulos) async {
+    final textos = Textos.of(context);
+    final mensajero = ScaffoldMessenger.of(context);
+    final n = await terminarCompraDe(ref, articulos);
+    agradecer(mensajero, textos.compraTerminada(n));
+  }
+
   Future<void> _borrarElegidos(List<ArticuloLista> elegidos) async {
     final textos = Textos.of(context);
     if (elegidos.length > 1) {
@@ -120,8 +128,7 @@ class _ListaCompraPantallaState extends ConsumerState<ListaCompraPantalla> {
       if (si != true) return;
     }
     setState(_elegidos.clear);
-    final n = await terminarCompraDe(ref, elegidos);
-    _avisar(textos.compraTerminada(n));
+    await _guardar(elegidos);
   }
 
   @override
@@ -164,7 +171,6 @@ class _ListaCompraPantallaState extends ConsumerState<ListaCompraPantalla> {
             for (final a in todos)
               if (!_ocultos.contains(a.id)) a,
           ];
-          final hayComprados = lista.any((a) => a.comprado);
           CategoriaGasto? seccion;
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -221,8 +227,8 @@ class _ListaCompraPantallaState extends ConsumerState<ListaCompraPantalla> {
                   key: ValueKey(a.id),
                   background: _Fondo(
                     color: tema.colorScheme.primaryContainer,
-                    icono: Icons.shopping_cart_outlined,
-                    texto: a.comprado ? textos.sacarDelCarro : textos.alCarro,
+                    icono: Icons.kitchen_outlined,
+                    texto: textos.guardarEnDespensa,
                     alineacion: Alignment.centerLeft,
                   ),
                   secondaryBackground: _Fondo(
@@ -231,53 +237,24 @@ class _ListaCompraPantallaState extends ConsumerState<ListaCompraPantalla> {
                     texto: textos.descartar,
                     alineacion: Alignment.centerRight,
                   ),
-                  confirmDismiss: (direccion) async {
-                    if (direccion == DismissDirection.startToEnd) {
-                      await alternarComprado(ref, a);
-                      return false;
-                    }
-                    return true;
+                  onDismissed: (direccion) {
+                    setState(() {
+                      _ocultos.add(a.id);
+                      _elegidos.remove(a.id);
+                    });
+                    unawaited(
+                      direccion == DismissDirection.startToEnd
+                          ? _guardar([a])
+                          : _descartar([a]),
+                    );
                   },
-                  onDismissed: (_) {
-                    setState(() => _ocultos.add(a.id));
-                    unawaited(_descartar([a]));
-                  },
-                  child: ListTile(
+                  child: CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
-                    selected: _elegidos.contains(a.id),
-                    leading: eligiendo
-                        ? Icon(
-                            _elegidos.contains(a.id)
-                                ? Icons.check_circle
-                                : Icons.radio_button_unchecked,
-                          )
-                        : Checkbox(
-                            value: a.comprado,
-                            onChanged: (_) => alternarComprado(ref, a),
-                          ),
-                    title: Text(
-                      a.texto,
-                      style: a.comprado
-                          ? const TextStyle(
-                              decoration: TextDecoration.lineThrough,
-                            )
-                          : null,
-                    ),
-                    onTap: eligiendo
-                        ? () => _alternarEleccion(a)
-                        : () => alternarComprado(ref, a),
-                    onLongPress: () => _alternarEleccion(a),
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: _elegidos.contains(a.id),
+                    title: Text(a.texto),
+                    onChanged: (_) => _alternarEleccion(a),
                   ),
-                ),
-              ],
-              if (hayComprados) ...[
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () async {
-                    final n = await terminarCompra(ref);
-                    _avisar(textos.compraTerminada(n));
-                  },
-                  child: Text(textos.terminarCompra),
                 ),
               ],
             ],

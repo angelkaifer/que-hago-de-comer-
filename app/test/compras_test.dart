@@ -102,7 +102,7 @@ void main() {
     );
 
     await tocar(tester, find.text('leche'));
-    await tocar(tester, find.text('Terminar compra'));
+    await tocar(tester, find.byTooltip('Terminar compra'));
     await esperarA(tester, find.text('1 artículo apuntado en la despensa.'));
     final (lista, despensa) = (await tester.runAsync(
       () async => (
@@ -123,45 +123,62 @@ void main() {
     final db = await abrir(tester, hoy, comensales: familia);
     await tocar(tester, find.text('Despensa'));
     await tocar(tester, find.text('Lista de la compra'));
-    await tester.enterText(find.byType(TextField), 'carne servilletas leche');
+    await tester.enterText(
+      find.byType(TextField),
+      'carne servilletas leche tomate',
+    );
     await tocar(tester, find.byTooltip('Añadir'));
-    for (final t in ['carne', 'servilletas', 'leche']) {
-      expect(find.text(t), findsOneWidget);
-    }
+    final articulos = (await tester.runAsync(
+      () => RepositorioComprasSql(db).lista(),
+    ))!;
+    expect(articulos.map((a) => a.texto).toSet(), {
+      'carne',
+      'servilletas',
+      'leche',
+      'tomate',
+    });
 
-    // Derecha: al carro (sigue en la lista, tachado).
+    // Derecha: a la despensa.
     await tester.drag(find.text('carne'), const Offset(500, 0));
+    await esperarA(tester, find.text('1 artículo apuntado en la despensa.'));
+    expect(find.text('carne'), findsNothing);
+    await tester.pump(const Duration(seconds: 6));
     await asentar(tester);
-    expect(find.text('carne'), findsOneWidget);
-    expect(find.text('Terminar compra'), findsOneWidget);
 
     // Izquierda: descartar, con «Deshacer».
+    await buscar(tester, find.text('servilletas'));
     await tester.drag(find.text('servilletas'), const Offset(-500, 0));
-    await asentar(tester);
+    await esperarA(tester, find.text('Artículo borrado de la lista.'));
     expect(find.text('servilletas'), findsNothing);
-    expect(find.text('Artículo borrado de la lista.'), findsOneWidget);
     await tocar(tester, find.text('Deshacer'));
     await esperarA(tester, find.text('servilletas'));
-
-    // Pulsación larga: selección múltiple con confirmación en plural.
-    await tester.longPress(find.text('servilletas'));
+    await tester.pump(const Duration(seconds: 6));
     await asentar(tester);
+
+    // Marcar varios: borrar con confirmación en plural.
+    await buscar(tester, find.text('servilletas'));
+    await tocar(tester, find.text('servilletas'));
+    await buscar(tester, find.text('leche'));
     await tocar(tester, find.text('leche'));
     expect(find.text('2 elegidos'), findsOneWidget);
     await tocar(tester, find.byTooltip('Borrar de la lista'));
     expect(find.text('¿Borrar estos 2 artículos de la lista?'), findsOneWidget);
     await tocar(tester, find.text('Borrar'));
     await esperarA(tester, find.text('2 artículos borrados de la lista.'));
-    final lista = (await tester.runAsync(
-      () => RepositorioComprasSql(db).lista(),
-    ))!;
-    expect(lista.single.texto, 'carne');
-    expect(lista.single.comprado, isTrue);
 
-    await tester.longPress(find.text('carne'));
-    await asentar(tester);
+    // Uno solo: sin confirmación.
+    await buscar(tester, find.text('tomate'));
+    await tocar(tester, find.text('tomate'));
     await tocar(tester, find.byTooltip('Terminar compra'));
     await esperarA(tester, find.text('1 artículo apuntado en la despensa.'));
+    final (lista, despensa) = (await tester.runAsync(
+      () async => (
+        await RepositorioComprasSql(db).lista(),
+        await RepositorioDespensaSql(db).todo(),
+      ),
+    ))!;
+    expect(lista, isEmpty);
+    expect(despensa, isNotEmpty);
   });
 
   testWidgets('la receta añade lo que falta a la lista', (tester) async {
