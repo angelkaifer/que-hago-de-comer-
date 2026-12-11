@@ -29,7 +29,7 @@
   },
   "sinLimite": "Sin límite",
   "dameTresIdeas": "Dame tres ideas",
-  "eligeAlguien": "Elige al menos a una persona.",
+  "eligeAlguien": "Nadie marcado para hoy: elige para quién es en la ficha de una receta.",
   "estaSemana": "Esta semana",
   "alergicoA": "{nombre}: alergia a {alergenos}. Se tiene en cuenta siempre.",
   "@alergicoA": {
@@ -184,14 +184,6 @@
     "placeholders": {
       "lista": {
         "type": "String"
-      }
-    }
-  },
-  "hoyComeis": "{n, plural, =1{Hoy come 1} other{Hoy coméis {n}}}",
-  "@hoyComeis": {
-    "placeholders": {
-      "n": {
-        "type": "int"
       }
     }
   },
@@ -1214,7 +1206,7 @@
     }
   },
   "repasoTerminadoAyuda": "Gracias: con esto las propuestas ya saben qué tienes a mano. Puedes cambiarlo cuando quieras.",
-  "despensaFaltaAyuda": "Se acabó o hace tiempo que no se compra. Toca uno si sí lo tienes.",
+  "despensaFaltaAyuda": "Se acabó o hace tiempo que no se compra. Toca uno si lo tienes.",
   "despensaQuizaAyuda": "Lo compraste hace un tiempo o se usó en una receta.",
   "ticketDeDonde": "¿De dónde sacamos el ticket?",
   "ticketGaleria": "Elegir de la galería",
@@ -1302,5 +1294,47 @@
         "type": "String"
       }
     }
-  }
+  },
+  "paraQuien": "¿Para quién?",
+  "paraQuienError": "Para empezar, elige para quién es.",
+  "llevaAlergeno": "Lleva {alergenos}: cocina su ración aparte",
+  "@llevaAlergeno": {
+    "placeholders": {
+      "alergenos": {
+        "type": "String"
+      }
+    }
+  },
+  "noPuedeComer": "{nombre} no puede: lleva {alergenos}",
+  "@noPuedeComer": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      },
+      "alergenos": {
+        "type": "String"
+      }
+    }
+  },
+  "noSueleComer": "No suele comer en casa",
+  "nComensales": "{n, plural, =0{Nadie marcado} =1{1 comensal} other{{n} comensales}}",
+  "@nComensales": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "ideasPara": "Ideas para {nombres}",
+  "@ideasPara": {
+    "placeholders": {
+      "nombres": {
+        "type": "String"
+      }
+    }
+  },
+  "quienSeLoCome": "¿Quién se lo come?",
+  "siTodo": "Sí, todo",
+  "quedaAlgo": "Queda algo",
+  "seAcaboPregunta": "¿Se acabó?"
 }

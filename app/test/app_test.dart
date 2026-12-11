@@ -46,7 +46,7 @@ void main() {
     await tocar(tester, find.widgetWithText(FilterChip, 'Gluten').last);
     await tocar(tester, find.text('Listo'));
 
-    expect(find.widgetWithText(FilterChip, 'Carmen'), findsOneWidget);
+    expect(find.text('Ideas para Carmen y Lucía'), findsOneWidget);
     expect(find.textContaining('Lucía: alergia a gluten'), findsOneWidget);
   });
 

@@ -7,15 +7,16 @@ import '../datos/proveedores.dart';
 import '../hoy/apunte.dart';
 import '../hoy/peticion.dart';
 
-/// Apunta una receta como la comida o cena de ahora con quienes comen hoy.
+/// Apunta una receta como la comida o cena de ahora con quienes comen.
 ///
-/// El momento y los presentes son los de la pantalla Hoy (o, por defecto,
-/// los de la hora y la última vez).
+/// El momento es el de Hoy (o el de la hora); quienes comen, los elegidos
+/// en «¿Para quién?» (o, por defecto, los habituales).
 ///
 /// Args:
 ///   ref: acceso a los proveedores.
 ///   recetaId: receta a apuntar.
 ///   cocinado: se ha cocinado ahora; si es un resto, no toca la despensa.
+///   presentes: quienes comen, si no son los de «¿Para quién?».
 ///
 /// Returns:
 ///   El apunte, con lo necesario para deshacerlo.
@@ -26,9 +27,9 @@ Future<Apunte> apuntarHoy(
   WidgetRef ref,
   int recetaId, {
   bool cocinado = true,
+  Set<int>? presentes,
 }) async {
-  await ref.read(comensalesProvider.future);
-  await ref.read(historialProvider(30).future);
+  await ref.read(comensalesTodosProvider.future);
   final ahora = ref.read(relojProvider).ahora();
   final dia = Dia.de(ahora);
   final momento = ref.read(peticionProvider).momentoEn(ahora);
@@ -38,7 +39,7 @@ Future<Apunte> apuntarHoy(
         dia: dia,
         momento: momento,
         recetaId: recetaId,
-        presentes: ref.read(presentesProvider),
+        presentes: presentes ?? ref.read(presentesProvider),
       );
   // Lo cocinado ya no está seguro en la despensa: «quizá queda algo».
   if (cocinado) {

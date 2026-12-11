@@ -55,6 +55,10 @@ void main() {
     expect(find.text('Apto para Lucía: sin gluten.'), findsOneWidget);
 
     await tocar(tester, find.text('Las comemos'));
+    // Se elige quién se lo come; por defecto, los habituales que pueden.
+    expect(find.text('¿Quién se lo come?'), findsOneWidget);
+    expect(find.text('2 comensales'), findsOneWidget);
+    await tocar(tester, find.text('Apuntar'));
     await esperarA(tester, find.text('Apuntado. Buen provecho.'));
     final (restos, comida) = (await tester.runAsync(
       () async => (
@@ -85,9 +89,17 @@ void main() {
     });
 
     await tocar(tester, find.text('Las comemos').first);
+    await tocar(tester, find.text('Apuntar'));
     await esperarA(tester, find.text('Apuntado. Buen provecho.'));
     await tocar(tester, find.text('Las comemos').first);
-    await asentar(tester);
+    await tocar(tester, find.text('Apuntar'));
+    for (
+      var i = 0;
+      i < 100 && find.text('Las comemos').evaluate().isNotEmpty;
+      i++
+    ) {
+      await asentar(tester);
+    }
     final (restos, comida) = (await tester.runAsync(
       () async => (
         await RepositorioRestosSql(db).todos(),
@@ -236,11 +248,12 @@ void main() {
         await repo.anotarSobra(id, dia.sumar(-i * 7), CantidadResto.poco);
       }
     });
-    await tocar(tester, find.text('Carmen'));
-    await tocar(tester, find.text('Lucía'));
     await tocar(tester, find.text('Recetario'));
     await escribir(tester, find.byType(TextField), 'lentejas estofadas');
     await tocar(tester, find.text('Lentejas estofadas'));
+    // Sin nadie marcado, las raciones son las de la receta (4).
+    await tocar(tester, find.text('Carmen'));
+    await tocar(tester, find.text('Lucía'));
     await buscar(tester, find.text('Últimamente sobra. ¿Cocinar para 3?'));
     await tocar(tester, find.text('Para 3'));
     expect(find.text('3 raciones'), findsOneWidget);

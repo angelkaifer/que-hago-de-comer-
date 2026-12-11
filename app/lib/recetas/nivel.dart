@@ -76,7 +76,8 @@ List<PasoVisible> pasosAMostrar(
 final alergiasMesaProvider = Provider<Set<Alergeno>>((ref) {
   final presentes = ref.watch(presentesProvider);
   return {
-    for (final c in ref.watch(comensalesProvider).value ?? const <Comensal>[])
+    for (final c
+        in ref.watch(comensalesTodosProvider).value ?? const <Comensal>[])
       if (presentes.contains(c.id)) ...c.alergenos,
   };
 });

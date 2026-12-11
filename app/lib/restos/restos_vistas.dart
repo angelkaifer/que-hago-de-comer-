@@ -5,12 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
 
 import '../cocina/opiniones.dart';
+import '../cocina/para_quien.dart';
 import '../cocina/quien_come.dart';
 import '../comun/cargando.dart';
 import '../comun/refuerzo.dart';
 import '../comun/reloj.dart';
 import '../comun/textos_dominio.dart';
 import '../datos/consultas.dart';
+import '../hoy/peticion.dart';
 import '../l10n/app_localizations.dart';
 import '../tema/paleta.dart';
 import 'restos.dart';
@@ -282,9 +284,20 @@ class _TarjetaResto extends ConsumerWidget {
   Future<void> _comer(BuildContext context, WidgetRef ref) async {
     final textos = Textos.of(context);
     final mensajero = ScaffoldMessenger.of(context);
-    if (!await asegurarQuienCome(context, ref)) return;
+    final receta = await ref.read(recetaProvider(resto.recetaId).future);
+    if (!context.mounted || receta == null) return;
+    if (!await asegurarHayComensales(context, ref) || !context.mounted) return;
+    // Un aviso anterior taparía el botón de la hoja.
+    mensajero.hideCurrentSnackBar();
+    final eleccion = await showModalBottomSheet<(Set<int>, bool)>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => _QuienSeLoCome(resto: resto, receta: receta),
+    );
+    if (eleccion == null) return;
+    final (quienes, acabado) = eleccion;
     try {
-      await comerResto(ref, resto);
+      await comerResto(ref, resto, presentes: quienes, acabado: acabado);
       mensajero
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(textos.restoApuntado)));
@@ -303,7 +316,8 @@ class _TarjetaResto extends ConsumerWidget {
     final receta = ref.watch(recetaProvider(resto.recetaId)).value;
     if (receta == null) return const SizedBox.shrink();
     final alergicos = [
-      for (final c in ref.watch(comensalesProvider).value ?? const <Comensal>[])
+      for (final c
+          in ref.watch(comensalesTodosProvider).value ?? const <Comensal>[])
         if (c.alergenos.isNotEmpty) c,
     ];
     final detalle = [
@@ -347,6 +361,86 @@ class _TarjetaResto extends ConsumerWidget {
                   child: Text(textos.lasComemos),
                 ),
               ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// «Las comemos»: quién se lo come (los alérgicos, bloqueados) y si se
+/// acabó. Devuelve los elegidos y si no queda nada.
+class _QuienSeLoCome extends ConsumerStatefulWidget {
+  const _QuienSeLoCome({required this.resto, required this.receta});
+
+  final Resto resto;
+  final Receta receta;
+
+  @override
+  ConsumerState<_QuienSeLoCome> createState() => _QuienSeLoComeEstado();
+}
+
+class _QuienSeLoComeEstado extends ConsumerState<_QuienSeLoCome> {
+  Set<int>? _marcados;
+  bool _acabado = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    final tema = Theme.of(context);
+    final todos =
+        ref.watch(comensalesTodosProvider).value ?? const <Comensal>[];
+    final pueden = {
+      for (final c in todos)
+        if (alergenosPara(c, widget.receta).isEmpty) c.id,
+    };
+    final marcados = _marcados ??= ref
+        .read(presentesProvider)
+        .intersection(pueden);
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(widget.receta.titulo, style: tema.textTheme.titleLarge),
+            Text(
+              textoRaciones(textos, widget.resto.raciones),
+              style: tema.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            ParaQuien(
+              receta: widget.receta,
+              titulo: textos.quienSeLoCome,
+              marcados: marcados,
+              conGustos: false,
+              bloquearAlergicos: true,
+              alternar: (id) => setState(
+                () => marcados.contains(id)
+                    ? marcados.remove(id)
+                    : marcados.add(id),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(textos.seAcaboPregunta, style: tema.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: true, label: Text(textos.siTodo)),
+                ButtonSegment(value: false, label: Text(textos.quedaAlgo)),
+              ],
+              selected: {_acabado},
+              onSelectionChanged: (s) => setState(() => _acabado = s.single),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: marcados.isEmpty
+                  ? null
+                  : () => Navigator.pop(context, ({...marcados}, _acabado)),
+              child: Text(textos.apuntar),
             ),
           ],
         ),

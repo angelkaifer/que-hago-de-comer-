@@ -8,13 +8,13 @@ import '../datos/proveedores.dart';
 import '../hoy/peticion.dart';
 import '../l10n/app_localizations.dart';
 
-/// Comensales a los que se les pregunta por la receta: quienes comen hoy
-/// o, si no hay nadie marcado, todos los activos.
+/// Comensales a los que se les pregunta por la receta: quienes comieron
+/// o, si no se sabe, los habituales.
 List<Comensal> _quienes(WidgetRef ref) {
-  final activos = ref.watch(comensalesProvider).value ?? const <Comensal>[];
+  final todos = ref.watch(comensalesTodosProvider).value ?? const <Comensal>[];
   final presentes = ref.watch(presentesProvider);
-  final hoy = [...activos.where((c) => presentes.contains(c.id))];
-  return hoy.isEmpty ? activos : hoy;
+  final hoy = [...todos.where((c) => presentes.contains(c.id))];
+  return hoy.isEmpty ? [...todos.where((c) => c.activo)] : hoy;
 }
 
 /// Opinión de cada comensal sobre una receta, editable con un toque.
@@ -25,7 +25,7 @@ class OpinionesComensales extends ConsumerWidget {
   ///
   /// Args:
   ///   receta: receta valorada.
-  ///   titulo: cabecera; si es null, «Hoy coméis N».
+  ///   titulo: cabecera; si es null, «¿Para quién?».
   const OpinionesComensales({required this.receta, this.titulo, super.key});
 
   /// Receta valorada.
@@ -65,7 +65,7 @@ class OpinionesComensales extends ConsumerWidget {
         Semantics(
           header: true,
           child: Text(
-            titulo ?? textos.hoyComeis(quienes.length),
+            titulo ?? textos.paraQuien,
             style: tema.textTheme.titleSmall?.copyWith(
               color: tema.colorScheme.onSurfaceVariant,
             ),

@@ -34,8 +34,9 @@ void main() {
 
     expect(find.text('55\u00a0min'), findsOneWidget);
     expect(find.text('Contiene apio'), findsOneWidget);
-    await buscar(tester, find.text('Hoy coméis 2'));
-    expect(find.text('Hoy coméis 2'), findsOneWidget);
+    await buscar(tester, find.text('2 comensales'));
+    expect(find.text('¿Para quién?'), findsOneWidget);
+    expect(find.text('2 comensales'), findsOneWidget);
 
     await buscar(tester, find.text('lentejas pardinas'));
     await tocar(tester, find.text('lentejas pardinas'));
@@ -171,22 +172,28 @@ void main() {
     expect(find.text('Dame tres ideas'), findsOneWidget);
   });
 
-  testWidgets('sin nadie marcado, pregunta quién come antes de apuntar', (
+  testWidgets('sin nadie marcado en «¿Para quién?» no deja apuntar', (
     tester,
   ) async {
     final db = await abrir(tester, hoy, comensales: familia);
-    await tocar(tester, find.widgetWithText(FilterChip, 'Carmen'));
-    await tocar(tester, find.widgetWithText(FilterChip, 'Lucía'));
     await abrirLentejas(tester);
+    await tocar(tester, find.text('Carmen'));
+    await tocar(tester, find.text('Lucía'));
+    expect(find.text('Nadie marcado'), findsOneWidget);
 
     await tocar(tester, find.text('Apuntar como comida de hoy'));
-    expect(find.text('¿Quién come?'), findsWidgets);
-    await tocar(tester, find.text('Listo'));
+    expect(find.text('Para empezar, elige para quién es.'), findsWidgets);
+    await tocar(tester, find.text('Empezar a cocinar'));
+    expect(find.text('Para empezar, elige para quién es.'), findsWidgets);
+    expect(find.text('Antes de empezar'), findsNothing);
+
+    await tocar(tester, find.text('Carmen'));
+    await tocar(tester, find.text('Apuntar como comida de hoy'));
     await esperarA(tester, find.text('Deshacer'));
     final comida = await tester.runAsync(
       () => RepositorioComidasSql(db).en(Dia.de(hoy), Momento.comida),
     );
-    expect(comida!.comensales, hasLength(2));
+    expect(comida!.comensales, hasLength(1));
   });
 
   testWidgets('sin comensales registrados lo dice y ofrece añadir', (

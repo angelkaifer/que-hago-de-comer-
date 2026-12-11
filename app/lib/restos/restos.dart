@@ -117,18 +117,33 @@ Future<Resto?> anotarSobras(
 /// Args:
 ///   ref: acceso a los proveedores.
 ///   resto: resto que se come.
+///   presentes: quienes se lo comen; por defecto, los de «¿Para quién?».
+///   acabado: no queda nada; si queda algo, el resto sigue guardado con
+///     el mismo plazo y aún no cuenta como comido.
 ///
 /// Throws:
 ///   ErrorDominio: si no se puede registrar (p. ej. por una dieta estricta).
-Future<void> comerResto(WidgetRef ref, Resto resto) async {
+Future<void> comerResto(
+  WidgetRef ref,
+  Resto resto, {
+  Set<int>? presentes,
+  bool acabado = true,
+}) async {
   final ahora = ref.read(relojProvider).ahora();
   final dia = Dia.de(ahora);
   final momento = ref.read(peticionProvider).momentoEn(ahora);
   final apuntada = await ref.read(repositorioComidasProvider).en(dia, momento);
   if (apuntada == null) {
-    await apuntarHoy(ref, resto.recetaId, cocinado: false);
+    await apuntarHoy(
+      ref,
+      resto.recetaId,
+      cocinado: false,
+      presentes: presentes,
+    );
   }
-  await cerrarResto(ref, resto, EstadoResto.comido, momento: momento);
+  if (acabado) {
+    await cerrarResto(ref, resto, EstadoResto.comido, momento: momento);
+  }
   ref.invalidate(historialProvider);
 }
 
