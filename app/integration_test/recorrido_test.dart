@@ -273,4 +273,86 @@ void main() {
     await tocar(tester, find.text('Ha sobrado'));
     await capturar(tester, 'a8-fin');
   });
+
+  testWidgets('visita de todas las pantallas', (tester) async {
+    tester.view
+      ..physicalSize = const Size(412 * 2.625, 915 * 2.625)
+      ..devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    final carpeta = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('visita'),
+    ))!;
+    final db = BaseDatos(NativeDatabase(File('${carpeta.path}/app.sqlite')));
+    final dependencias = (await tester.runAsync(() async {
+      final deps = await prepararArranque(
+        db,
+        fotos: await AlmacenFotosLocal(carpeta: () async => carpeta).preparar(),
+      );
+      final comensales = RepositorioComensalesSql(db);
+      final carmen = await comensales.guardar(
+        Comensal(id: 0, nombre: 'Carmen'),
+      );
+      final lucia = await comensales.guardar(
+        Comensal(id: 0, nombre: 'Lucía', alergenos: {Alergeno.gluten}),
+      );
+      final recetas = {
+        for (final r in await RepositorioRecetasSql(db).todas()) r.titulo: r,
+      };
+      final hoy = Dia.de(DateTime.now());
+      for (final (dias, titulo) in [
+        (-3, 'Lentejas estofadas'),
+        (-2, 'Tortilla de patatas'),
+        (-1, 'Macarrones con tomate'),
+      ]) {
+        await RepositorioComidasSql(db).guardar(
+          Comida(
+            dia: hoy.sumar(dias),
+            momento: Momento.comida,
+            recetaId: recetas[titulo]!.id,
+            comensales: {carmen.id, lucia.id},
+          ),
+        );
+      }
+      return deps;
+    }))!;
+    addTearDown(() => tester.runAsync(db.close));
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: _marco,
+        child: ProviderScope(overrides: dependencias, child: const App()),
+      ),
+    );
+    await asentar(tester);
+    await capturar(tester, 'v01-hoy');
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
+    await asentar(tester);
+    await capturar(tester, 'v02-hoy-abajo');
+
+    await tocar(tester, find.text('Recetario'));
+    await capturar(tester, 'v03-recetario');
+    await tester.enterText(find.byType(TextField).first, 'cocido');
+    await asentar(tester);
+    await capturar(tester, 'v04-recetario-buscar');
+    await tocar(tester, find.text('Cocido madrileño').first);
+    await capturar(tester, 'v05-ficha-cocido');
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -900));
+    await asentar(tester);
+    await capturar(tester, 'v06-ficha-cocido-abajo');
+    await tester.tap(find.byType(BackButton));
+    await asentar(tester);
+
+    await tocar(tester, find.text('Comensales'));
+    await capturar(tester, 'v07-comensales');
+    await tocar(tester, find.text('Lucía'));
+    await capturar(tester, 'v08-comensal');
+    await tester.tap(find.byType(BackButton));
+    await asentar(tester);
+
+    await tocar(tester, find.text('Historial'));
+    await capturar(tester, 'v09-historial');
+
+    await tocar(tester, find.text('Hoy'));
+    await tocar(tester, find.byTooltip('Ajustes'));
+    await capturar(tester, 'v10-ajustes');
+  });
 }
