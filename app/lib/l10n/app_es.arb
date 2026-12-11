@@ -1294,5 +1294,13 @@
         "type": "String"
       }
     }
+  },
+  "alergiasEnLaMesa": "Hoy come alguien con alergia a {alergenos}. Te lo recordaré en el primer paso: limpieza y nada de compartir utensilios.",
+  "@alergiasEnLaMesa": {
+    "placeholders": {
+      "alergenos": {
+        "type": "String"
+      }
+    }
   }
 }

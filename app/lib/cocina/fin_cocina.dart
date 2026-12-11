@@ -326,7 +326,7 @@ class RelojDestacado extends StatelessWidget {
         button: true,
         label: textos.tocaParaSeguir,
         child: ColoredBox(
-          color: c.fondo.withValues(alpha: 0.94),
+          color: c.fondo.withValues(alpha: 0.98),
           child: SafeArea(
             child: Padding(
               padding: const EdgeInsets.all(24),

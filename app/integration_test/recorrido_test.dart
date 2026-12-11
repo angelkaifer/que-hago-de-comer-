@@ -212,4 +212,65 @@ void main() {
     await tocar(tester, find.text('Añadir lo que falta a la lista'));
     await capturar(tester, '10-receta-faltantes');
   });
+
+  testWidgets('asistente de cocina: de la preparación al final', (
+    tester,
+  ) async {
+    tester.view
+      ..physicalSize = const Size(412 * 2.625, 915 * 2.625)
+      ..devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    final carpeta = (await tester.runAsync(
+      () => Directory.systemTemp.createTemp('asistente'),
+    ))!;
+    final db = BaseDatos(NativeDatabase(File('${carpeta.path}/app.sqlite')));
+    final dependencias = (await tester.runAsync(() async {
+      final deps = await prepararArranque(
+        db,
+        fotos: await AlmacenFotosLocal(carpeta: () async => carpeta).preparar(),
+      );
+      final comensales = RepositorioComensalesSql(db);
+      await comensales.guardar(Comensal(id: 0, nombre: 'Carmen'));
+      await comensales.guardar(
+        Comensal(id: 0, nombre: 'Lucía', alergenos: {Alergeno.gluten}),
+      );
+      return deps;
+    }))!;
+    addTearDown(() => tester.runAsync(db.close));
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: _marco,
+        child: ProviderScope(overrides: dependencias, child: const App()),
+      ),
+    );
+    await asentar(tester);
+
+    await tocar(tester, find.text('Recetario'));
+    await tester.enterText(find.byType(TextField), 'lentejas estofadas');
+    await asentar(tester);
+    await tocar(tester, find.text('Lentejas estofadas'));
+    await tocar(tester, find.text('Empezar a cocinar'));
+    await capturar(tester, 'a1-preparacion');
+    await tocar(tester, find.text('Empezar'));
+    await capturar(tester, 'a2-alergias');
+    var n = 2;
+    while (find.text('Iniciar').evaluate().isEmpty) {
+      await tocar(tester, find.text('Siguiente'));
+      await capturar(tester, 'a3-paso-${n++}');
+    }
+    await tocar(tester, find.text('Iniciar'));
+    await capturar(tester, 'a4-reloj-destacado');
+    await tester.tapAt(const Offset(200, 300));
+    await asentar(tester);
+    await capturar(tester, 'a5-reloj-en-marcha');
+    while (find.text('Terminar').evaluate().isEmpty) {
+      await tocar(tester, find.text('Siguiente'));
+    }
+    await capturar(tester, 'a6-ultimo-paso');
+    await tocar(tester, find.text('Terminar'));
+    await capturar(tester, 'a7-recuerda');
+    await tocar(tester, find.text('Entendido'));
+    await tocar(tester, find.text('Ha sobrado'));
+    await capturar(tester, 'a8-fin');
+  });
 }

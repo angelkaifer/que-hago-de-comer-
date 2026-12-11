@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
 
 import '../comun/reloj.dart';
+import '../comun/textos_dominio.dart';
 import '../datos/consultas.dart';
 import '../hoy/peticion.dart';
 import '../l10n/app_localizations.dart';
+import '../recetas/nivel.dart';
 import '../tema/paleta.dart';
 import 'asistente.dart';
 
@@ -116,6 +118,15 @@ class PreparacionVista extends ConsumerWidget {
                   style: tema.textTheme.headlineMedium,
                 ),
               ),
+              if (ref.watch(alergiasMesaProvider) case final alergias
+                  when alergias.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                AvisoAlergiasMesa(
+                  texto: textos.alergiasEnLaMesa(
+                    listaAlergenos(textos, alergias),
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
               Text(
                 plan == null
@@ -253,4 +264,45 @@ class _Aviso extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Aviso destacado de alergias en la mesa, antes de empezar a cocinar.
+class AvisoAlergiasMesa extends StatelessWidget {
+  /// Crea el aviso.
+  ///
+  /// Args:
+  ///   texto: qué alergias hay y qué hacer.
+  const AvisoAlergiasMesa({required this.texto, super.key});
+
+  /// Qué alergias hay y qué hacer.
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    const c = Paleta.oscuro;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: c.aviso.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: c.aviso),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.warning_amber_rounded, color: c.aviso),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                texto,
+                style: Theme.of(context).textTheme.bodyLarge
+                    ?.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

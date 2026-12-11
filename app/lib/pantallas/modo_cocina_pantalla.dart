@@ -828,6 +828,7 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
                 ),
               ),
               const SizedBox(height: 20),
+              CuestionarioFinal(receta: receta),
               Text(textos.comoHaSalido, style: tema.textTheme.titleMedium),
               const SizedBox(height: 8),
               Wrap(
@@ -849,8 +850,6 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
                     ),
                 ],
               ),
-              const SizedBox(height: 20),
-              CuestionarioFinal(receta: receta),
             ],
           ),
         ),
