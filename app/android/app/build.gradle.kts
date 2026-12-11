@@ -1,8 +1,23 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Clave de firma de release: en local, android/key.properties (fuera de Git);
+// en la CI, variables de entorno alimentadas por los secretos del repositorio.
+// Sin ninguna de las dos, la release se firma con la clave de depuración.
+val propiedadesFirma = Properties().apply {
+    val fichero = rootProject.file("key.properties")
+    if (fichero.exists()) fichero.inputStream().use { load(it) }
+}
+
+fun datoFirma(propiedad: String, variable: String): String? =
+    propiedadesFirma.getProperty(propiedad) ?: System.getenv(variable)?.takeIf { it.isNotBlank() }
+
+val almacenFirma = datoFirma("storeFile", "ANDROID_KEYSTORE_PATH")
 
 android {
     namespace = "io.github.angelkaifer.que_hago_de_comer"
@@ -40,10 +55,22 @@ android {
         checkReleaseBuilds = false
     }
 
+    signingConfigs {
+        if (almacenFirma != null) {
+            create("release") {
+                storeFile = file(almacenFirma)
+                storePassword = datoFirma("storePassword", "ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = datoFirma("keyAlias", "ANDROID_KEY_ALIAS")
+                keyPassword = datoFirma("keyPassword", "ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Firma con la clave de depuración hasta tener la de Google Play.
-            signingConfig = signingConfigs.getByName("debug")
+            // Clave fija si está configurada: cada versión se instala encima de
+            // la anterior. Si no, clave de depuración (solo pruebas locales).
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
