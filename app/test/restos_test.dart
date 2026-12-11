@@ -141,11 +141,12 @@ void main() {
       () => RepositorioRestosSql(db).todos(),
     ))!;
     expect(restos.single.estado, EstadoResto.tirado);
-    expect(find.text('Este mes'), findsOneWidget);
     expect(
-      find.text('Aprovechasteis 0 raciones (unos 0 €) y se tiraron 1,5.'),
+      find.text('Anotado, gracias. Nos ayuda a ajustar las cantidades.'),
       findsOneWidget,
     );
+    expect(find.text('Tu diciembre en la cocina'), findsOneWidget);
+    expect(find.textContaining('Se tiraron 1,5 raciones'), findsOneWidget);
   });
 
   testWidgets('sin respuesta, a los 2 días del plazo se da por tirado', (

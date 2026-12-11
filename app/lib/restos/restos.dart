@@ -89,7 +89,6 @@ Future<Resto?> anotarSobras(
   final hoy = Dia.de(ref.read(relojProvider).ahora());
   await repo.anotarSobra(receta.id, hoy, cantidad, buscado: buscado);
   ref.invalidate(racionesSugeridasProvider);
-  if (!conservacionDe(receta).seGuarda) return null;
   final resto = guardarResto(
     receta: receta,
     cantidad: cantidad,

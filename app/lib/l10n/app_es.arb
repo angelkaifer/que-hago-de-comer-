@@ -657,9 +657,6 @@
   "nevera": "Nevera",
   "congelador": "Congelador",
   "hechoAProposito": "Lo he hecho de más a propósito",
-  "consejoGuardar": "Guárdalo tapado en la nevera antes de 2 horas. Recaliéntalo una sola vez y hasta que humee.",
-  "noGuardarPescado": "Pescado y marisco cocinados: mejor no guardarlos como resto. Lo anotamos para ajustar la cantidad la próxima vez.",
-  "noGuardarHuevo": "Los platos con huevo mejor no guardarlos como resto. Lo anotamos para ajustar la cantidad la próxima vez.",
   "noCongelar": "Este plato no se congela bien.",
   "guardadoEn": "Guardado en {lugar}: {plazo}.",
   "@guardadoEn": {
@@ -740,21 +737,6 @@
   },
   "dadosPorTirados": "Dados por tirados",
   "dadoPorTiradoAyuda": "Como no supimos nada, lo dimos por tirado. Si os lo comisteis antes del plazo, dínoslo.",
-  "esteMes": "Este mes",
-  "resumenRestos": "Aprovechasteis {comidas} raciones (unos {euros} €) y se tiraron {tiradas}.",
-  "@resumenRestos": {
-    "placeholders": {
-      "comidas": {
-        "type": "String"
-      },
-      "euros": {
-        "type": "String"
-      },
-      "tiradas": {
-        "type": "String"
-      }
-    }
-  },
   "sinAvisos": "Nada pendiente. Aquí verás los restos y su plazo.",
   "suelesSobrar": "Últimamente sobra. ¿Cocinar para {n}?",
   "@suelesSobrar": {
@@ -945,5 +927,85 @@
         "type": "String"
       }
     }
-  }
+  },
+  "avisoSensible": "Pescado, marisco cocinados y alimentos con huevo son alimentos más sensibles. Te recomendamos cocinar la medida justa y no guardar sobras. Si las guardas, que sea cuanto antes y respetando el plazo.",
+  "consejoNevera": "A la nevera (5 °C o menos) antes de 2 horas, tapado y en un recipiente poco hondo para que se enfríe rápido. Al recalentar, que quede muy caliente por dentro (70 °C) y solo una vez.",
+  "consejoNeveraArroz": "El arroz, a la nevera en menos de 1 hora, extendido en un recipiente plano y tapado. Recaliéntalo una sola vez y hasta que humee: recalentar no elimina las toxinas si se dejó fuera.",
+  "consejoCongelador": "Congélalo antes de 2 horas, en raciones y en recipientes o bolsas bien cerradas. Descongélalo en la nevera, nunca en la encimera, y cómelo en 24 horas sin volver a congelarlo.",
+  "fuenteAesan": "Fuente: AESAN (Agencia Española de Seguridad Alimentaria y Nutrición).",
+  "mesTitulo": "Tu {mes} en la cocina",
+  "@mesTitulo": {
+    "placeholders": {
+      "mes": {
+        "type": "String"
+      }
+    }
+  },
+  "mesComidas": "{comidas, plural, =1{1 comida apuntada} other{{comidas} comidas apuntadas}} con {platos, plural, =1{1 plato} other{{platos} platos distintos}}.",
+  "@mesComidas": {
+    "placeholders": {
+      "comidas": {
+        "type": "int"
+      },
+      "platos": {
+        "type": "int"
+      }
+    }
+  },
+  "mesRacha": "{dias} días seguidos apuntando. ¡Sigue así!",
+  "@mesRacha": {
+    "placeholders": {
+      "dias": {
+        "type": "int"
+      }
+    }
+  },
+  "mesEstrella": "El favorito del mes: {plato} ({veces} veces).",
+  "@mesEstrella": {
+    "placeholders": {
+      "plato": {
+        "type": "String"
+      },
+      "veces": {
+        "type": "int"
+      }
+    }
+  },
+  "mesAprovechado": "Aprovechasteis {raciones} raciones de restos: unos {euros} € y {kilos} kg de comida que no acabaron en la basura.",
+  "@mesAprovechado": {
+    "placeholders": {
+      "raciones": {
+        "type": "String"
+      },
+      "euros": {
+        "type": "String"
+      },
+      "kilos": {
+        "type": "String"
+      }
+    }
+  },
+  "mesMejora": "{raciones} raciones más que el mes pasado.",
+  "@mesMejora": {
+    "placeholders": {
+      "raciones": {
+        "type": "String"
+      }
+    }
+  },
+  "mesTiradas": "Se tiraron {raciones} raciones: lo tendremos en cuenta para proponeros cocinar un poco menos.",
+  "@mesTiradas": {
+    "placeholders": {
+      "raciones": {
+        "type": "String"
+      }
+    }
+  },
+  "mesVariado": "¡Buena variedad este mes!",
+  "anotadoComido": "Anotado. ¡Gracias! Así sabemos cuánto aprovecháis.",
+  "anotadoTirado": "Anotado, gracias. Nos ayuda a ajustar las cantidades.",
+  "graciasOpinion": "¡Gracias! Así acertamos más con lo que os gusta.",
+  "avisoSensibleCorto": "Alimento sensible: mejor comerlo cuanto antes y recalentarlo bien.",
+  "sinComensalesRegistrados": "No hay comensales registrados por el momento. Añade a quien come en casa para poder apuntar comidas.",
+  "anadirComensal": "Añadir comensal"
 }

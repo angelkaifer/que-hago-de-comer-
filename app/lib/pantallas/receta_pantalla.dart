@@ -9,6 +9,7 @@ import '../cocina/apuntar.dart';
 import '../cocina/formato.dart';
 import '../cocina/opiniones.dart';
 import '../cocina/pantalla_encendida.dart';
+import '../cocina/quien_come.dart';
 import '../comun/cargando.dart';
 import '../comun/reloj.dart';
 import '../comun/textos_dominio.dart';
@@ -83,6 +84,7 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
   }
 
   Future<void> _apuntar() async {
+    if (!await asegurarQuienCome(context, ref)) return;
     try {
       final apunte = await apuntarHoy(ref, widget.id);
       if (mounted) setState(() => _apunte = apunte);

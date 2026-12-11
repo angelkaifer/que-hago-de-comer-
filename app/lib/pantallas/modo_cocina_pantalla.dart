@@ -9,6 +9,7 @@ import 'package:nucleo/nucleo.dart';
 import '../cocina/apuntar.dart';
 import '../cocina/formato.dart';
 import '../cocina/pantalla_encendida.dart';
+import '../cocina/quien_come.dart';
 import '../cocina/voz.dart';
 import '../comun/cargando.dart';
 import '../comun/reloj.dart';
@@ -141,6 +142,7 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
   }
 
   Future<void> _apuntar() async {
+    if (!await asegurarQuienCome(context, ref)) return;
     try {
       final apunte = await apuntarHoy(ref, widget.id);
       if (mounted) context.pop(apunte);

@@ -5,12 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
 
 import '../cocina/opiniones.dart';
+import '../cocina/quien_come.dart';
 import '../comun/cargando.dart';
+import '../comun/refuerzo.dart';
 import '../comun/reloj.dart';
 import '../comun/textos_dominio.dart';
 import '../datos/consultas.dart';
 import '../l10n/app_localizations.dart';
 import 'restos.dart';
+import 'resumen_mes_tarjeta.dart';
 
 /// Plazo de un resto en palabras: «cómelo hoy», «hasta mañana» o
 /// «hasta el jueves 12».
@@ -178,15 +181,11 @@ class _PreguntaSobrasState extends ConsumerState<PreguntaSobras> {
               ),
           ],
         ),
-        if (sobra && !tipo.seGuarda) ...[
+        if (sobra && tipo.sensible) ...[
           const SizedBox(height: 12),
-          Text(
-            tipo == TipoConservacion.pescado
-                ? textos.noGuardarPescado
-                : textos.noGuardarHuevo,
-          ),
+          AvisoSensible(texto: textos.avisoSensible),
         ],
-        if (sobra && tipo.seGuarda) ...[
+        if (sobra) ...[
           const SizedBox(height: 12),
           if (tipo.congelador != null)
             SegmentedButton<LugarResto>(
@@ -213,8 +212,19 @@ class _PreguntaSobrasState extends ConsumerState<PreguntaSobras> {
             onChanged: (v) => setState(() => _buscado = v ?? false),
           ),
           Text(
-            textos.consejoGuardar,
+            switch ((_lugar, tipo)) {
+              (LugarResto.congelador, _) when tipo.congelador != null =>
+                textos.consejoCongelador,
+              (_, TipoConservacion.arroz) => textos.consejoNeveraArroz,
+              _ => textos.consejoNevera,
+            },
             style: tema.textTheme.bodySmall?.copyWith(
+              color: tema.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          Text(
+            textos.fuenteAesan,
+            style: tema.textTheme.labelSmall?.copyWith(
               color: tema.colorScheme.onSurfaceVariant,
             ),
           ),
@@ -259,6 +269,7 @@ class _TarjetaResto extends ConsumerWidget {
   Future<void> _comer(BuildContext context, WidgetRef ref) async {
     final textos = Textos.of(context);
     final mensajero = ScaffoldMessenger.of(context);
+    if (!await asegurarQuienCome(context, ref)) return;
     try {
       await comerResto(ref, resto);
       mensajero
@@ -306,6 +317,11 @@ class _TarjetaResto extends ConsumerWidget {
             const SizedBox(height: 4),
             Text(detalle, style: tema.textTheme.bodySmall),
             AlergiasDelResto(receta: receta, alergicos: alergicos),
+            if (conservacionDe(receta).sensible)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: AvisoSensible(texto: textos.avisoSensibleCorto),
+              ),
             Wrap(
               alignment: WrapAlignment.end,
               children: [
@@ -333,6 +349,7 @@ Future<void> _yaNoEstan(
   Resto resto,
 ) async {
   final textos = Textos.of(context);
+  final mensajero = ScaffoldMessenger.of(context);
   final estado = await showModalBottomSheet<EstadoResto>(
     context: context,
     builder: (context) => SafeArea(
@@ -354,7 +371,12 @@ Future<void> _yaNoEstan(
       ),
     ),
   );
-  if (estado != null) await cerrarResto(ref, resto, estado);
+  if (estado == null) return;
+  await cerrarResto(ref, resto, estado);
+  agradecer(
+    mensajero,
+    estado == EstadoResto.comido ? textos.anotadoComido : textos.anotadoTirado,
+  );
 }
 
 /// Tarjeta discreta «¿Qué tal la X?», una hora después de cocinar.
@@ -393,6 +415,7 @@ class TarjetaQueTal extends ConsumerWidget {
                 ),
                 FilledButton.tonal(
                   onPressed: () async {
+                    final mensajero = ScaffoldMessenger.of(context);
                     await showModalBottomSheet<void>(
                       context: context,
                       isScrollControlled: true,
@@ -407,6 +430,7 @@ class TarjetaQueTal extends ConsumerWidget {
                       ),
                     );
                     await control.olvidar();
+                    agradecer(mensajero, textos.graciasOpinion);
                   },
                   child: Text(textos.opinar),
                 ),
@@ -449,7 +473,6 @@ class AvisosPantalla extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textos = Textos.of(context);
-    final tema = Theme.of(context);
     final hoy = Dia.de(ref.watch(relojProvider).ahora());
     final restos = ref.watch(restosProvider).value ?? const <Resto>[];
     final recetas = {
@@ -470,23 +493,21 @@ class AvisosPantalla extends ConsumerWidget {
       for (final r in restosParaProponer(restos, hoy))
         if (r.lugar == LugarResto.congelador) r,
     ];
-    final resumen = resumirRestos(
-      restos,
-      recetas,
-      desde: Dia(hoy.anio, hoy.mes, 1),
-      hasta: hoy,
-    );
-    final hayResumen = resumen.racionesComidas + resumen.racionesTiradas > 0;
+    final enNevera = [
+      for (final r in restosParaProponer(restos, hoy))
+        if (r.lugar == LugarResto.nevera) r,
+    ];
     String titulo(Resto r) => recetas[r.recetaId]?.titulo ?? '';
     return Scaffold(
       appBar: AppBar(title: Text(textos.avisos)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
         children: [
+          const ResumenMesTarjeta(),
           if (vencidos.isEmpty &&
               supuestos.isEmpty &&
-              congelados.isEmpty &&
-              !hayResumen)
+              enNevera.isEmpty &&
+              congelados.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 32),
               child: Text(textos.sinAvisos, textAlign: TextAlign.center),
@@ -510,28 +531,23 @@ class AvisosPantalla extends ConsumerWidget {
               acciones: [(textos.nosLasComimos, EstadoResto.comido)],
               resto: r,
             ),
-          if (congelados.isNotEmpty) TituloBloque(textos.congelador),
-          for (final r in congelados)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(titulo(r)),
-              subtitle: Text(
-                '${textoRaciones(textos, r.raciones)} · '
-                '${textoPlazo(textos, hoy, r.caducaEl)}',
-              ),
-              onTap: () => context.push('/receta/${r.recetaId}'),
-            ),
-          if (hayResumen) ...[
-            TituloBloque(textos.esteMes),
-            Text(
-              textos.resumenRestos(
-                NumberFormat('0.#', 'es').format(resumen.racionesComidas),
-                textoEuros(resumen.euros),
-                NumberFormat('0.#', 'es').format(resumen.racionesTiradas),
-              ),
-              style: tema.textTheme.bodyLarge,
-            ),
-          ],
+          for (final (bloque, lista) in [
+            (textos.nevera, enNevera),
+            (textos.congelador, congelados),
+          ])
+            if (lista.isNotEmpty) ...[
+              TituloBloque(bloque),
+              for (final r in lista)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(titulo(r)),
+                  subtitle: Text(
+                    '${textoRaciones(textos, r.raciones)} · '
+                    '${textoPlazo(textos, hoy, r.caducaEl)}',
+                  ),
+                  onTap: () => context.push('/receta/${r.recetaId}'),
+                ),
+            ],
         ],
       ),
     );
@@ -566,7 +582,17 @@ class _FilaCierre extends ConsumerWidget {
             children: [
               for (final (texto, estado) in acciones)
                 TextButton(
-                  onPressed: () => cerrarResto(ref, resto, estado),
+                  onPressed: () async {
+                    final textos = Textos.of(context);
+                    final mensajero = ScaffoldMessenger.of(context);
+                    await cerrarResto(ref, resto, estado);
+                    agradecer(
+                      mensajero,
+                      estado == EstadoResto.comido
+                          ? textos.anotadoComido
+                          : textos.anotadoTirado,
+                    );
+                  },
                   child: Text(texto),
                 ),
             ],
@@ -655,6 +681,45 @@ class AlergiasDelResto extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Aviso con triángulo amarillo para alimentos sensibles (pescado, marisco
+/// y huevo): se pueden guardar, pero se recomienda no hacerlo.
+class AvisoSensible extends StatelessWidget {
+  /// Crea el aviso.
+  ///
+  /// Args:
+  ///   texto: mensaje que se muestra.
+  const AvisoSensible({super.key, required this.texto});
+
+  /// Mensaje que se muestra.
+  final String texto;
+
+  /// Ámbar del triángulo de aviso, legible en tema claro y oscuro.
+  static const ambar = Color(0xFFF2B01E);
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: ambar.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: ambar.withValues(alpha: 0.6)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(Icons.warning_amber_rounded, color: ambar),
+            const SizedBox(width: 10),
+            Expanded(child: Text(texto, style: tema.textTheme.bodyMedium)),
+          ],
+        ),
       ),
     );
   }
