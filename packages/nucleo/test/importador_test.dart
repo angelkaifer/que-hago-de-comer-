@@ -464,6 +464,81 @@ Casca el huevo y fríelo echándole aceite por encima.'''),
       expect(estructurada.foto, 'https://x/foto.jpg');
     });
 
+    const receta =
+        'Chicken Tikka\n\nIngredients\n2 cups rice\n'
+        '1 lb chicken breast\n2 cloves garlic\n\nMethod\n'
+        'Cook the rice in plenty of salted water for twelve minutes.\n'
+        'Fry the chicken with the garlic until golden and serve hot.';
+
+    test('una receta en inglés se lee con medidas españolas', () async {
+      final encontradas = await LeerDocumento(recetas)(
+        Documento.deTexto(receta),
+      );
+      final r = encontradas.single.receta;
+      expect(r.ingredientes.map((i) => i.texto), [
+        '480 ml arroz',
+        '455 g pechuga de pollo',
+        '2 dientes de ajo',
+      ]);
+      // Sin traductor, las frases siguen en inglés y se avisa.
+      expect(r.pasos.first, startsWith('Cook the rice'));
+      expect(r.nota, contains('Traducida del inglés en parte'));
+    });
+
+    test('con traductor, todo queda en el idioma de la app', () async {
+      final traductor = _TraductorFalso();
+      final encontradas = await LeerDocumento(recetas, traductor: traductor)(
+        Documento.deTexto(receta),
+      );
+      final r = encontradas.single.receta;
+      expect(traductor.de, 'en');
+      expect(r.titulo, 'ES: Chicken Tikka');
+      expect(r.pasos.first, startsWith('ES: Cook the rice'));
+      expect(r.nota, 'Traducida del inglés.');
+      expect(r.ingredientes.first.texto, '480 ml arroz');
+    });
+
+    test('la receta de una web en inglés también se traduce', () async {
+      final web = Receta(
+        id: 0,
+        titulo: 'Garlic chicken',
+        grupo: GrupoPlato.carne,
+        minutos: 30,
+        raciones: 2,
+        ingredientes: [LineaIngrediente(texto: '8 oz chicken breast')],
+        pasos: const ['Fry the chicken with the garlic until golden.'],
+      );
+      final hecha = await LeerDocumento(
+        recetas,
+        traductor: _TraductorFalso(),
+      ).estructurada(web);
+      expect(hecha.receta.ingredientes.single.texto, '225 g pechuga de pollo');
+      expect(hecha.receta.pasos.single, startsWith('ES: Fry'));
+    });
+
+    test('clasifica tickets, listas y otras cosas', () {
+      final leer = LeerDocumento(recetas);
+      expect(
+        leer.clasificar(
+          Documento.deTexto('LECHE 0,95\nPAN 1,20\nHUEVOS 2,10\nTOTAL 4,25'),
+        ),
+        TipoEntrada.ticket,
+      );
+      expect(
+        leer.clasificar(Documento.deTexto('leche\npan\nhuevos\ntomates')),
+        TipoEntrada.lista,
+      );
+      expect(
+        leer.clasificar(
+          Documento.deTexto(
+            'Hola Marta, mañana no puedo ir a la reunión porque tengo médico.',
+          ),
+        ),
+        TipoEntrada.otra,
+      );
+      expect(tipoDeEntrada('', hayRecetas: true), TipoEntrada.receta);
+    });
+
     test('recetaParecida por título e ingredientes', () {
       Receta r(String t, List<int> b) => Receta(
         id: 0,
@@ -535,4 +610,22 @@ Casca el huevo y fríelo echándole aceite por encima.'''),
       );
     });
   });
+}
+
+/// Traductor de prueba: antepone «ES: » y recuerda el idioma de origen.
+class _TraductorFalso implements Traductor {
+  String? de;
+
+  @override
+  Future<String?> identificar(String texto) async => null;
+
+  @override
+  Future<List<String>?> traducir(
+    List<String> frases, {
+    required String de,
+    required String a,
+  }) async {
+    this.de = de;
+    return [for (final f in frases) 'ES: $f'];
+  }
 }

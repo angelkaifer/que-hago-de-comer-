@@ -31,10 +31,15 @@ void main() {
     );
     expect(find.text('LECHE ENT 1L'), findsOneWidget);
     expect(find.text('TOTAL'), findsNothing);
-    // El total no se pierde: queda aparte, para revisar, sin contar.
-    await buscar(tester, find.text('TOTAL 8,65'));
+    // El total no se pierde: queda en los datos del ticket, sin contar,
+    // y sirve para comprobar la suma.
+    await buscar(tester, find.text('Datos del ticket que no son compras (1)'));
+    await tocar(tester, find.text('Datos del ticket que no son compras (1)'));
     expect(find.text('TOTAL 8,65'), findsOneWidget);
-    expect(find.textContaining('Revisar: no parecen productos'), findsOne);
+    expect(
+      find.textContaining('La suma cuadra con el total del ticket'),
+      findsOne,
+    );
     expect(find.text('Droguería (no cuenta)'), findsOneWidget);
     expect(find.text('Gasto de comida: 5,45\u00a0€'), findsOneWidget);
 
@@ -66,6 +71,35 @@ void main() {
     await tocar(tester, find.byTooltip('Mes anterior'));
     expect(find.text('Noviembre 2026'), findsOneWidget);
     expect(find.textContaining('Aún no hay tickets'), findsOneWidget);
+  });
+
+  testWidgets('un ticket inglés se registra en español y sin libras', (
+    tester,
+  ) async {
+    final db = await abrir(tester, hoy, comensales: familia);
+    await tocar(tester, find.text('Despensa'));
+    await irA(
+      tester,
+      '/despensa/ticket',
+      extra:
+          'TESCO\nWHOLE MILK 2L 1.45\nCHICKEN BREAST 4.50\n'
+          'TOTAL £5.95\nVISA £5.95',
+    );
+    expect(find.text('leche entera 2L'), findsOneWidget);
+    expect(find.text('En el ticket: WHOLE MILK 2L'), findsOneWidget);
+    expect(find.textContaining('Ticket en inglés'), findsOneWidget);
+    expect(find.textContaining('Importes en GBP'), findsOneWidget);
+    await buscar(tester, find.text('Guardar compra'));
+    await tocar(tester, find.text('Guardar compra'));
+    final (gastos, despensa) = (await tester.runAsync(
+      () async => (
+        await RepositorioComprasSql(db).gastos(),
+        await RepositorioDespensaSql(db).todo(),
+      ),
+    ))!;
+    // En libras no se suma al gasto, pero la compra sí entra en casa.
+    expect(gastos, isEmpty);
+    expect(despensa, isNotEmpty);
   });
 
   testWidgets('lo que se estropea cuenta como merma a su último precio', (

@@ -5,6 +5,7 @@ import 'package:nucleo/nucleo.dart';
 import '../ajustes/variedad.dart';
 import '../comun/reloj.dart';
 import '../importar/cliente_web_http.dart';
+import '../importar/traductor_mlkit.dart';
 
 /// Base de datos abierta; se inyecta en `main` (y en las pruebas).
 final baseDatosProvider = Provider<BaseDatos>(
@@ -114,7 +115,15 @@ final importarRecetaProvider = Provider<ImportarReceta>(
 
 /// Lector de recetas en documentos (PDF, fotos, texto, webs sin schema.org).
 final leerDocumentoProvider = Provider<LeerDocumento>(
-  (ref) => LeerDocumento(ref.watch(repositorioRecetasProvider)),
+  (ref) => LeerDocumento(
+    ref.watch(repositorioRecetasProvider),
+    traductor: ref.watch(traductorProvider),
+  ),
+);
+
+/// Traductor de frases del móvil (ML Kit), o null si no hay.
+final traductorProvider = Provider<Traductor?>(
+  (ref) => traductorDePlataforma(),
 );
 
 /// Copia, restauración y borrado de todos los datos.

@@ -10,6 +10,7 @@ import 'package:nucleo/nucleo.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../datos/proveedores.dart';
+import '../despensa/compras.dart';
 import '../importar/lector_entradas.dart';
 import '../l10n/app_localizations.dart';
 
@@ -39,6 +40,15 @@ class _ImportarState extends ConsumerState<ImportarPantalla> {
   );
   bool _cargando = false;
   String? _error;
+
+  /// Último documento leído, para saber qué era si no hubo recetas.
+  Documento? _documento;
+
+  /// Foto leída, si la entrada fue una sola foto.
+  String? _foto;
+
+  /// Lo que parece la entrada cuando no es una receta.
+  TipoEntrada? _parece;
 
   @override
   void initState() {
@@ -73,13 +83,27 @@ class _ImportarState extends ConsumerState<ImportarPantalla> {
     setState(() {
       _cargando = true;
       _error = null;
+      _parece = null;
+      _documento = null;
+      _foto = null;
     });
     final textos = Textos.of(context);
     try {
       final encontradas = await leer();
       if (!mounted || encontradas == null) return;
       if (encontradas.isEmpty) {
-        setState(() => _error = sinRecetas ?? textos.importarNada);
+        final documento = _documento;
+        final tipo = documento == null
+            ? TipoEntrada.otra
+            : ref.read(leerDocumentoProvider).clasificar(documento);
+        setState(() {
+          _parece = tipo == TipoEntrada.otra ? null : tipo;
+          _error = switch (tipo) {
+            TipoEntrada.ticket => textos.pareceTicket,
+            TipoEntrada.lista => textos.pareceLista(_articulos().length),
+            _ => sinRecetas ?? textos.importarNada,
+          };
+        });
         return;
       }
       context.pushReplacement('/importar/revisar', extra: encontradas);
@@ -119,7 +143,9 @@ class _ImportarState extends ConsumerState<ImportarPantalla> {
             return _leerEnlaceAFichero(url, extension);
         }
       }
-      return leer(Documento.deTexto(texto, origen: 'Texto'));
+      final documento = Documento.deTexto(texto, origen: 'Texto');
+      _documento = documento;
+      return leer(documento);
     }, sinRecetas: textos.importarNadaTexto);
   }
 
@@ -141,6 +167,7 @@ class _ImportarState extends ConsumerState<ImportarPantalla> {
       final documento = await ref
           .read(lectorEntradasProvider)
           .fichero(fichero.path);
+      _documento = documento;
       return await ref
           .read(leerDocumentoProvider)
           .call(documento, url: url.toString());
@@ -157,8 +184,40 @@ class _ImportarState extends ConsumerState<ImportarPantalla> {
     final documento = fotos && rutas.length > 1
         ? await lector.fotos(rutas)
         : await lector.fichero(rutas.single);
+    _documento = documento;
+    if (fotos && rutas.length == 1) _foto = rutas.single;
     return ref.read(leerDocumentoProvider).call(documento);
   });
+
+  /// Renglones de la entrada como artículos de una lista.
+  List<String> _articulos() => [
+    for (final l in _documento?.enOrdenDeLectura() ?? const <Linea>[])
+      if (l.texto.trim().isNotEmpty)
+        l.texto.trim().replaceFirst(RegExp(r'^[-–•·*\s]+'), ''),
+  ];
+
+  /// Lleva la entrada a donde le toca: compras o la lista.
+  Future<void> _llevar() async {
+    final documento = _documento;
+    if (documento == null) return;
+    switch (_parece) {
+      case TipoEntrada.ticket:
+        context.pushReplacement(
+          '/despensa/ticket',
+          extra: (renglonesDeTicket(documento.lineas), _foto),
+        );
+      case TipoEntrada.lista:
+        final textos = Textos.of(context);
+        final mensajero = ScaffoldMessenger.of(context);
+        final n = await anadirALista(ref, _articulos());
+        mensajero.showSnackBar(
+          SnackBar(content: Text(textos.anadidosALista(n))),
+        );
+        if (mounted) context.pop();
+      case _:
+        break;
+    }
+  }
 
   Future<void> _elegirFichero() async {
     final elegido = await FilePicker.pickFiles(
@@ -207,6 +266,23 @@ class _ImportarState extends ConsumerState<ImportarPantalla> {
               errorMaxLines: 4,
             ),
           ),
+          if (_parece case final parece?)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: _llevar,
+                icon: Icon(
+                  parece == TipoEntrada.ticket
+                      ? Icons.receipt_long_outlined
+                      : Icons.checklist,
+                ),
+                label: Text(
+                  parece == TipoEntrada.ticket
+                      ? textos.leerComoTicket
+                      : textos.anadirALaLista,
+                ),
+              ),
+            ),
           const SizedBox(height: 12),
           FilledButton(
             onPressed: _cargando ? null : _leerTexto,

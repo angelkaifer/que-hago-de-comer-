@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
 
+import '../comun/reloj.dart';
 import '../despensa/compras.dart';
 import '../despensa/textos_compras.dart';
 import '../l10n/app_localizations.dart';
@@ -36,6 +37,7 @@ class TicketPantalla extends ConsumerStatefulWidget {
 typedef _Opcion = (DestinoLinea, CategoriaGasto);
 
 class _TicketPantallaState extends ConsumerState<TicketPantalla> {
+  TicketLeido? _ticket;
   List<LineaTicket>? _originales;
   final List<LineaTicket> _lineas = [];
   bool _guardando = false;
@@ -43,13 +45,60 @@ class _TicketPantallaState extends ConsumerState<TicketPantalla> {
   @override
   void initState() {
     super.initState();
-    interpretarTicket(ref, widget.texto).then((lineas) {
+    interpretarTicket(ref, widget.texto).then((ticket) {
       if (!mounted) return;
       setState(() {
-        _originales = lineas;
-        _lineas.addAll(lineas);
+        _ticket = ticket;
+        _originales = ticket.lineas;
+        _lineas.addAll(ticket.lineas);
       });
     });
+  }
+
+  /// Avisos sobre el ticket: idioma, moneda, total y fecha.
+  List<Widget> _avisos(Textos textos, TicketLeido ticket) {
+    final hoy = Dia.de(ref.read(relojProvider).ahora());
+    final diferencia = ticket.diferencia;
+    final fecha = ticket.fecha;
+    return [
+      if (ticket.idioma != Idioma.es)
+        _Aviso(
+          icono: Icons.translate,
+          texto: textos.ticketTraducido(ticket.idioma.nombre),
+        ),
+      if (ticket.moneda != 'EUR')
+        _Aviso(
+          icono: Icons.currency_exchange,
+          texto: textos.ticketOtraMoneda(ticket.moneda),
+          importante: true,
+        ),
+      if (ticket.total case final total? when diferencia != null)
+        ticket.cuadra
+            ? _Aviso(
+                icono: Icons.check_circle_outline,
+                texto: textos.ticketCuadra(importeEn(total, ticket.moneda)),
+              )
+            : _Aviso(
+                icono: Icons.error_outline,
+                importante: true,
+                texto: diferencia > 0
+                    ? textos.ticketFaltan(
+                        importeEn(diferencia, ticket.moneda),
+                        importeEn(total, ticket.moneda),
+                      )
+                    : textos.ticketSobran(
+                        importeEn(-diferencia, ticket.moneda),
+                        importeEn(total, ticket.moneda),
+                      ),
+              ),
+      if (fecha != null)
+        _Aviso(
+          icono: Icons.event_outlined,
+          texto: diaDelGasto(fecha, hoy) == fecha
+              ? textos.ticketFecha(fecha.dia, fecha.mes, fecha.anio)
+              : textos.ticketFechaAntigua(fecha.dia, fecha.mes, fecha.anio),
+        ),
+    ];
   }
 
   double get _total => gastosDeTicket(
@@ -61,7 +110,14 @@ class _TicketPantallaState extends ConsumerState<TicketPantalla> {
     setState(() => _guardando = true);
     final textos = Textos.of(context);
     final mensajero = ScaffoldMessenger.of(context);
-    final total = await guardarTicket(ref, _originales!, _lineas);
+    final ticket = _ticket!;
+    final total = await guardarTicket(
+      ref,
+      _originales!,
+      _lineas,
+      fecha: ticket.fecha,
+      enEuros: ticket.moneda == 'EUR',
+    );
     mensajero.showSnackBar(
       SnackBar(content: Text(textos.ticketGuardado(euros(total)))),
     );
@@ -87,6 +143,7 @@ class _TicketPantallaState extends ConsumerState<TicketPantalla> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
                 Text(textos.revisarTicketAyuda),
+                ..._avisos(textos, _ticket!),
                 if (widget.foto case final foto?)
                   ExpansionTile(
                     tilePadding: EdgeInsets.zero,
@@ -118,17 +175,30 @@ class _TicketPantallaState extends ConsumerState<TicketPantalla> {
                       ),
                     ),
                   _Linea(
+                    moneda: _ticket!.moneda,
                     key: ValueKey(i),
                     linea: _lineas[i],
                     opciones: opciones,
                     cambiar: (l) => setState(() => _lineas[i] = l),
                   ),
                 ],
+                if (_ticket!.datos.isNotEmpty)
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.info_outline),
+                    title: Text(textos.ticketDatos(_ticket!.datos.length)),
+                    subtitle: Text(textos.ticketDatosAyuda),
+                    children: [
+                      for (final d in _ticket!.datos)
+                        ListTile(dense: true, title: Text(d)),
+                    ],
+                  ),
                 const SizedBox(height: 16),
-                Text(
-                  textos.totalGasto(euros(_total)),
-                  style: tema.textTheme.titleMedium,
-                ),
+                if (_ticket!.moneda == 'EUR')
+                  Text(
+                    textos.totalGasto(euros(_total)),
+                    style: tema.textTheme.titleMedium,
+                  ),
                 const SizedBox(height: 12),
                 FilledButton(
                   onPressed: _guardando || _lineas.isEmpty ? null : _guardar,
@@ -142,6 +212,7 @@ class _TicketPantallaState extends ConsumerState<TicketPantalla> {
 
 class _Linea extends StatelessWidget {
   const _Linea({
+    required this.moneda,
     required this.linea,
     required this.opciones,
     required this.cambiar,
@@ -149,6 +220,7 @@ class _Linea extends StatelessWidget {
   });
 
   final LineaTicket linea;
+  final String moneda;
   final Map<_Opcion, String> opciones;
   final ValueChanged<LineaTicket> cambiar;
 
@@ -180,6 +252,13 @@ class _Linea extends StatelessWidget {
                         : TextDecoration.lineThrough,
                   ),
                 ),
+                if (linea.original case final original?)
+                  Text(
+                    textos.enElTicket(original),
+                    style: tema.textTheme.bodySmall?.copyWith(
+                      color: tema.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 DropdownButton<_Opcion>(
                   isDense: true,
                   value: actual,
@@ -204,7 +283,7 @@ class _Linea extends StatelessWidget {
               enabled: cuenta,
               decoration: InputDecoration(
                 labelText: textos.precio,
-                suffixText: '€',
+                suffixText: simboloMoneda(moneda),
                 isDense: true,
               ),
               keyboardType: const TextInputType.numberWithOptions(
@@ -217,6 +296,45 @@ class _Linea extends StatelessWidget {
                 final v = double.tryParse(t.replaceAll(',', '.'));
                 if (v != null) cambiar(linea.copiar(importe: v));
               },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Aviso de una línea con icono sobre el ticket.
+class _Aviso extends StatelessWidget {
+  const _Aviso({
+    required this.icono,
+    required this.texto,
+    this.importante = false,
+  });
+
+  final IconData icono;
+  final String texto;
+  final bool importante;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final color = importante
+        ? tema.colorScheme.error
+        : tema.colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icono, size: 20, color: color),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              texto,
+              style: tema.textTheme.bodyMedium?.copyWith(
+                color: importante ? color : null,
+              ),
             ),
           ),
         ],

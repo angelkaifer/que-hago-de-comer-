@@ -324,6 +324,14 @@ const _verbos = [
   'se sofrie',
   'se bate',
   'se incorpora',
+  // Otros idiomas, para leer los pasos que el traductor no ha pasado.
+  'add ', 'mix', 'stir', 'cook', 'bake', 'boil', 'fry ', 'chop', 'slice',
+  'heat', 'whisk', 'pour', 'simmer', 'season', 'serve', 'preheat',
+  'drain', 'roast', 'grill', 'peel', 'combine', 'place', 'bring',
+  'ajout', 'melang', 'cuire', 'faites', 'coupe', 'verse', 'eplu',
+  'prechauff', 'servez', 'gebe', 'geben', 'schneid', 'koch', 'brat',
+  'back', 'ruhr', 'misch', 'aggiung', 'mescol', 'cuoc', 'tagli', 'versa',
+  'frigg', 'inforn', 'adicion', 'mistur', 'cozinh', 'junte', 'refog',
 ];
 
 /// Indica si un texto normalizado contiene un verbo típico de una receta.

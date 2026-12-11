@@ -9,6 +9,7 @@ library;
 import 'package:meta/meta.dart';
 
 import '../importacion/documento.dart';
+import '../importacion/idiomas.dart';
 import 'dia.dart';
 import 'error_dominio.dart';
 import 'ingrediente.dart';
@@ -129,6 +130,41 @@ const _palabrasMenaje = [
 ];
 
 const _palabrasNoProducto = [
+  // Otros idiomas: totales, impuestos, pago y despedida.
+  'vat',
+  'tax',
+  'cash',
+  'card',
+  'change',
+  'balance',
+  'amount due',
+  'thank',
+  'mwst',
+  'ust',
+  'summe',
+  'gesamt',
+  'ruckgeld',
+  'gegeben',
+  'karte',
+  'danke',
+  'tva',
+  'especes',
+  'rendu',
+  'montant',
+  'merci',
+  'totale',
+  'contanti',
+  'grazie',
+  'scontrino',
+  'troco',
+  'dinheiro',
+  'obrigad',
+  'btw',
+  'totaal',
+  'wisselgeld',
+  'contactless',
+  'visa',
+  'mastercard',
   'total',
   'subtotal',
   'iva',
@@ -310,6 +346,7 @@ class LineaTicket {
   ///   unidades: unidades compradas («2 AGUA MINERAL» = 2).
   ///   revisar: no parece un producto (teléfono, fecha, total…); se
   ///     enseña aparte, sin contar, para que nada se pierda en silencio.
+  ///   original: texto tal cual venía, si se tradujo o se corrigió.
   const LineaTicket({
     required this.texto,
     required this.importe,
@@ -318,7 +355,11 @@ class LineaTicket {
     this.baseId,
     this.unidades = 1,
     this.revisar = false,
+    this.original,
   });
+
+  /// Texto tal cual venía en el ticket, si [texto] es una traducción.
+  final String? original;
 
   /// Unidades compradas.
   final int unidades;
@@ -362,10 +403,24 @@ class LineaTicket {
     baseId: baseId,
     unidades: unidades,
     revisar: revisar,
+    original: original,
   );
 }
 
-final _precioFinal = RegExp(r'(-?\d{1,4}[.,]\d{2})\s*(?:€|eur|[a-c])?\s*$');
+/// Importe al final de la línea: «1,25», «-0,50», «£3.20», «3.20 A»,
+/// «1.234,56 €».
+final _precioFinal = RegExp(
+  r'(-?)\s*(?:€|£|\$|eur|gbp|usd|chf)?\s*'
+  r'(\d{1,3}(?:[.,]\d{3})*[.,]\d{2})'
+  r'\s*(?:€|£|\$|eur|gbp|usd|chf)?\s*(?:[a-d*]|-)?\s*$',
+);
+
+/// Lee un importe con coma o punto decimal y separador de miles.
+double _importe(String texto) {
+  final decimal = texto[texto.length - 3];
+  final miles = decimal == ',' ? '.' : ',';
+  return double.parse(texto.replaceAll(miles, '').replaceAll(decimal, '.'));
+}
 
 /// Clave con la que se recuerda una corrección: el texto sin cifras ni
 /// tildes, en minúsculas.
@@ -431,7 +486,8 @@ final _noEsProductoTicket = RegExp(
   r'\b(tel[eé]?f?o?n?o?|tlf|tfno|fecha|hora|caja|cajer[oa]|atendid[oa]|'
   r'op|oper|n[ºo°]\s*op|factura|simplificada|c/|calle|avda|avenida|plaza|'
   r'www|\.com|\.es|s\.?a\.?|s\.?l\.?|cp)\b'
-  r'|\d{1,2}[/-]\d{1,2}[/-]\d{2,4}'
+  r'|\b(datum|date|data)\b'
+  r'|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}'
   r'|\b\d{1,2}:\d{2}\b'
   r'|\b[a-z]\d{7,8}[a-z0-9]?\b|\b\d{8}[a-z]\b'
   r'|\b\d{9}\b|\b\d{6,}\b',
@@ -489,6 +545,123 @@ String renglonesDeTicket(List<Linea> lineas) {
   ].join('\n');
 }
 
+/// Totales del pie del ticket en varios idiomas.
+final _esTotal = RegExp(
+  r'^\s*(total|importe total|total a pagar|a pagar|summe|gesamt|totale|'
+  r'totaal|balance( due)?|amount due|montant|net a payer|total eur)\b',
+  caseSensitive: false,
+);
+
+/// Renglón de peso: «0,456 kg x 2,99 €/kg» (con o sin importe al final).
+final _renglonPeso = RegExp(
+  r'^\s*(\d+[.,]\d{1,3})\s*(kg|g|lb)\s*[x@*×]\s*(?:€|£|\$)?\s*'
+  r'\d+[.,]\d{2}\s*(?:€|£|\$|eur)?\s*/\s*(?:kg|lb)',
+  caseSensitive: false,
+);
+
+/// Descuentos y ofertas en varios idiomas.
+final _esDescuento = RegExp(
+  r'\b(dto|descuento|desc|ahorro|promo|oferta|2a ud|discount|saving|'
+  r'savings|offer|rabatt|reduction|remise|sconto|desconto|korting)\b',
+  caseSensitive: false,
+);
+
+/// Fechas: «22/03/2022», «22.03.22», «2022-03-22».
+final _fechaTicket = RegExp(
+  r'\b(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})\b|\b(\d{4})-(\d{2})-(\d{2})\b',
+);
+
+/// Lo que se leyó de un ticket.
+@immutable
+class TicketLeido {
+  /// Crea el resultado.
+  const TicketLeido({
+    required this.lineas,
+    required this.datos,
+    required this.idioma,
+    required this.moneda,
+    this.total,
+    this.fecha,
+    this.tienda,
+  });
+
+  /// Productos y, al final, las líneas dudosas para revisar.
+  final List<LineaTicket> lineas;
+
+  /// Renglones que no son compras (tienda, NIF, pago, IVA…): se enseñan
+  /// aparte y no se guardan, pero no desaparecen.
+  final List<String> datos;
+
+  /// Idioma del ticket.
+  final Idioma idioma;
+
+  /// Moneda: EUR, GBP, USD, CHF…
+  final String moneda;
+
+  /// TOTAL impreso en el ticket, si se leyó.
+  final double? total;
+
+  /// Fecha de compra impresa, si se leyó.
+  final Dia? fecha;
+
+  /// Nombre de la tienda (primer renglón con letras).
+  final String? tienda;
+
+  /// Suma de los importes de los productos (sin las dudosas).
+  double get suma => lineas
+      .where((l) => !l.revisar && l.importe != null)
+      .fold<double>(0, (s, l) => s + l.importe!);
+
+  /// Diferencia entre el TOTAL y la suma (positiva si falta algo), o null
+  /// si no hay TOTAL.
+  double? get diferencia {
+    final t = total;
+    if (t == null) return null;
+    return ((t - suma) * 100).roundToDouble() / 100;
+  }
+
+  /// La suma cuadra con el TOTAL (con dos céntimos de margen).
+  bool get cuadra => (diferencia ?? 0).abs() <= 0.02;
+}
+
+/// Moneda por los símbolos del ticket.
+String _monedaDe(String texto) {
+  final t = texto.toLowerCase();
+  if (t.contains('£') || RegExp(r'\bgbp\b').hasMatch(t)) return 'GBP';
+  if (RegExp(r'\bchf\b').hasMatch(t)) return 'CHF';
+  if (t.contains(r'$') || RegExp(r'\busd\b').hasMatch(t)) return 'USD';
+  if (RegExp(r'\bpln\b|zł').hasMatch(t)) return 'PLN';
+  if (RegExp(r'\b(sek|dkk|nok)\b').hasMatch(t)) return 'SEK';
+  return 'EUR';
+}
+
+/// Primera fecha válida del ticket que no sea futura.
+Dia? _fechaDe(String texto, Dia? hoy, {required bool mesPrimero}) {
+  for (final m in _fechaTicket.allMatches(texto)) {
+    int a;
+    int b;
+    int anio;
+    if (m.group(4) != null) {
+      anio = int.parse(m.group(4)!);
+      b = int.parse(m.group(5)!);
+      a = int.parse(m.group(6)!);
+    } else {
+      a = int.parse(m.group(1)!);
+      b = int.parse(m.group(2)!);
+      anio = int.parse(m.group(3)!);
+      if (anio < 100) anio += 2000;
+      if (mesPrimero) (a, b) = (b, a);
+    }
+    if (b < 1 || b > 12 || a < 1 || a > 31) continue;
+    final fecha = DateTime(anio, b, a);
+    if (fecha.month != b) continue;
+    final dia = Dia.de(fecha);
+    if (hoy != null && dia.compareTo(hoy) > 0) continue;
+    return dia;
+  }
+  return null;
+}
+
 /// Interpreta el texto de un ticket: cada línea con su precio, destino y
 /// partida.
 ///
@@ -510,73 +683,176 @@ List<LineaTicket> leerTicket(
   String texto,
   Iterable<IngredienteBase> catalogo, {
   Map<String, Aprendido> aprendido = const {},
+}) => [...analizarTicket(texto, catalogo, aprendido: aprendido).lineas];
+
+/// Lee un ticket entero en cualquier idioma de escritura latina.
+///
+/// Cada renglón se clasifica: producto (con unidades, peso, precio y
+/// descuento), dato del ticket (tienda, NIF, pago, IVA, totales…) o dudoso
+/// para revisar. Los productos de un ticket extranjero se pasan al español
+/// con el vocabulario de alimentos, guardando el texto original. Se lee
+/// también el TOTAL (para comprobar la suma), la fecha de compra y la
+/// moneda.
+///
+/// Args:
+///   texto: texto leído del ticket, una línea por renglón.
+///   catalogo: ingredientes base.
+///   aprendido: correcciones por [claveTicket].
+///   hoy: día de hoy, para descartar fechas futuras.
+///
+/// Returns:
+///   El ticket leído.
+TicketLeido analizarTicket(
+  String texto,
+  Iterable<IngredienteBase> catalogo, {
+  Map<String, Aprendido> aprendido = const {},
+  Dia? hoy,
 }) {
+  final idioma = detectarIdioma(texto).idioma;
+  final moneda = _monedaDe(texto);
   final lineas = <LineaTicket>[];
   final dudosas = <LineaTicket>[];
+  final datos = <String>[];
+  double? total;
+  String? tienda;
   for (final bruta in texto.split('\n')) {
     final linea = bruta.trim();
     if (linea.isEmpty) continue;
-    final precio = _precioFinal.firstMatch(linea.toLowerCase());
-    final importe = precio == null
-        ? null
-        : double.parse(precio.group(1)!.replaceAll(',', '.'));
+    final minus = linea.toLowerCase();
+    final precio = _precioFinal.firstMatch(minus);
+    var importe = precio == null ? null : _importe(precio.group(2)!);
+    if (importe != null && precio!.group(1) == '-') importe = -importe;
     var nombre = precio == null
         ? linea
         : linea.substring(0, precio.start).trim();
-    if (!RegExp('[a-zA-ZñÑáéíóú]{2,}').hasMatch(nombre)) {
-      // Precio suelto: para el último producto sin precio.
-      final i = lineas.lastIndexWhere((l) => l.importe == null);
-      if (importe != null && i >= 0) {
-        lineas[i] = LineaTicket(
-          texto: lineas[i].texto,
-          importe: importe,
-          destino: lineas[i].destino,
-          categoria: lineas[i].categoria,
-          baseId: lineas[i].baseId,
-          unidades: lineas[i].unidades,
-        );
+    // Renglón de peso: su importe es el del producto de encima.
+    if (_renglonPeso.hasMatch(linea)) {
+      final i = lineas.length - 1;
+      if (i >= 0 && importe != null) {
+        lineas[i] = _conImporte(lineas[i], importe);
+      } else if (i < 0) {
+        datos.add(linea);
       }
       continue;
     }
-    final previo = aprendido[claveTicket(nombre)];
-    if (previo == null &&
-        (_noEsProductoTicket.hasMatch(linea) ||
-            clasificarProducto(nombre).$1 == DestinoLinea.ninguno)) {
-      dudosas.add(
-        LineaTicket(
-          texto: linea,
-          importe: null,
-          destino: DestinoLinea.ninguno,
-          categoria: CategoriaGasto.otros,
-          revisar: true,
-        ),
+    if (!RegExp('[a-zA-ZñÑáéíóúÀ-ÿ]{2,}').hasMatch(nombre)) {
+      // Precio suelto: para el último producto sin precio.
+      final i = lineas.lastIndexWhere((l) => l.importe == null);
+      if (importe != null && i >= 0) {
+        lineas[i] = _conImporte(lineas[i], importe);
+      } else {
+        datos.add(linea);
+      }
+      continue;
+    }
+    // Descuento: se resta del producto de encima.
+    if (_esDescuento.hasMatch(nombre) && importe != null && lineas.isNotEmpty) {
+      final anterior = lineas.last;
+      final rebaja = -importe.abs();
+      lineas[lineas.length - 1] = _conImporte(
+        anterior,
+        ((anterior.importe ?? 0) + rebaja) < 0
+            ? anterior.importe
+            : (anterior.importe ?? 0) + rebaja,
       );
       continue;
     }
+    if (_esTotal.hasMatch(nombre) && importe != null) {
+      total ??= importe;
+      datos.add(linea);
+      continue;
+    }
+    final previo = aprendido[claveTicket(nombre)];
+    final traducida = traducirLinea(nombre, idioma);
+    final enEspanol = traducida.texto;
+    if (previo == null &&
+        (_noEsProductoTicket.hasMatch(linea) ||
+            clasificarProducto(nombre).$1 == DestinoLinea.ninguno)) {
+      // Antes del primer producto, el primer renglón con letras es la
+      // tienda.
+      if (lineas.isEmpty && tienda == null && !RegExp(r'\d').hasMatch(linea)) {
+        tienda = linea;
+      }
+      datos.add(linea);
+      continue;
+    }
+    if (lineas.isEmpty &&
+        tienda == null &&
+        importe == null &&
+        !RegExp(r'\d').hasMatch(linea) &&
+        reconocerIngrediente(enEspanol, catalogo) == null) {
+      // Cabecera sin precio antes de cualquier producto: la tienda.
+      tienda = linea;
+      datos.add(linea);
+      continue;
+    }
     var unidades = 1;
-    if (_unidadesDelante.firstMatch(nombre) case final m?) {
+    var nombreEs = enEspanol;
+    if (_unidadesDelante.firstMatch(nombreEs) case final m?) {
       unidades = int.parse(m.group(1)!);
+      nombreEs = nombreEs.substring(m.end).trim();
+    }
+    if (_unidadesDelante.firstMatch(nombre) case final m?) {
       nombre = nombre.substring(m.end).trim();
     }
-    final baseId = reconocerIngrediente(nombre, catalogo);
+    final baseId = reconocerIngrediente(nombreEs, catalogo);
     final (destino, categoria) = previo == null
-        ? clasificarProducto(nombre, baseId: baseId)
+        ? clasificarProducto(nombreEs, baseId: baseId)
         : (previo.destino, previo.categoria);
     // Lo que la casa ya dijo que no es un producto, no se vuelve a enseñar.
     if (destino == DestinoLinea.ninguno) continue;
-    lineas.add(
-      LineaTicket(
-        texto: nombre,
-        importe: importe,
-        destino: destino,
-        categoria: categoria,
-        baseId: destino == DestinoLinea.gasto ? baseId : null,
-        unidades: unidades < 1 ? 1 : unidades,
-      ),
+    final producto = LineaTicket(
+      texto: nombreEs,
+      importe: importe,
+      destino: destino,
+      categoria: categoria,
+      baseId: destino == DestinoLinea.gasto ? baseId : null,
+      unidades: unidades < 1 ? 1 : unidades,
+      original: nombreEs == nombre ? null : nombre,
     );
+    // Sin nada reconocible en un ticket extranjero: a revisar, nunca
+    // inventado ni perdido.
+    if (idioma != Idioma.es &&
+        baseId == null &&
+        previo == null &&
+        traducida.sinTraducir > 0 &&
+        !traducida.traducida) {
+      dudosas.add(_aRevisar(producto));
+      continue;
+    }
+    lineas.add(producto);
   }
-  return [...lineas, ...dudosas];
+  return TicketLeido(
+    lineas: [...lineas, ...dudosas],
+    datos: datos,
+    idioma: idioma,
+    moneda: moneda,
+    total: total,
+    fecha: _fechaDe(texto, hoy, mesPrimero: moneda == 'USD'),
+    tienda: tienda,
+  );
 }
+
+LineaTicket _conImporte(LineaTicket l, double? importe) => LineaTicket(
+  texto: l.texto,
+  importe: importe,
+  destino: l.destino,
+  categoria: l.categoria,
+  baseId: l.baseId,
+  unidades: l.unidades,
+  revisar: l.revisar,
+  original: l.original,
+);
+
+LineaTicket _aRevisar(LineaTicket l) => LineaTicket(
+  texto: l.texto,
+  importe: l.importe,
+  destino: DestinoLinea.ninguno,
+  categoria: l.categoria,
+  unidades: l.unidades,
+  revisar: true,
+  original: l.original,
+);
 
 /// Tipo de movimiento de gasto.
 enum TipoGasto {

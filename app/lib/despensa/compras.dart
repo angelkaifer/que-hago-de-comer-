@@ -27,12 +27,36 @@ Dia _hoy(WidgetRef ref) => Dia.de(ref.read(relojProvider).ahora());
 ///   texto: texto del ticket.
 ///
 /// Returns:
-///   Las líneas de producto para revisar.
-Future<List<LineaTicket>> interpretarTicket(WidgetRef ref, String texto) async {
+///   El ticket leído: productos, datos aparte, total, fecha y moneda.
+Future<TicketLeido> interpretarTicket(WidgetRef ref, String texto) async {
   final compras = ref.read(repositorioComprasProvider);
   final catalogo = await ref.read(ingredientesBaseProvider.future);
-  return leerTicket(texto, catalogo, aprendido: await compras.aprendido());
+  return analizarTicket(
+    texto,
+    catalogo,
+    aprendido: await compras.aprendido(),
+    hoy: _hoy(ref),
+  );
 }
+
+/// Días hacia atrás que se aceptan como fecha de compra del ticket.
+const diasFechaTicket = 90;
+
+/// Día al que se apunta el gasto: el del ticket si es reciente; si no,
+/// hoy.
+///
+/// Args:
+///   fecha: fecha impresa en el ticket.
+///   hoy: día de hoy.
+///
+/// Returns:
+///   El día del gasto.
+Dia diaDelGasto(Dia? fecha, Dia hoy) =>
+    fecha != null &&
+        fecha.compareTo(hoy) <= 0 &&
+        hoy.diasDesde(fecha) <= diasFechaTicket
+    ? fecha
+    : hoy;
 
 /// Guarda un ticket revisado: gasto, correcciones y entradas a la despensa.
 ///
@@ -40,14 +64,19 @@ Future<List<LineaTicket>> interpretarTicket(WidgetRef ref, String texto) async {
 ///   ref: acceso a los proveedores.
 ///   originales: líneas como se propusieron.
 ///   revisadas: líneas tras las correcciones de la persona.
+///   fecha: fecha de compra del ticket, si se leyó.
+///   enEuros: los importes son en euros; si no, no se suman al gasto (la
+///     compra sí entra en la despensa).
 ///
 /// Returns:
 ///   Euros apuntados como gasto.
 Future<double> guardarTicket(
   WidgetRef ref,
   List<LineaTicket> originales,
-  List<LineaTicket> revisadas,
-) async {
+  List<LineaTicket> revisadas, {
+  Dia? fecha,
+  bool enEuros = true,
+}) async {
   final compras = ref.read(repositorioComprasProvider);
   for (var i = 0; i < revisadas.length; i++) {
     final (o, r) = (originales[i], revisadas[i]);
@@ -56,7 +85,9 @@ Future<double> guardarTicket(
     }
   }
   final hoy = _hoy(ref);
-  final gastos = gastosDeTicket(revisadas, hoy);
+  final gastos = enEuros
+      ? gastosDeTicket(revisadas, diaDelGasto(fecha, hoy))
+      : const <Gasto>[];
   await compras.anotarGastos(gastos);
   final comida = [
     for (final l in revisadas)

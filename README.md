@@ -33,3 +33,11 @@ flutter analyze --fatal-infos         # análisis estricto
 ## Licencia
 
 [EUPL-1.2](LICENSE).
+
+### Datos de terceros
+
+El vocabulario de alimentos en otros idiomas
+(`packages/nucleo/lib/src/importacion/vocabulario_alimentos.dart`) deriva de la
+taxonomía de ingredientes de [Open Food Facts](https://world.openfoodfacts.org)
+y se publica bajo la [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+Se regenera con `python3 tool/vocabulario_off.py ingredients.txt`.
