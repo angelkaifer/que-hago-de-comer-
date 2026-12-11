@@ -142,7 +142,9 @@ void main() {
     expect(find.text('Lentejas estofadas'), findsOneWidget);
   });
 
-  testWidgets('por defecto comen los de la última vez', (tester) async {
+  testWidgets('por defecto comen los habituales, no los de la última vez', (
+    tester,
+  ) async {
     final db = BaseDatos(NativeDatabase.memory());
     await tester.runAsync(() async {
       await sembrar(db);
@@ -160,10 +162,6 @@ void main() {
     );
     await abrir(tester, hoy, base: db);
 
-    bool marcado(String nombre) => tester
-        .widget<FilterChip>(find.widgetWithText(FilterChip, nombre))
-        .selected;
-    expect(marcado('Carmen'), isTrue);
-    expect(marcado('Lucía'), isFalse);
+    expect(find.text('Ideas para Carmen y Lucía'), findsOneWidget);
   });
 }

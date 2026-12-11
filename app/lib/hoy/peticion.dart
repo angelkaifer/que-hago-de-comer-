@@ -5,22 +5,34 @@ import 'package:nucleo/nucleo.dart';
 import '../comun/reloj.dart';
 import '../datos/consultas.dart';
 
-/// Lo que se elige en Hoy antes de pedir propuestas.
+/// Lo que se elige antes de pedir propuestas o de cocinar.
+///
+/// El momento y el tiempo se eligen en Hoy; quién come se elige en la ficha
+/// de cada receta («¿Para quién?») y vale para ese día y ese momento.
 @immutable
 class PeticionPropuestas {
   /// Crea una petición.
   ///
   /// Args:
   ///   momento: comida o cena; null sigue la hora (corte 17:00).
-  ///   presentes: quienes comen; null significa todos los activos.
+  ///   presentes: quienes comen; null significa los habituales.
+  ///   presentesPara: día y momento para los que se eligieron los presentes.
   ///   minutos: tiempo disponible; null sin límite.
-  const PeticionPropuestas({this.momento, this.presentes, this.minutos});
+  const PeticionPropuestas({
+    this.momento,
+    this.presentes,
+    this.presentesPara,
+    this.minutos,
+  });
 
   /// Momento elegido a mano, o null.
   final Momento? momento;
 
-  /// Comensales marcados, o null si no se ha tocado (todos).
+  /// Comensales marcados, o null si no se ha tocado (los habituales).
   final Set<int>? presentes;
+
+  /// Día y momento a los que se refiere [presentes].
+  final (Dia, Momento)? presentesPara;
 
   /// Minutos disponibles, o null.
   final int? minutos;
@@ -37,24 +49,42 @@ class PeticionPropuestas {
   /// Presentes efectivos.
   ///
   /// Args:
-  ///   activos: comensales activos.
-  ///   ultimaVez: quienes comieron la última vez en este momento (HU-09).
+  ///   todos: todos los comensales registrados, habituales o no.
+  ///   para: día y momento de ahora.
   ///
   /// Returns:
-  ///   Los marcados que siguen activos; si no se ha tocado, los de la última
-  ///   vez que sigan activos o, si no hay, todos.
-  Set<int> presentesEntre(List<Comensal> activos, {Set<int>? ultimaVez}) {
-    final ids = {for (final c in activos) c.id};
-    final anteriores = ultimaVez?.intersection(ids) ?? const <int>{};
-    return presentes?.intersection(ids) ??
-        (anteriores.isEmpty ? ids : anteriores);
+  ///   Los marcados para ese día y momento que sigan registrados; si no se
+  ///   ha elegido nada para ellos, quienes comen en casa habitualmente.
+  Set<int> presentesEntre(List<Comensal> todos, (Dia, Momento) para) {
+    final ids = {for (final c in todos) c.id};
+    if (presentes case final marcados? when presentesPara == para) {
+      return marcados.intersection(ids);
+    }
+    return {
+      for (final c in todos)
+        if (c.activo) c.id,
+    };
   }
+
+  /// Copia con otros valores.
+  PeticionPropuestas _con({
+    Momento? momento,
+    Set<int>? presentes,
+    (Dia, Momento)? presentesPara,
+    int? minutos,
+    bool sinLimite = false,
+  }) => PeticionPropuestas(
+    momento: momento ?? this.momento,
+    presentes: presentes ?? this.presentes,
+    presentesPara: presentesPara ?? this.presentesPara,
+    minutos: sinLimite ? null : (minutos ?? this.minutos),
+  );
 }
 
 /// Opciones de tiempo que ofrece Hoy; null es «sin límite».
 const opcionesMinutos = <int?>[20, 40, 60, null];
 
-/// Estado de Hoy: momento, quién come y tiempo disponible.
+/// Estado de la petición: momento, quién come y tiempo disponible.
 class PeticionControlador extends Notifier<PeticionPropuestas> {
   @override
   PeticionPropuestas build() => const PeticionPropuestas();
@@ -63,36 +93,34 @@ class PeticionControlador extends Notifier<PeticionPropuestas> {
   ///
   /// Args:
   ///   momento: comida o cena.
-  void elegirMomento(Momento momento) => state = PeticionPropuestas(
-    momento: momento,
-    presentes: state.presentes,
-    minutos: state.minutos,
-  );
+  void elegirMomento(Momento momento) => state = state._con(momento: momento);
+
+  /// Fija quién come en un día y momento.
+  ///
+  /// Args:
+  ///   marcados: comensales que comen.
+  ///   para: día y momento de la elección.
+  void fijarPresentes(Set<int> marcados, (Dia, Momento) para) =>
+      state = state._con(presentes: {...marcados}, presentesPara: para);
 
   /// Marca o desmarca a un comensal.
   ///
   /// Args:
   ///   id: comensal.
   ///   marcados: presentes que se ven ahora en pantalla.
-  void alternar(int id, Set<int> marcados) {
+  ///   para: día y momento de la elección.
+  void alternar(int id, Set<int> marcados, (Dia, Momento) para) {
     final actuales = {...marcados};
     if (!actuales.remove(id)) actuales.add(id);
-    state = PeticionPropuestas(
-      momento: state.momento,
-      presentes: actuales,
-      minutos: state.minutos,
-    );
+    fijarPresentes(actuales, para);
   }
 
   /// Fija el tiempo disponible.
   ///
   /// Args:
   ///   minutos: minutos, o null sin límite.
-  void elegirMinutos(int? minutos) => state = PeticionPropuestas(
-    momento: state.momento,
-    presentes: state.presentes,
-    minutos: minutos,
-  );
+  void elegirMinutos(int? minutos) =>
+      state = state._con(minutos: minutos, sinLimite: minutos == null);
 }
 
 /// Proveedor de la petición en curso.
@@ -101,17 +129,17 @@ final peticionProvider =
       PeticionControlador.new,
     );
 
-/// Quienes comen ahora: lo marcado en Hoy o, por defecto, los de la última
-/// vez en ese momento.
+/// Día y momento de ahora, según la hora y el momento elegido en Hoy.
+final ahoraParaProvider = Provider<(Dia, Momento)>((ref) {
+  final ahora = ref.watch(relojProvider).ahora();
+  return (Dia.de(ahora), ref.watch(peticionProvider).momentoEn(ahora));
+});
+
+/// Quienes comen ahora: lo elegido en «¿Para quién?» para este día y
+/// momento o, si no se ha elegido, quienes comen en casa habitualmente.
 final presentesProvider = Provider<Set<int>>((ref) {
-  final activos = ref.watch(comensalesProvider).value ?? const <Comensal>[];
-  final momento = ref
-      .watch(peticionProvider)
-      .momentoEn(ref.watch(relojProvider).ahora());
-  final ultima = (ref.watch(historialProvider(30)).value ?? const [])
-      .where((c) => c.comida.momento == momento)
-      .firstOrNull;
+  final todos = ref.watch(comensalesTodosProvider).value ?? const <Comensal>[];
   return ref
       .watch(peticionProvider)
-      .presentesEntre(activos, ultimaVez: ultima?.comida.comensales);
+      .presentesEntre(todos, ref.watch(ahoraParaProvider));
 });

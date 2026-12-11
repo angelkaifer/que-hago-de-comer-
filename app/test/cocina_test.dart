@@ -1,7 +1,9 @@
 import 'package:datos/datos.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
+import 'package:que_hago_de_comer/cocina/fin_cocina.dart';
 import 'package:que_hago_de_comer/cocina/voz.dart';
 
 import 'ayudantes.dart';
@@ -34,8 +36,9 @@ void main() {
 
     expect(find.text('55\u00a0min'), findsOneWidget);
     expect(find.text('Contiene apio'), findsOneWidget);
-    await buscar(tester, find.text('Hoy coméis 2'));
-    expect(find.text('Hoy coméis 2'), findsOneWidget);
+    await buscar(tester, find.text('2 comensales'));
+    expect(find.text('¿Para quién?'), findsOneWidget);
+    expect(find.text('2 comensales'), findsOneWidget);
 
     await buscar(tester, find.text('lentejas pardinas'));
     await tocar(tester, find.text('lentejas pardinas'));
@@ -143,6 +146,21 @@ void main() {
     expect(dificultad, contains('[1]'));
   });
 
+  test('«Recuerda» vuelve cada vez más espaciado si no se oculta', () async {
+    final db = BaseDatos(NativeDatabase.memory());
+    addTearDown(db.close);
+    final ajustes = RepositorioAjustesSql(db);
+    final veces = [
+      for (var v = 1; v <= 9; v++)
+        if (await tocaRecuerdaGuardar(ajustes)) v,
+    ];
+    expect(veces, [1, 2, 4, 8]);
+    await ajustes.escribir(claveRecuerdaOculto, '1');
+    for (var v = 10; v <= 40; v++) {
+      expect(await tocaRecuerdaGuardar(ajustes), isFalse);
+    }
+  });
+
   testWidgets('«No volver a mostrar» oculta «Recuerda» la próxima vez', (
     tester,
   ) async {
@@ -158,8 +176,29 @@ void main() {
     }
 
     await cocinarHastaElFinal();
-    await tocar(tester, find.text('No volver a mostrar'));
+    await tocar(tester, find.text('No volver a mostrarlo nunca'));
+    await tocar(tester, find.text('Entendido'));
     expect(find.text('¡Listo! Buen provecho'), findsOneWidget);
+
+    // «Otro…»: lo escrito se guarda en la nota de la casa.
+    await tocar(tester, find.text('Otro…'));
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Menos ajo',
+    );
+    await tocar(tester, find.text('Guardar'));
+    await esperarA(tester, find.text('Anotado en la nota: «Menos ajo»'));
+    await buscar(tester, find.text('Anotado en la nota: «Menos ajo»'));
+    expect(find.text('Anotado en la nota: «Menos ajo»'), findsOneWidget);
+    final receta = await tester.runAsync(
+      () async => (await RepositorioRecetasSql(
+        db,
+      ).todas()).firstWhere((r) => r.titulo == 'Lentejas estofadas'),
+    );
+    expect(ultimaAnotacion(receta!.nota), 'Menos ajo');
     expect(
       await tester.runAsync(
         () => RepositorioAjustesSql(db).leer('recuerda_guardar_oculto'),
@@ -171,22 +210,28 @@ void main() {
     expect(find.text('Dame tres ideas'), findsOneWidget);
   });
 
-  testWidgets('sin nadie marcado, pregunta quién come antes de apuntar', (
+  testWidgets('sin nadie marcado en «¿Para quién?» no deja apuntar', (
     tester,
   ) async {
     final db = await abrir(tester, hoy, comensales: familia);
-    await tocar(tester, find.widgetWithText(FilterChip, 'Carmen'));
-    await tocar(tester, find.widgetWithText(FilterChip, 'Lucía'));
     await abrirLentejas(tester);
+    await tocar(tester, find.text('Carmen'));
+    await tocar(tester, find.text('Lucía'));
+    expect(find.text('Nadie marcado'), findsOneWidget);
 
     await tocar(tester, find.text('Apuntar como comida de hoy'));
-    expect(find.text('¿Quién come?'), findsWidgets);
-    await tocar(tester, find.text('Listo'));
+    expect(find.text('Para empezar, elige para quién es.'), findsWidgets);
+    await tocar(tester, find.text('Empezar a cocinar'));
+    expect(find.text('Para empezar, elige para quién es.'), findsWidgets);
+    expect(find.text('Antes de empezar'), findsNothing);
+
+    await tocar(tester, find.text('Carmen'));
+    await tocar(tester, find.text('Apuntar como comida de hoy'));
     await esperarA(tester, find.text('Deshacer'));
     final comida = await tester.runAsync(
       () => RepositorioComidasSql(db).en(Dia.de(hoy), Momento.comida),
     );
-    expect(comida!.comensales, hasLength(2));
+    expect(comida!.comensales, hasLength(1));
   });
 
   testWidgets('sin comensales registrados lo dice y ofrece añadir', (

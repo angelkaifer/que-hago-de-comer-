@@ -107,7 +107,8 @@ class _Formulario extends ConsumerWidget {
     final control = ref.read(peticionProvider.notifier);
     final presentes = ref.watch(presentesProvider);
     final sencillo = ref.watch(modoSencilloProvider).value ?? false;
-    final conAlergias = comensales.where(
+    final todos = ref.watch(comensalesTodosProvider).value ?? comensales;
+    final conAlergias = todos.where(
       (c) => presentes.contains(c.id) && c.tieneAlergias,
     );
     return Column(
@@ -125,19 +126,21 @@ class _Formulario extends ConsumerWidget {
           selected: {peticion.momentoEn(ahora)},
           onSelectionChanged: (s) => control.elegirMomento(s.single),
         ),
-        TituloBloque(textos.quienCome),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final c in comensales)
-              FilterChip(
-                label: Text(c.nombre),
-                selected: presentes.contains(c.id),
-                onSelected: (_) => control.alternar(c.id, presentes),
+        // Quién come se elige solo en «¿Para quién?» de cada receta; aquí
+        // se recuerda para quién son las ideas.
+        if (presentes.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Text(
+              textos.ideasPara(
+                unirLista([
+                  for (final c in todos)
+                    if (presentes.contains(c.id)) c.nombre,
+                ], textos.y),
               ),
-          ],
-        ),
+              style: tema.textTheme.titleSmall,
+            ),
+          ),
         for (final c in conAlergias)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -149,7 +152,7 @@ class _Formulario extends ConsumerWidget {
             ),
           ),
         if (!sencillo &&
-            comensales.any(
+            todos.any(
               (c) =>
                   presentes.contains(c.id) &&
                   c.dietas.any((d) => d.flexibilidad == Flexibilidad.flexible),

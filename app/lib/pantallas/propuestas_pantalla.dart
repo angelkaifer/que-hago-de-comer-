@@ -43,7 +43,7 @@ class _PropuestasState extends ConsumerState<PropuestasPantalla> {
   Future<ResultadoPropuestas> _pedir() async {
     if (!_preparado) {
       final peticion = ref.read(peticionProvider);
-      _comensales = await ref.read(comensalesProvider.future);
+      _comensales = await ref.read(comensalesTodosProvider.future);
       await ref.read(variedadProvider.future);
       _momento = peticion.momentoEn(ref.read(relojProvider).ahora());
       _presentes = ref.read(presentesProvider);

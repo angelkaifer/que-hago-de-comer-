@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:datos/datos.dart' show RepositorioAjustesSql;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +18,27 @@ import 'temporizadores.dart';
 /// Ajuste: «1» si se pidió no volver a mostrar «Recuerda» al terminar.
 const claveRecuerdaOculto = 'recuerda_guardar_oculto';
 
+/// Ajuste: veces que se ha terminado de cocinar (para espaciar «Recuerda»).
+const claveRecuerdaVeces = 'recuerda_guardar_veces';
+
+/// Decide si «Recuerda» sale al terminar esta vez y cuenta la vez.
+///
+/// Solo deja de salir para siempre si se marcó «No volver a mostrarlo
+/// nunca»; si no, vuelve cada vez más espaciado ([tocaRecordar]).
+///
+/// Args:
+///   ajustes: repositorio de ajustes.
+///
+/// Returns:
+///   true si toca mostrarlo.
+Future<bool> tocaRecuerdaGuardar(RepositorioAjustesSql ajustes) async {
+  if (await ajustes.leer(claveRecuerdaOculto) == '1') return false;
+  final vez =
+      (int.tryParse(await ajustes.leer(claveRecuerdaVeces) ?? '') ?? 0) + 1;
+  await ajustes.escribir(claveRecuerdaVeces, '$vez');
+  return tocaRecordar(vez);
+}
+
 /// Ajuste: dificultad percibida por receta (JSON id → lista de 1..3).
 const claveDificultad = 'dificultad_recetas';
 
@@ -25,7 +47,7 @@ const claveDificultad = 'dificultad_recetas';
 /// Solo informa: no pregunta si ha sobrado (quien acaba de cocinar va a
 /// comer o a recoger). Lo que se guarde se anota más tarde, en el
 /// «¿qué tal?».
-class RecuerdaGuardar extends ConsumerWidget {
+class RecuerdaGuardar extends ConsumerStatefulWidget {
   /// Crea la tarjeta.
   ///
   /// Args:
@@ -44,11 +66,27 @@ class RecuerdaGuardar extends ConsumerWidget {
   final VoidCallback alTerminar;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RecuerdaGuardar> createState() => _RecuerdaGuardarEstado();
+}
+
+class _RecuerdaGuardarEstado extends ConsumerState<RecuerdaGuardar> {
+  bool _nunca = false;
+
+  Future<void> _entendido() async {
+    if (_nunca) {
+      await ref
+          .read(repositorioAjustesProvider)
+          .escribir(claveRecuerdaOculto, '1');
+    }
+    widget.alTerminar();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final textos = Textos.of(context);
     final tema = Theme.of(context);
     const c = Paleta.oscuro;
-    final tipo = conservacionDe(receta);
+    final tipo = conservacionDe(widget.receta);
     final consejos = [
       if (tipo == TipoConservacion.ensalada)
         textos.consejoEnsalada
@@ -110,19 +148,21 @@ class RecuerdaGuardar extends ConsumerWidget {
         ),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-          onPressed: alTerminar,
+          onPressed: _entendido,
           child: Text(textos.entendido),
         ),
-        TextButton(
-          onPressed: () async {
-            await ref
-                .read(repositorioAjustesProvider)
-                .escribir(claveRecuerdaOculto, '1');
-            alTerminar();
-          },
-          child: Text(
+        // Solo la casilla lo oculta para siempre: un toque rápido en
+        // «Entendido» no basta, y volverá cada vez más espaciado.
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: _nunca,
+          onChanged: (v) => setState(() => _nunca = v ?? false),
+          title: Text(
             textos.noVolverAMostrar,
-            style: tema.textTheme.bodySmall?.copyWith(color: c.textoSecundario),
+            style: tema.textTheme.bodyMedium?.copyWith(
+              color: c.textoSecundario,
+            ),
           ),
         ),
       ],

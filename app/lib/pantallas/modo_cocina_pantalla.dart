@@ -223,8 +223,8 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
   void _terminar(Receta receta, PlanCocina? plan) {
     setState(() => _terminado = true);
     unawaited(
-      ref.read(repositorioAjustesProvider).leer(claveRecuerdaOculto).then((v) {
-        if (mounted && v != '1') setState(() => _recordando = true);
+      tocaRecuerdaGuardar(ref.read(repositorioAjustesProvider)).then((si) {
+        if (mounted && si) setState(() => _recordando = true);
       }),
     );
     unawaited(ref.read(queTalProvider.notifier).programar(receta));
@@ -790,6 +790,26 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
     ref.invalidate(recetaProvider(receta.id));
   }
 
+  /// Cambios rápidos de un toque para la próxima vez.
+  List<String> _rapidas(Textos textos) => [
+    textos.notaMenosSal,
+    textos.notaMasSal,
+    textos.notaMasTiempo,
+    textos.notaMenosTiempo,
+  ];
+
+  /// «Otro…»: un cambio escrito (o dictado con el teclado) que se guarda
+  /// tal cual en la nota de la casa; no hace falta interpretarlo.
+  Future<void> _anotarOtro(Receta receta) async {
+    final texto = await showDialog<String>(
+      context: context,
+      builder: (context) => const _DialogoCambio(),
+    );
+    final limpio = texto?.trim() ?? '';
+    if (limpio.isEmpty || !mounted) return;
+    await _anotar(receta, limpio);
+  }
+
   Widget _fin(BuildContext context, Receta receta) {
     final textos = Textos.of(context);
     final tema = Theme.of(context);
@@ -835,12 +855,7 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  for (final nota in [
-                    textos.notaMenosSal,
-                    textos.notaMasSal,
-                    textos.notaMasTiempo,
-                    textos.notaMenosTiempo,
-                  ])
+                  for (final nota in _rapidas(textos))
                     FilterChip(
                       label: Text(nota),
                       selected: _notas.contains(nota),
@@ -848,8 +863,25 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
                           ? null
                           : (_) => _anotar(receta, nota),
                     ),
+                  ActionChip(
+                    avatar: const Icon(Icons.edit_outlined, size: 18),
+                    label: Text(textos.notaOtro),
+                    onPressed: () => _anotarOtro(receta),
+                  ),
                 ],
               ),
+              for (final nota in _notas.where(
+                (n) => !_rapidas(textos).contains(n),
+              ))
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    textos.anotadoEnNota(nota),
+                    style: tema.textTheme.bodyMedium?.copyWith(
+                      color: c.positivo,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -869,6 +901,51 @@ class _ModoCocinaEstado extends ConsumerState<ModoCocinaPantalla> {
           // Tras cocinar no tiene sentido volver a la receta: al inicio.
           onPressed: () => context.go('/hoy'),
           child: Text(textos.volverInicio),
+        ),
+      ],
+    );
+  }
+}
+
+/// Diálogo de «Otro…»: dueño de su campo de texto, que se libera cuando
+/// el diálogo termina de cerrarse.
+class _DialogoCambio extends StatefulWidget {
+  const _DialogoCambio();
+
+  @override
+  State<_DialogoCambio> createState() => _DialogoCambioEstado();
+}
+
+class _DialogoCambioEstado extends State<_DialogoCambio> {
+  final _control = TextEditingController();
+
+  @override
+  void dispose() {
+    _control.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textos = Textos.of(context);
+    return AlertDialog(
+      title: Text(textos.notaOtroTitulo),
+      content: TextField(
+        controller: _control,
+        autofocus: true,
+        maxLength: 120,
+        textCapitalization: TextCapitalization.sentences,
+        decoration: InputDecoration(helperText: textos.notaOtroAyuda),
+        onSubmitted: (t) => Navigator.pop(context, t),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(textos.cancelar),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _control.text),
+          child: Text(textos.guardar),
         ),
       ],
     );

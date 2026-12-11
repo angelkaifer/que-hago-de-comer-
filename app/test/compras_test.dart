@@ -31,6 +31,10 @@ void main() {
     );
     expect(find.text('LECHE ENT 1L'), findsOneWidget);
     expect(find.text('TOTAL'), findsNothing);
+    // El total no se pierde: queda aparte, para revisar, sin contar.
+    await buscar(tester, find.text('TOTAL 8,65'));
+    expect(find.text('TOTAL 8,65'), findsOneWidget);
+    expect(find.textContaining('Revisar: no parecen productos'), findsOne);
     expect(find.text('Droguería (no cuenta)'), findsOneWidget);
     expect(find.text('Gasto de comida: 5,45\u00a0€'), findsOneWidget);
 
@@ -102,7 +106,7 @@ void main() {
     );
 
     await tocar(tester, find.text('leche'));
-    await tocar(tester, find.byTooltip('Terminar compra'));
+    await tocar(tester, find.text('Terminar compra'));
     await esperarA(tester, find.text('1 artículo apuntado en la despensa.'));
     final (lista, despensa) = (await tester.runAsync(
       () async => (
@@ -138,6 +142,27 @@ void main() {
       'tomate',
     });
 
+    // Lo que no se reconoce va aparte, a «Sin sección», y se aprende.
+    await tester.enterText(find.byType(TextField), 'arroz turbo tres mil');
+    await tocar(tester, find.byTooltip('Añadir'));
+    await buscar(tester, find.text('turbo tres mil'));
+    expect(find.text('Sin sección'), findsOneWidget);
+    await tocar(tester, find.byTooltip('Elegir sección'));
+    await tocar(tester, find.text('Menaje de cocina').last);
+    await esperarA(tester, find.text('Menaje de cocina'));
+    expect(find.text('Sin sección'), findsNothing);
+    final aprendido = (await tester.runAsync(
+      () => RepositorioAjustesSql(db).leer('secciones_lista'),
+    ))!;
+    expect(aprendido, contains('menaje'));
+    for (final t in ['turbo tres mil', 'arroz']) {
+      await buscar(tester, find.text(t));
+      await tester.drag(find.text(t), const Offset(-500, 0));
+      await esperarA(tester, find.text('Artículo borrado de la lista.'));
+      await tester.pump(const Duration(seconds: 6));
+      await asentar(tester);
+    }
+
     // Derecha: a la despensa.
     await tester.drag(find.text('carne'), const Offset(500, 0));
     await esperarA(tester, find.text('1 artículo apuntado en la despensa.'));
@@ -161,16 +186,25 @@ void main() {
     await buscar(tester, find.text('leche'));
     await tocar(tester, find.text('leche'));
     expect(find.text('2 elegidos'), findsOneWidget);
-    await tocar(tester, find.byTooltip('Borrar de la lista'));
+    expect(find.text('Borrar seleccionados'), findsOneWidget);
+    await tocar(tester, find.text('Borrar seleccionados'));
     expect(find.text('¿Borrar estos 2 artículos de la lista?'), findsOneWidget);
     await tocar(tester, find.text('Borrar'));
     await esperarA(tester, find.text('2 artículos borrados de la lista.'));
+    // El aviso con «Deshacer» se cierra solo (antes se quedaba fijo).
+    await tester.pump(const Duration(seconds: 6));
+    await asentar(tester);
+    expect(find.text('2 artículos borrados de la lista.'), findsNothing);
 
     // Uno solo: sin confirmación.
     await buscar(tester, find.text('tomate'));
     await tocar(tester, find.text('tomate'));
-    await tocar(tester, find.byTooltip('Terminar compra'));
+    expect(find.text('Borrar seleccionado'), findsOneWidget);
+    await tocar(tester, find.text('Terminar compra'));
     await esperarA(tester, find.text('1 artículo apuntado en la despensa.'));
+    for (var i = 0; i < 50 && find.text('tomate').evaluate().isNotEmpty; i++) {
+      await asentar(tester);
+    }
     final (lista, despensa) = (await tester.runAsync(
       () async => (
         await RepositorioComprasSql(db).lista(),

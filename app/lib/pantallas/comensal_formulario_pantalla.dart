@@ -66,11 +66,12 @@ class _FormularioState extends ConsumerState<_Formulario> {
         activo: _activo,
         nivelCocina: _nivel,
       );
-      await ref.read(guardarComensalProvider).call(comensal);
+      final guardado = await ref.read(guardarComensalProvider).call(comensal);
       ref
         ..invalidate(comensalesProvider)
         ..invalidate(comensalesTodosProvider);
-      if (mounted) context.pop();
+      // Devuelve el id: «¿Para quién?» marca al recién creado.
+      if (mounted) context.pop(guardado.id);
     } on ErrorDominio catch (e) {
       setState(() => _error = e.mensaje);
     }

@@ -7,8 +7,8 @@ import 'package:nucleo/nucleo.dart';
 
 import '../cocina/apuntar.dart';
 import '../cocina/formato.dart';
-import '../cocina/opiniones.dart';
 import '../cocina/pantalla_encendida.dart';
+import '../cocina/para_quien.dart';
 import '../cocina/quien_come.dart';
 import '../comun/cargando.dart';
 import '../comun/reloj.dart';
@@ -54,6 +54,8 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
   bool _verPasos = false;
   NivelCocina? _nivel;
   final Set<int> _tachados = {};
+  final _paraQuien = GlobalKey();
+  bool _faltaQuien = false;
 
   @override
   void initState() {
@@ -91,8 +93,29 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
     return estado.probable.faltan(receta).toSet();
   }
 
+  /// Comprueba que hay alguien en «¿Para quién?»; si no, lo señala.
+  Future<bool> _hayQuien() async {
+    if (await asegurarQuienCome(context, ref)) return true;
+    if (!mounted) return false;
+    final familia = ref.read(comensalesTodosProvider).value ?? const [];
+    if (familia.isEmpty) return false;
+    setState(() {
+      _faltaQuien = true;
+      _verPasos = false;
+    });
+    _avisar(Textos.of(context).paraQuienError);
+    final grupo = _paraQuien.currentContext;
+    if (grupo != null && grupo.mounted) {
+      await Scrollable.ensureVisible(
+        grupo,
+        duration: const Duration(milliseconds: 300),
+      );
+    }
+    return false;
+  }
+
   Future<void> _apuntar() async {
-    if (!await asegurarQuienCome(context, ref)) return;
+    if (!await _hayQuien()) return;
     try {
       final apunte = await apuntarHoy(ref, widget.id);
       if (mounted) setState(() => _apunte = apunte);
@@ -102,6 +125,7 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
   }
 
   Future<void> _empezar(int raciones, NivelCocina nivel) async {
+    if (!await _hayQuien() || !mounted) return;
     final apunte = await context.push<Apunte>(
       '/receta/${widget.id}/cocinar',
       extra: DatosCocina(
@@ -133,6 +157,7 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
     final colores = Paleta.de(context);
     final receta = ref.watch(recetaProvider(widget.id)).value;
     final comen = ref.watch(presentesProvider).length;
+    if (_faltaQuien && comen > 0) _faltaQuien = false;
     final raciones =
         _raciones ??
         (receta == null ? 1 : (comen == 0 ? receta.raciones : comen));
@@ -178,13 +203,10 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: colores.borde),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: OpinionesComensales(receta: receta),
+                        ParaQuienAhora(
+                          key: _paraQuien,
+                          receta: receta,
+                          error: _faltaQuien,
                         ),
                         const SizedBox(height: 16),
                         SegmentedButton<bool>(

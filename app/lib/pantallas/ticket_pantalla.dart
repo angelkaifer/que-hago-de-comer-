@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -17,10 +19,14 @@ class TicketPantalla extends ConsumerStatefulWidget {
   ///
   /// Args:
   ///   texto: texto leído del ticket.
-  const TicketPantalla({required this.texto, super.key});
+  ///   foto: foto del ticket, para comparar al revisar.
+  const TicketPantalla({required this.texto, this.foto, super.key});
 
   /// Texto leído del ticket.
   final String texto;
+
+  /// Ruta de la foto del ticket, si la hay.
+  final String? foto;
 
   @override
   ConsumerState<TicketPantalla> createState() => _TicketPantallaState();
@@ -81,18 +87,43 @@ class _TicketPantallaState extends ConsumerState<TicketPantalla> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
                 Text(textos.revisarTicketAyuda),
+                if (widget.foto case final foto?)
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.receipt_long_outlined),
+                    title: Text(textos.verFotoTicket),
+                    children: [
+                      Image.file(
+                        File(foto),
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
+                    ],
+                  ),
                 if (_lineas.isEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 24),
                     child: Text(textos.ticketVacio),
                   ),
-                for (var i = 0; i < _lineas.length; i++)
+                for (var i = 0; i < _lineas.length; i++) ...[
+                  // Lo dudoso va al final, aparte: no cuenta si no se marca.
+                  if (originales[i].revisar &&
+                      (i == 0 || !originales[i - 1].revisar))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 24),
+                      child: Text(
+                        textos.ticketRevisar,
+                        style: tema.textTheme.titleSmall?.copyWith(
+                          color: tema.colorScheme.primary,
+                        ),
+                      ),
+                    ),
                   _Linea(
                     key: ValueKey(i),
                     linea: _lineas[i],
                     opciones: opciones,
                     cambiar: (l) => setState(() => _lineas[i] = l),
                   ),
+                ],
                 const SizedBox(height: 16),
                 Text(
                   textos.totalGasto(euros(_total)),
@@ -140,9 +171,13 @@ class _Linea extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  linea.texto,
+                  linea.unidades > 1
+                      ? '${linea.texto} × ${linea.unidades}'
+                      : linea.texto,
                   style: tema.textTheme.bodyLarge?.copyWith(
-                    decoration: cuenta ? null : TextDecoration.lineThrough,
+                    decoration: cuenta || linea.revisar
+                        ? null
+                        : TextDecoration.lineThrough,
                   ),
                 ),
                 DropdownButton<_Opcion>(

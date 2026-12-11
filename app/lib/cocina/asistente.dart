@@ -128,24 +128,30 @@ List<(PasoVisible, TareaPlan?)> pasosDelPlan(
             visibles[t.paso],
             criticosDe(t.paso, visibles[t.paso]),
             t.fase == faseAnterior ? null : (faseAnterior = t.fase),
+            // «Enciende el horno» pasó a un aviso en el paso justo.
+            sinHorno: t.paso == plan.hornoMovido,
           ),
           t,
         ),
   ];
 }
 
-PasoVisible _conFase(PasoVisible v, List<String> criticos, String? fase) =>
-    PasoVisible(
-      texto: v.texto,
-      fase: fase,
-      minutos: v.minutos,
-      fuego: v.fuego,
-      listoCuando: v.listoCuando,
-      porque: v.porque,
-      error: v.error,
-      mientras: v.mientras,
-      tecnica: v.tecnica,
-      higiene: v.higiene,
-      criticos: criticos,
-      ingredientes: v.ingredientes,
-    );
+PasoVisible _conFase(
+  PasoVisible v,
+  List<String> criticos,
+  String? fase, {
+  bool sinHorno = false,
+}) => PasoVisible(
+  texto: sinHorno ? sinEncenderHorno(v.texto) : v.texto,
+  fase: fase,
+  minutos: v.minutos,
+  fuego: v.fuego,
+  listoCuando: v.listoCuando,
+  porque: v.porque,
+  error: v.error,
+  mientras: v.mientras,
+  tecnica: v.tecnica,
+  higiene: v.higiene,
+  criticos: criticos,
+  ingredientes: v.ingredientes,
+);

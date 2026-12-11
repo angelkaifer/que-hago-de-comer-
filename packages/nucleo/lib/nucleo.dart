@@ -13,6 +13,7 @@ export 'src/aprendizaje/senal.dart';
 export 'src/aprendizaje/termometro.dart';
 export 'src/asistente/ordenes_voz.dart';
 export 'src/asistente/plan_cocina.dart';
+export 'src/asistente/recordatorio.dart';
 export 'src/asistente/seguridad_cocina.dart';
 export 'src/casos_uso/despensa.dart';
 export 'src/casos_uso/guardar.dart';

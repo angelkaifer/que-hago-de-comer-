@@ -118,6 +118,22 @@ class PreparacionVista extends ConsumerWidget {
                   style: tema.textTheme.headlineMedium,
                 ),
               ),
+              if (ultimaAnotacion(receta.nota) case final nota?) ...[
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.edit_note, color: c.acento),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        textos.ultimaVezAnotaste(nota),
+                        style: tema.textTheme.bodyLarge,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               if (ref.watch(alergiasMesaProvider) case final alergias
                   when alergias.isNotEmpty) ...[
                 const SizedBox(height: 12),
