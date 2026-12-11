@@ -1,8 +1,9 @@
 /// Restos: lo que sobra de la olla, con plazos prudentes y ahorro estimado.
 ///
 /// Principios: la app nunca dice que algo «está bien»; da un plazo fijo y
-/// prudente. Pescado, marisco y platos con huevo no se guardan ni se
-/// recomiendan como resto. Pasado el plazo, un resto no vuelve a proponerse
+/// prudente. Pescado, marisco y platos con huevo son sensibles: se pueden
+/// guardar con plazos más cortos, pero siempre con un aviso que recomienda
+/// cocinar la medida justa. Pasado el plazo, un resto no vuelve a proponerse
 /// y, si nadie dice nada en 2 días, se da por tirado. El ahorro solo cuenta
 /// lo que alguien confirmó que se comió.
 library;
@@ -14,35 +15,48 @@ import 'dia.dart';
 import 'error_dominio.dart';
 import 'facetas.dart';
 import 'grupo_plato.dart';
+import 'momento.dart';
 import 'receta.dart';
 
 /// Cómo se conserva un plato cocinado.
+///
+/// Plazos prudentes tomados de las guías oficiales (AESAN; USDA FSIS y
+/// FoodKeeper para días de nevera y congelador), siempre en el extremo
+/// corto del intervalo recomendado.
 enum TipoConservacion {
-  /// Guisos, legumbres, carne, verdura cocinada y pasta: 3 días en nevera.
+  /// Guisos, legumbres, carne, verdura cocinada y pasta: 3 días en nevera
+  /// (guía: 3-4), 90 congelado (guía: 2-6 meses).
   general(nevera: 3, congelador: 90),
 
-  /// Arroz cocinado: 1 día en nevera, recalentar una sola vez.
-  arroz(nevera: 1, congelador: 30),
+  /// Arroz cocinado: 3 días en nevera (guía: 4-6) si se enfrió en menos de
+  /// 1 hora; se recalienta una sola vez (Bacillus cereus, AESAN).
+  arroz(nevera: 3, congelador: 30),
 
-  /// Ensalada aliñada: solo el mismo día.
+  /// Ensalada aliñada: solo el mismo día; no se congela.
   ensalada(nevera: 0),
 
-  /// Pescado y marisco: no se guarda.
-  pescado(),
+  /// Pescado y marisco cocinados: alimento sensible, 2 días en nevera
+  /// (guía: 3-4) y 90 congelado (guía: 4-6 meses).
+  pescado(nevera: 2, congelador: 90, sensible: true),
 
-  /// Platos con huevo: no se guarda.
-  huevo();
+  /// Platos con huevo: alimento sensible, 3 días en nevera (guía: 3-4) y
+  /// 60 congelado (guía: 2-3 meses).
+  huevo(nevera: 3, congelador: 60, sensible: true);
 
-  const TipoConservacion({this.nevera, this.congelador});
+  const TipoConservacion({
+    required this.nevera,
+    this.congelador,
+    this.sensible = false,
+  });
 
-  /// Días en la nevera, o null si no se guarda.
-  final int? nevera;
+  /// Días en la nevera (0 = solo hoy).
+  final int nevera;
 
   /// Días en el congelador, o null si no se congela.
   final int? congelador;
 
-  /// Se puede guardar como resto.
-  bool get seGuarda => nevera != null;
+  /// Alimento más sensible: se avisa y se recomienda no guardar sobras.
+  final bool sensible;
 }
 
 /// Tipo de conservación de una receta, deducido de sus alérgenos y su
@@ -124,6 +138,7 @@ class Resto {
   ///   buscado: se cocinó de más a propósito («para mañana»).
   ///   estado: situación.
   ///   cerradoEl: día en que se comió o se tiró.
+  ///   comidoEn: comida o cena en que se comió, si se sabe.
   ///
   /// Throws:
   ///   ErrorDominio: si las raciones no son positivas o el plazo es anterior
@@ -138,6 +153,7 @@ class Resto {
     this.buscado = false,
     this.estado = EstadoResto.pendiente,
     this.cerradoEl,
+    this.comidoEn,
   }) {
     exigir(raciones > 0, 'Un resto necesita al menos media ración.');
     exigir(
@@ -173,6 +189,9 @@ class Resto {
   /// Día en que se cerró.
   final Dia? cerradoEl;
 
+  /// Comida o cena en que se comió (solo si [estado] es comido).
+  final Momento? comidoEn;
+
   /// Sigue pendiente y dentro de plazo.
   bool vigenteEn(Dia hoy) =>
       estado == EstadoResto.pendiente && hoy.compareTo(caducaEl) <= 0;
@@ -189,10 +208,11 @@ class Resto {
   /// Args:
   ///   estado: comido, tirado o tirado sin confirmar.
   ///   dia: día del cierre.
+  ///   momento: comida o cena en que se comió, si se comió.
   ///
   /// Returns:
   ///   El resto cerrado.
-  Resto cerrar(EstadoResto estado, Dia dia) {
+  Resto cerrar(EstadoResto estado, Dia dia, {Momento? momento}) {
     exigir(estado != EstadoResto.pendiente, 'Cerrar exige un estado final.');
     return Resto(
       id: id,
@@ -204,6 +224,7 @@ class Resto {
       buscado: buscado,
       estado: estado,
       cerradoEl: dia,
+      comidoEn: estado == EstadoResto.comido ? momento : null,
     );
   }
 }
@@ -222,8 +243,8 @@ class Resto {
 ///   El resto, o null si no sobró nada.
 ///
 /// Throws:
-///   ErrorDominio: si el plato no se debe guardar (pescado, marisco, huevo)
-///     o no admite ese lugar.
+///   ErrorDominio: si el plato no admite ese lugar (una ensalada no se
+///     congela).
 Resto? guardarResto({
   int id = 0,
   required Receta receta,
@@ -234,11 +255,6 @@ Resto? guardarResto({
 }) {
   if (cantidad == CantidadResto.nada) return null;
   final tipo = conservacionDe(receta);
-  exigir(
-    tipo.seGuarda,
-    'Por prudencia, el pescado, el marisco y los platos con huevo no se '
-    'guardan para otro día.',
-  );
   final dias = lugar == LugarResto.nevera ? tipo.nevera : tipo.congelador;
   exigir(dias != null, 'Este plato no se congela.');
   return Resto(

@@ -296,6 +296,9 @@ class Restos extends Table {
 
   /// AAAA-MM-DD.
   TextColumn get cerradoEl => text().nullable()();
+
+  /// Comida o cena en que se comió (esquema 8).
+  TextColumn get comidoEn => textEnum<Momento>().nullable()();
 }
 
 /// Respuestas a «¿ha sobrado?», también las de «nada» (esquema 5).

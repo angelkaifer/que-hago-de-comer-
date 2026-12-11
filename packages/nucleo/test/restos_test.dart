@@ -43,11 +43,12 @@ void main() {
         ),
         TipoConservacion.pescado,
       );
-      expect(TipoConservacion.pescado.seGuarda, isFalse);
-      expect(TipoConservacion.huevo.seGuarda, isFalse);
+      expect(TipoConservacion.pescado.sensible, isTrue);
+      expect(TipoConservacion.huevo.sensible, isTrue);
+      expect(TipoConservacion.general.sensible, isFalse);
     });
 
-    test('plazos fijos: 3 días en nevera, 1 el arroz, 90 congelado', () {
+    test('plazos fijos: 3 días en nevera, también el arroz; 90 congelado', () {
       final lentejas = guardarResto(
         receta: _receta(),
         cantidad: CantidadResto.unaODos,
@@ -62,7 +63,7 @@ void main() {
         lugar: LugarResto.nevera,
         hoy: martes,
       )!;
-      expect(arroz.caducaEl, Dia.parse('2026-12-09'));
+      expect(arroz.caducaEl, Dia.parse('2026-12-11'));
       final congelado = guardarResto(
         receta: _receta(),
         cantidad: CantidadResto.mas,
@@ -91,22 +92,36 @@ void main() {
       );
     });
 
-    test('pescado, huevo y ensalada congelada no se admiten', () {
-      for (final (r, l) in [
-        (_receta(alergenos: {Alergeno.pescado}), LugarResto.nevera),
-        (_receta(alergenos: {Alergeno.huevo}), LugarResto.nevera),
-        (_receta(estilo: Estilo.ensaladas), LugarResto.congelador),
+    test('pescado y huevo se guardan con plazos cortos', () {
+      for (final (r, nevera, congelador) in [
+        (_receta(alergenos: {Alergeno.pescado}), 2, 90),
+        (_receta(alergenos: {Alergeno.huevo}), 3, 60),
       ]) {
-        expect(
-          () => guardarResto(
+        for (final (lugar, dias) in [
+          (LugarResto.nevera, nevera),
+          (LugarResto.congelador, congelador),
+        ]) {
+          final resto = guardarResto(
             receta: r,
             cantidad: CantidadResto.poco,
-            lugar: l,
+            lugar: lugar,
             hoy: martes,
-          ),
-          throwsA(isA<ErrorDominio>()),
-        );
+          )!;
+          expect(resto.caducaEl, martes.sumar(dias));
+        }
       }
+    });
+
+    test('la ensalada no se congela', () {
+      expect(
+        () => guardarResto(
+          receta: _receta(estilo: Estilo.ensaladas),
+          cantidad: CantidadResto.poco,
+          lugar: LugarResto.congelador,
+          hoy: martes,
+        ),
+        throwsA(isA<ErrorDominio>()),
+      );
     });
   });
 
@@ -131,7 +146,7 @@ void main() {
         receta: _receta(id: 2, grupo: GrupoPlato.arroz),
         cantidad: CantidadResto.poco,
         lugar: LugarResto.nevera,
-        hoy: martes,
+        hoy: martes.sumar(-1),
       )!;
       expect(restosParaProponer([r, arroz], martes).first, same(arroz));
     });

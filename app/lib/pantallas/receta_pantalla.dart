@@ -9,6 +9,7 @@ import '../cocina/apuntar.dart';
 import '../cocina/formato.dart';
 import '../cocina/opiniones.dart';
 import '../cocina/pantalla_encendida.dart';
+import '../cocina/quien_come.dart';
 import '../comun/cargando.dart';
 import '../comun/reloj.dart';
 import '../comun/textos_dominio.dart';
@@ -82,7 +83,16 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
     }
   }
 
+  /// Ingredientes que la despensa no tiene registrados; vacío si la
+  /// despensa no se usa (es opcional: nunca se hace sentir incompleto).
+  Set<int> _faltan(Receta receta) {
+    final estado = ref.watch(despensaProvider).value;
+    if (estado == null || estado.vacia) return const {};
+    return estado.probable.faltan(receta).toSet();
+  }
+
   Future<void> _apuntar() async {
+    if (!await asegurarQuienCome(context, ref)) return;
     try {
       final apunte = await apuntarHoy(ref, widget.id);
       if (mounted) setState(() => _apunte = apunte);
@@ -215,30 +225,36 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
                           _Ingredientes(
                             receta: receta,
                             factor: raciones / receta.raciones,
+                            faltan: _faltan(receta),
+                            anadirFalta: Align(
+                              alignment: Alignment.centerLeft,
+                              child: TextButton.icon(
+                                onPressed: () async {
+                                  final textos = Textos.of(context);
+                                  final mensajero = ScaffoldMessenger.of(
+                                    context,
+                                  );
+                                  final n = await anadirFaltaReceta(
+                                    ref,
+                                    receta,
+                                  );
+                                  mensajero
+                                    ..hideCurrentSnackBar()
+                                    ..showSnackBar(
+                                      SnackBar(
+                                        content: Text(textos.anadidosALista(n)),
+                                      ),
+                                    );
+                                },
+                                icon: const Icon(Icons.add_shopping_cart),
+                                label: Text(textos.anadirFaltaALista),
+                              ),
+                            ),
                             tachados: _tachados,
                             alternar: (i) => setState(
                               () => _tachados.contains(i)
                                   ? _tachados.remove(i)
                                   : _tachados.add(i),
-                            ),
-                          ),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton.icon(
-                              onPressed: () async {
-                                final textos = Textos.of(context);
-                                final mensajero = ScaffoldMessenger.of(context);
-                                final n = await anadirFaltaReceta(ref, receta);
-                                mensajero
-                                  ..hideCurrentSnackBar()
-                                  ..showSnackBar(
-                                    SnackBar(
-                                      content: Text(textos.anadidosALista(n)),
-                                    ),
-                                  );
-                              },
-                              icon: const Icon(Icons.add_shopping_cart),
-                              label: Text(textos.anadirFaltaALista),
                             ),
                           ),
                         ],
@@ -575,12 +591,20 @@ class _Ingredientes extends StatelessWidget {
   const _Ingredientes({
     required this.receta,
     required this.factor,
+    required this.faltan,
+    required this.anadirFalta,
     required this.tachados,
     required this.alternar,
   });
 
   final Receta receta;
   final double factor;
+
+  /// Ingredientes del catálogo que la despensa no tiene registrados.
+  final Set<int> faltan;
+
+  /// Botón para añadir lo que falta a la lista de la compra.
+  final Widget anadirFalta;
   final Set<int> tachados;
   final ValueChanged<int> alternar;
 
@@ -620,16 +644,39 @@ class _Ingredientes extends StatelessWidget {
                       ),
                     ),
                     Expanded(
-                      child: Text(
-                        nombre,
-                        style: TextStyle(
-                          color: tachados.contains(i)
-                              ? colores.textoSecundario
-                              : null,
-                          decoration: tachados.contains(i)
-                              ? TextDecoration.lineThrough
-                              : null,
-                        ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            nombre,
+                            style: TextStyle(
+                              color: tachados.contains(i)
+                                  ? colores.textoSecundario
+                                  : null,
+                              decoration: tachados.contains(i)
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                            ),
+                          ),
+                          if (faltan.contains(l.baseId) &&
+                              !tachados.contains(i))
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.warning_amber_rounded,
+                                  size: 14,
+                                  color: colores.aviso,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  Textos.of(context).noRegistradoDespensa,
+                                  style: tema.textTheme.bodySmall?.copyWith(
+                                    color: colores.textoSecundario,
+                                  ),
+                                ),
+                              ],
+                            ),
+                        ],
                       ),
                     ),
                   ],
@@ -643,6 +690,8 @@ class _Ingredientes extends StatelessWidget {
             color: colores.textoSecundario,
           ),
         ),
+        const SizedBox(height: 4),
+        Align(alignment: Alignment.centerLeft, child: anadirFalta),
         const SizedBox(height: 12),
         // Descargo de responsabilidad sobre alérgenos: los ingredientes
         // concretos de cada casa (caldo, embutido, salsas) pueden llevar
