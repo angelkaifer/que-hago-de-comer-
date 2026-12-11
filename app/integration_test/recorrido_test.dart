@@ -170,7 +170,17 @@ void main() {
 
     // Dos restos en la misma comida: ambos quedan en el historial.
     await tocar(tester, find.text('Las comemos').first);
+    await capturar(tester, '02b-quien-se-lo-come');
+    await tocar(tester, find.text('Apuntar'));
     await tocar(tester, find.text('Las comemos').first);
+    await tocar(tester, find.text('Apuntar'));
+    for (
+      var i = 0;
+      i < 50 && find.text('Las comemos').evaluate().isNotEmpty;
+      i++
+    ) {
+      await asentar(tester);
+    }
     await tocar(tester, find.text('Historial'));
     await capturar(tester, '03-historial-dos-restos');
     expect(find.textContaining('y el resto de'), findsOneWidget);
@@ -198,7 +208,8 @@ void main() {
     await capturar(tester, '08-lista-separada');
     await tocar(tester, find.text('servilletas'));
     await tocar(tester, find.text('leche'));
-    await tocar(tester, find.byTooltip('Borrar de la lista'));
+    await capturar(tester, '08b-lista-barra-elegidos');
+    await tocar(tester, find.text('Borrar seleccionados'));
     await capturar(tester, '09-lista-confirmar-plural');
     await tocar(tester, find.text('Cancelar'));
     await tocar(tester, find.byTooltip('Cancelar'));
