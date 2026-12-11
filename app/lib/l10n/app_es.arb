@@ -712,14 +712,6 @@
       }
     }
   },
-  "noEsPara": "No es para {nombres}: alergia.",
-  "@noEsPara": {
-    "placeholders": {
-      "nombres": {
-        "type": "String"
-      }
-    }
-  },
   "lasComemos": "Las comemos",
   "yaNoEstan": "Ya no están",
   "nosLasComimos": "Nos las comimos",
@@ -912,6 +904,44 @@
   "@teQueda": {
     "placeholders": {
       "ingrediente": {
+        "type": "String"
+      }
+    }
+  },
+  "yRestoDe": "y el resto de {platos}",
+  "@yRestoDe": {
+    "placeholders": {
+      "platos": {
+        "type": "String"
+      }
+    }
+  },
+  "noEsParaLleva": "No es para {nombre}: lleva {alergenos}.",
+  "@noEsParaLleva": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      },
+      "alergenos": {
+        "type": "String"
+      }
+    }
+  },
+  "aptoPara": "Apto para {nombre}: sin {alergenos}.",
+  "@aptoPara": {
+    "placeholders": {
+      "nombre": {
+        "type": "String"
+      },
+      "alergenos": {
+        "type": "String"
+      }
+    }
+  },
+  "alergenosSinRevisarResto": "Alérgenos sin revisar: compruébalos antes de dárselo a {nombres}.",
+  "@alergenosSinRevisarResto": {
+    "placeholders": {
+      "nombres": {
         "type": "String"
       }
     }

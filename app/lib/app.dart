@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'ajustes/modo_sencillo.dart';
 import 'ajustes/preferencia_tema.dart';
+import 'comun/reloj.dart';
 import 'importar/canal_compartir.dart';
 import 'l10n/app_localizations.dart';
 import 'rutas.dart';
@@ -28,10 +29,14 @@ class _AppState extends ConsumerState<App> {
   late final GoRouter _rutas = crearRutas();
   final _compartir = CanalCompartir();
   StreamSubscription<String>? _suscripcion;
+  late final AppLifecycleListener _ciclo;
 
   @override
   void initState() {
     super.initState();
+    // Al volver de segundo plano, lo que depende de «hoy» se recalcula.
+    final despertares = ref.read(despertaresProvider.notifier);
+    _ciclo = AppLifecycleListener(onResume: despertares.despertar);
     _suscripcion = _compartir.textos.listen(_abrirImportar);
     unawaited(
       _compartir.pendiente().then((t) => t == null ? null : _abrirImportar(t)),
@@ -43,6 +48,7 @@ class _AppState extends ConsumerState<App> {
 
   @override
   void dispose() {
+    _ciclo.dispose();
     unawaited(_suscripcion?.cancel());
     unawaited(_compartir.cerrar());
     _rutas.dispose();

@@ -14,6 +14,7 @@ import 'dia.dart';
 import 'error_dominio.dart';
 import 'facetas.dart';
 import 'grupo_plato.dart';
+import 'momento.dart';
 import 'receta.dart';
 
 /// Cómo se conserva un plato cocinado.
@@ -124,6 +125,7 @@ class Resto {
   ///   buscado: se cocinó de más a propósito («para mañana»).
   ///   estado: situación.
   ///   cerradoEl: día en que se comió o se tiró.
+  ///   comidoEn: comida o cena en que se comió, si se sabe.
   ///
   /// Throws:
   ///   ErrorDominio: si las raciones no son positivas o el plazo es anterior
@@ -138,6 +140,7 @@ class Resto {
     this.buscado = false,
     this.estado = EstadoResto.pendiente,
     this.cerradoEl,
+    this.comidoEn,
   }) {
     exigir(raciones > 0, 'Un resto necesita al menos media ración.');
     exigir(
@@ -173,6 +176,9 @@ class Resto {
   /// Día en que se cerró.
   final Dia? cerradoEl;
 
+  /// Comida o cena en que se comió (solo si [estado] es comido).
+  final Momento? comidoEn;
+
   /// Sigue pendiente y dentro de plazo.
   bool vigenteEn(Dia hoy) =>
       estado == EstadoResto.pendiente && hoy.compareTo(caducaEl) <= 0;
@@ -189,10 +195,11 @@ class Resto {
   /// Args:
   ///   estado: comido, tirado o tirado sin confirmar.
   ///   dia: día del cierre.
+  ///   momento: comida o cena en que se comió, si se comió.
   ///
   /// Returns:
   ///   El resto cerrado.
-  Resto cerrar(EstadoResto estado, Dia dia) {
+  Resto cerrar(EstadoResto estado, Dia dia, {Momento? momento}) {
     exigir(estado != EstadoResto.pendiente, 'Cerrar exige un estado final.');
     return Resto(
       id: id,
@@ -204,6 +211,7 @@ class Resto {
       buscado: buscado,
       estado: estado,
       cerradoEl: dia,
+      comidoEn: estado == EstadoResto.comido ? momento : null,
     );
   }
 }

@@ -7,6 +7,7 @@ import 'package:nucleo/nucleo.dart';
 import '../cocina/opiniones.dart';
 import '../comun/cargando.dart';
 import '../comun/reloj.dart';
+import '../comun/textos_dominio.dart';
 import '../datos/consultas.dart';
 import '../l10n/app_localizations.dart';
 import 'restos.dart';
@@ -277,13 +278,9 @@ class _TarjetaResto extends ConsumerWidget {
     final hoy = Dia.de(ref.watch(relojProvider).ahora());
     final receta = ref.watch(recetaProvider(resto.recetaId)).value;
     if (receta == null) return const SizedBox.shrink();
-    final nombres = {
+    final alergicos = [
       for (final c in ref.watch(comensalesProvider).value ?? const <Comensal>[])
-        c.id: c.nombre,
-    };
-    final noPueden = [
-      for (final id in quienesNoPueden(receta, alergiasPresentes(ref)))
-        ?nombres[id],
+        if (c.alergenos.isNotEmpty) c,
     ];
     final detalle = [
       textoRaciones(textos, resto.raciones),
@@ -308,16 +305,7 @@ class _TarjetaResto extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(detalle, style: tema.textTheme.bodySmall),
-            if (noPueden.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  textos.noEsPara(noPueden.join(', ')),
-                  style: tema.textTheme.bodySmall?.copyWith(
-                    color: tema.colorScheme.error,
-                  ),
-                ),
-              ),
+            AlergiasDelResto(receta: receta, alergicos: alergicos),
             Wrap(
               alignment: WrapAlignment.end,
               children: [
@@ -583,6 +571,89 @@ class _FilaCierre extends ConsumerWidget {
                 ),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Qué dice un resto a cada comensal con alergias: no es para él (y qué
+/// lleva), es apto, o los alérgenos están sin revisar. Se muestra a toda
+/// la familia, no solo a quienes comen hoy: un resto se come otro día.
+class AlergiasDelResto extends StatelessWidget {
+  /// Crea el aviso.
+  ///
+  /// Args:
+  ///   receta: receta del resto, cuyos alérgenos hereda.
+  ///   alergicos: comensales con alguna alergia.
+  const AlergiasDelResto({
+    super.key,
+    required this.receta,
+    required this.alergicos,
+  });
+
+  /// Receta del resto.
+  final Receta receta;
+
+  /// Comensales con alergias.
+  final List<Comensal> alergicos;
+
+  @override
+  Widget build(BuildContext context) {
+    if (alergicos.isEmpty) return const SizedBox.shrink();
+    final textos = Textos.of(context);
+    final tema = Theme.of(context);
+    final lineas = <(IconData, Color, String)>[];
+    if (!receta.alergenosRevisados) {
+      lineas.add((
+        Icons.warning_amber_rounded,
+        tema.colorScheme.tertiary,
+        textos.alergenosSinRevisarResto(
+          unirLista([for (final c in alergicos) c.nombre], textos.y),
+        ),
+      ));
+    }
+    for (final c in alergicos) {
+      final lleva = c.alergenos.intersection(receta.alergenos);
+      if (lleva.isNotEmpty) {
+        lineas.add((
+          Icons.block,
+          tema.colorScheme.error,
+          textos.noEsParaLleva(c.nombre, listaAlergenos(textos, lleva)),
+        ));
+      } else if (receta.alergenosRevisados) {
+        lineas.add((
+          Icons.check_circle_outline,
+          tema.colorScheme.primary,
+          textos.aptoPara(c.nombre, listaAlergenos(textos, c.alergenos)),
+        ));
+      }
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (icono, color, texto) in lineas)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(icono, size: 18, color: color),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      texto,
+                      style: tema.textTheme.bodyMedium?.copyWith(
+                        color: color,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );

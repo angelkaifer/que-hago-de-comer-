@@ -52,6 +52,7 @@ void main() {
     expect(find.text('En la nevera: Lentejas estofadas'), findsOneWidget);
     expect(find.textContaining('1-2 raciones · hasta el domingo 13'), findsOne);
     expect(find.textContaining('ahorras unos 1,8 €'), findsOneWidget);
+    expect(find.text('Apto para Lucía: sin gluten.'), findsOneWidget);
 
     await tocar(tester, find.text('Las comemos'));
     await esperarA(tester, find.text('Apuntado. Buen provecho.'));
@@ -66,6 +67,47 @@ void main() {
     expect(find.text('En la nevera: Lentejas estofadas'), findsNothing);
   });
 
+  testWidgets('dos restos en la misma comida no se pisan en el historial', (
+    tester,
+  ) async {
+    late String segundo;
+    final db = await abrirCon(tester, (db, recetas) async {
+      final repo = RepositorioRestosSql(db);
+      await repo.guardar(resto(recetas['Lentejas estofadas']!));
+      final otra = recetas.values.firstWhere(
+        (r) =>
+            r.titulo != 'Lentejas estofadas' &&
+            r.alergenos.isEmpty &&
+            conservacionDe(r) == TipoConservacion.general,
+      );
+      segundo = otra.titulo;
+      await repo.guardar(resto(otra));
+    });
+
+    await tocar(tester, find.text('Las comemos').first);
+    await esperarA(tester, find.text('Apuntado. Buen provecho.'));
+    await tocar(tester, find.text('Las comemos').first);
+    await asentar(tester);
+    final (restos, comida) = (await tester.runAsync(
+      () async => (
+        await RepositorioRestosSql(db).todos(),
+        await RepositorioComidasSql(db).en(dia, Momento.comida),
+      ),
+    ))!;
+    expect(restos.map((r) => r.estado), everyElement(EstadoResto.comido));
+    expect(restos.map((r) => r.comidoEn), everyElement(Momento.comida));
+    final primera = comida!.recetaId;
+    expect(restos.map((r) => r.recetaId), contains(primera));
+
+    await tocar(tester, find.text('Historial'));
+    expect(find.textContaining('y el resto de'), findsOneWidget);
+    expect(
+      find.textContaining(segundo).evaluate().length +
+          find.textContaining('Lentejas estofadas').evaluate().length,
+      2,
+    );
+  });
+
   testWidgets('avisa de quién no puede comer el resto por alergia', (
     tester,
   ) async {
@@ -77,7 +119,7 @@ void main() {
       );
       await RepositorioRestosSql(db).guardar(resto(pasta));
     });
-    expect(find.text('No es para Lucía: alergia.'), findsOneWidget);
+    expect(find.text('No es para Lucía: lleva gluten.'), findsOneWidget);
   });
 
   testWidgets('el resto vencido va a Avisos y se cierra al responder', (

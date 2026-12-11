@@ -643,6 +643,7 @@ class RepositorioRestosSql implements RepositorioRestos {
         buscado: f.buscado,
         estado: f.estado,
         cerradoEl: f.cerradoEl == null ? null : Dia.parse(f.cerradoEl!),
+        comidoEn: f.comidoEn,
       ),
   ];
 
@@ -657,6 +658,7 @@ class RepositorioRestosSql implements RepositorioRestos {
       buscado: Value(resto.buscado),
       estado: Value(resto.estado),
       cerradoEl: Value(resto.cerradoEl?.iso),
+      comidoEn: Value(resto.comidoEn),
     );
     if (resto.id != 0) {
       await (_db.update(
@@ -675,6 +677,7 @@ class RepositorioRestosSql implements RepositorioRestos {
       buscado: resto.buscado,
       estado: resto.estado,
       cerradoEl: resto.cerradoEl,
+      comidoEn: resto.comidoEn,
     );
   }
 

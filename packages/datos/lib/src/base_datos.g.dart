@@ -4616,6 +4616,15 @@ class $RestosTable extends Restos with TableInfo<$RestosTable, FilaResto> {
     requiredDuringInsert: false,
   );
   @override
+  late final GeneratedColumnWithTypeConverter<Momento?, String> comidoEn =
+      GeneratedColumn<String>(
+        'comido_en',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<Momento?>($RestosTable.$convertercomidoEnn);
+  @override
   List<GeneratedColumn> get $columns => [
     id,
     recetaId,
@@ -4626,6 +4635,7 @@ class $RestosTable extends Restos with TableInfo<$RestosTable, FilaResto> {
     buscado,
     estado,
     cerradoEl,
+    comidoEn,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4735,6 +4745,12 @@ class $RestosTable extends Restos with TableInfo<$RestosTable, FilaResto> {
         DriftSqlType.string,
         data['${effectivePrefix}cerrado_el'],
       ),
+      comidoEn: $RestosTable.$convertercomidoEnn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}comido_en'],
+        ),
+      ),
     );
   }
 
@@ -4747,6 +4763,10 @@ class $RestosTable extends Restos with TableInfo<$RestosTable, FilaResto> {
       const EnumNameConverter<LugarResto>(LugarResto.values);
   static JsonTypeConverter2<EstadoResto, String, String> $converterestado =
       const EnumNameConverter<EstadoResto>(EstadoResto.values);
+  static JsonTypeConverter2<Momento, String, String> $convertercomidoEn =
+      const EnumNameConverter<Momento>(Momento.values);
+  static JsonTypeConverter2<Momento?, String?, String?> $convertercomidoEnn =
+      JsonTypeConverter2.asNullable($convertercomidoEn);
 }
 
 class FilaResto extends DataClass implements Insertable<FilaResto> {
@@ -4765,6 +4785,9 @@ class FilaResto extends DataClass implements Insertable<FilaResto> {
 
   /// AAAA-MM-DD.
   final String? cerradoEl;
+
+  /// Comida o cena en que se comió (esquema 8).
+  final Momento? comidoEn;
   const FilaResto({
     required this.id,
     required this.recetaId,
@@ -4775,6 +4798,7 @@ class FilaResto extends DataClass implements Insertable<FilaResto> {
     required this.buscado,
     required this.estado,
     this.cerradoEl,
+    this.comidoEn,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4798,6 +4822,11 @@ class FilaResto extends DataClass implements Insertable<FilaResto> {
     if (!nullToAbsent || cerradoEl != null) {
       map['cerrado_el'] = Variable<String>(cerradoEl);
     }
+    if (!nullToAbsent || comidoEn != null) {
+      map['comido_en'] = Variable<String>(
+        $RestosTable.$convertercomidoEnn.toSql(comidoEn),
+      );
+    }
     return map;
   }
 
@@ -4814,6 +4843,9 @@ class FilaResto extends DataClass implements Insertable<FilaResto> {
       cerradoEl: cerradoEl == null && nullToAbsent
           ? const Value.absent()
           : Value(cerradoEl),
+      comidoEn: comidoEn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(comidoEn),
     );
   }
 
@@ -4836,6 +4868,9 @@ class FilaResto extends DataClass implements Insertable<FilaResto> {
         serializer.fromJson<String>(json['estado']),
       ),
       cerradoEl: serializer.fromJson<String?>(json['cerradoEl']),
+      comidoEn: $RestosTable.$convertercomidoEnn.fromJson(
+        serializer.fromJson<String?>(json['comidoEn']),
+      ),
     );
   }
   @override
@@ -4855,6 +4890,9 @@ class FilaResto extends DataClass implements Insertable<FilaResto> {
         $RestosTable.$converterestado.toJson(estado),
       ),
       'cerradoEl': serializer.toJson<String?>(cerradoEl),
+      'comidoEn': serializer.toJson<String?>(
+        $RestosTable.$convertercomidoEnn.toJson(comidoEn),
+      ),
     };
   }
 
@@ -4868,6 +4906,7 @@ class FilaResto extends DataClass implements Insertable<FilaResto> {
     bool? buscado,
     EstadoResto? estado,
     Value<String?> cerradoEl = const Value.absent(),
+    Value<Momento?> comidoEn = const Value.absent(),
   }) => FilaResto(
     id: id ?? this.id,
     recetaId: recetaId ?? this.recetaId,
@@ -4878,6 +4917,7 @@ class FilaResto extends DataClass implements Insertable<FilaResto> {
     buscado: buscado ?? this.buscado,
     estado: estado ?? this.estado,
     cerradoEl: cerradoEl.present ? cerradoEl.value : this.cerradoEl,
+    comidoEn: comidoEn.present ? comidoEn.value : this.comidoEn,
   );
   FilaResto copyWithCompanion(RestosCompanion data) {
     return FilaResto(
@@ -4892,6 +4932,7 @@ class FilaResto extends DataClass implements Insertable<FilaResto> {
       buscado: data.buscado.present ? data.buscado.value : this.buscado,
       estado: data.estado.present ? data.estado.value : this.estado,
       cerradoEl: data.cerradoEl.present ? data.cerradoEl.value : this.cerradoEl,
+      comidoEn: data.comidoEn.present ? data.comidoEn.value : this.comidoEn,
     );
   }
 
@@ -4906,7 +4947,8 @@ class FilaResto extends DataClass implements Insertable<FilaResto> {
           ..write('caducaEl: $caducaEl, ')
           ..write('buscado: $buscado, ')
           ..write('estado: $estado, ')
-          ..write('cerradoEl: $cerradoEl')
+          ..write('cerradoEl: $cerradoEl, ')
+          ..write('comidoEn: $comidoEn')
           ..write(')'))
         .toString();
   }
@@ -4922,6 +4964,7 @@ class FilaResto extends DataClass implements Insertable<FilaResto> {
     buscado,
     estado,
     cerradoEl,
+    comidoEn,
   );
   @override
   bool operator ==(Object other) =>
@@ -4935,7 +4978,8 @@ class FilaResto extends DataClass implements Insertable<FilaResto> {
           other.caducaEl == this.caducaEl &&
           other.buscado == this.buscado &&
           other.estado == this.estado &&
-          other.cerradoEl == this.cerradoEl);
+          other.cerradoEl == this.cerradoEl &&
+          other.comidoEn == this.comidoEn);
 }
 
 class RestosCompanion extends UpdateCompanion<FilaResto> {
@@ -4948,6 +4992,7 @@ class RestosCompanion extends UpdateCompanion<FilaResto> {
   final Value<bool> buscado;
   final Value<EstadoResto> estado;
   final Value<String?> cerradoEl;
+  final Value<Momento?> comidoEn;
   const RestosCompanion({
     this.id = const Value.absent(),
     this.recetaId = const Value.absent(),
@@ -4958,6 +5003,7 @@ class RestosCompanion extends UpdateCompanion<FilaResto> {
     this.buscado = const Value.absent(),
     this.estado = const Value.absent(),
     this.cerradoEl = const Value.absent(),
+    this.comidoEn = const Value.absent(),
   });
   RestosCompanion.insert({
     this.id = const Value.absent(),
@@ -4969,6 +5015,7 @@ class RestosCompanion extends UpdateCompanion<FilaResto> {
     this.buscado = const Value.absent(),
     required EstadoResto estado,
     this.cerradoEl = const Value.absent(),
+    this.comidoEn = const Value.absent(),
   }) : recetaId = Value(recetaId),
        raciones = Value(raciones),
        lugar = Value(lugar),
@@ -4985,6 +5032,7 @@ class RestosCompanion extends UpdateCompanion<FilaResto> {
     Expression<bool>? buscado,
     Expression<String>? estado,
     Expression<String>? cerradoEl,
+    Expression<String>? comidoEn,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4996,6 +5044,7 @@ class RestosCompanion extends UpdateCompanion<FilaResto> {
       if (buscado != null) 'buscado': buscado,
       if (estado != null) 'estado': estado,
       if (cerradoEl != null) 'cerrado_el': cerradoEl,
+      if (comidoEn != null) 'comido_en': comidoEn,
     });
   }
 
@@ -5009,6 +5058,7 @@ class RestosCompanion extends UpdateCompanion<FilaResto> {
     Value<bool>? buscado,
     Value<EstadoResto>? estado,
     Value<String?>? cerradoEl,
+    Value<Momento?>? comidoEn,
   }) {
     return RestosCompanion(
       id: id ?? this.id,
@@ -5020,6 +5070,7 @@ class RestosCompanion extends UpdateCompanion<FilaResto> {
       buscado: buscado ?? this.buscado,
       estado: estado ?? this.estado,
       cerradoEl: cerradoEl ?? this.cerradoEl,
+      comidoEn: comidoEn ?? this.comidoEn,
     );
   }
 
@@ -5057,6 +5108,11 @@ class RestosCompanion extends UpdateCompanion<FilaResto> {
     if (cerradoEl.present) {
       map['cerrado_el'] = Variable<String>(cerradoEl.value);
     }
+    if (comidoEn.present) {
+      map['comido_en'] = Variable<String>(
+        $RestosTable.$convertercomidoEnn.toSql(comidoEn.value),
+      );
+    }
     return map;
   }
 
@@ -5071,7 +5127,8 @@ class RestosCompanion extends UpdateCompanion<FilaResto> {
           ..write('caducaEl: $caducaEl, ')
           ..write('buscado: $buscado, ')
           ..write('estado: $estado, ')
-          ..write('cerradoEl: $cerradoEl')
+          ..write('cerradoEl: $cerradoEl, ')
+          ..write('comidoEn: $comidoEn')
           ..write(')'))
         .toString();
   }
@@ -15159,6 +15216,7 @@ typedef $$RestosTableCreateCompanionBuilder = RestosCompanion Function({
   Value<bool> buscado,
   required EstadoResto estado,
   Value<String?> cerradoEl,
+  Value<Momento?> comidoEn,
 });
 typedef $$RestosTableUpdateCompanionBuilder = RestosCompanion Function({
   Value<int> id,
@@ -15170,6 +15228,7 @@ typedef $$RestosTableUpdateCompanionBuilder = RestosCompanion Function({
   Value<bool> buscado,
   Value<EstadoResto> estado,
   Value<String?> cerradoEl,
+  Value<Momento?> comidoEn,
 });
 
 final class $$RestosTableReferences
@@ -15244,6 +15303,12 @@ class $$RestosTableFilterComposer extends Composer<_$BaseDatos, $RestosTable> {
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnWithTypeConverterFilters<Momento?, Momento, String> get comidoEn =>
+      $composableBuilder(
+        column: $table.comidoEn,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
   $$RecetasTableFilterComposer get recetaId {
     final $$RecetasTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -15317,6 +15382,11 @@ class $$RestosTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get comidoEn => $composableBuilder(
+    column: $table.comidoEn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$RecetasTableOrderingComposer get recetaId {
     final $$RecetasTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -15375,6 +15445,9 @@ class $$RestosTableAnnotationComposer
 
   GeneratedColumn<String> get cerradoEl =>
       $composableBuilder(column: $table.cerradoEl, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<Momento?, String> get comidoEn =>
+      $composableBuilder(column: $table.comidoEn, builder: (column) => column);
 
   $$RecetasTableAnnotationComposer get recetaId {
     final $$RecetasTableAnnotationComposer composer = $composerBuilder(
@@ -15437,6 +15510,7 @@ class $$RestosTableTableManager
                 Value<bool> buscado = const Value.absent(),
                 Value<EstadoResto> estado = const Value.absent(),
                 Value<String?> cerradoEl = const Value.absent(),
+                Value<Momento?> comidoEn = const Value.absent(),
               }) => RestosCompanion(
                 id: id,
                 recetaId: recetaId,
@@ -15447,6 +15521,7 @@ class $$RestosTableTableManager
                 buscado: buscado,
                 estado: estado,
                 cerradoEl: cerradoEl,
+                comidoEn: comidoEn,
               ),
           createCompanionCallback:
               ({
@@ -15459,6 +15534,7 @@ class $$RestosTableTableManager
                 Value<bool> buscado = const Value.absent(),
                 required EstadoResto estado,
                 Value<String?> cerradoEl = const Value.absent(),
+                Value<Momento?> comidoEn = const Value.absent(),
               }) => RestosCompanion.insert(
                 id: id,
                 recetaId: recetaId,
@@ -15469,6 +15545,7 @@ class $$RestosTableTableManager
                 buscado: buscado,
                 estado: estado,
                 cerradoEl: cerradoEl,
+                comidoEn: comidoEn,
               ),
           withReferenceMapper: (p0) => p0
               .map(

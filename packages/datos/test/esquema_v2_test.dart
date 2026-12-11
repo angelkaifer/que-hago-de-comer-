@@ -25,7 +25,7 @@ void main() {
         "'propia', 1, 0, 'x', 'x')",
       );
       final db = BaseDatos(esquema.newConnection());
-      await verificador.migrateAndValidate(db, 7);
+      await verificador.migrateAndValidate(db, 8);
       final r = (await RepositorioRecetasSql(db, _marca).todas()).single;
       expect(r.titulo, 'Lentejas');
       expect(r.temporada, Temporada.todoElAno);
@@ -46,7 +46,7 @@ void main() {
       "4, 'propia', 1, 0, 'frio', 'x', 'x')",
     );
     final db = BaseDatos(esquema.newConnection());
-    await verificador.migrateAndValidate(db, 7);
+    await verificador.migrateAndValidate(db, 8);
     final r = (await RepositorioRecetasSql(db, _marca).todas()).single;
     expect(r.temporada, Temporada.frio);
     expect(r.estilo, isNull);
@@ -79,7 +79,7 @@ void main() {
         "4, 'propia', 1, 0, 'frio', 'x', 'x')",
       );
     final db = BaseDatos(esquema.newConnection());
-    await verificador.migrateAndValidate(db, 7);
+    await verificador.migrateAndValidate(db, 8);
     final recetas = RepositorioRecetasSql(db, _marca);
     final r = (await recetas.todas()).single;
     expect(r.guion, isNull);
@@ -112,7 +112,7 @@ void main() {
       "4, 'propia', 1, 0, 'frio', 'x', 'x')",
     );
     final db = BaseDatos(esquema.newConnection());
-    await verificador.migrateAndValidate(db, 7);
+    await verificador.migrateAndValidate(db, 8);
     final restos = RepositorioRestosSql(db);
     expect(await restos.todos(), isEmpty);
     final receta = (await RepositorioRecetasSql(db, _marca).todas()).single;
@@ -151,7 +151,7 @@ void main() {
       "VALUES ('leche', '', 0)",
     );
     final db = BaseDatos(esquema.newConnection());
-    await verificador.migrateAndValidate(db, 7);
+    await verificador.migrateAndValidate(db, 8);
     final compras = RepositorioComprasSql(db);
     final hoy = Dia(2026, 12, 10);
     final catalogo = await RepositorioRecetasSql(db, _marca).ingredientesBase();
@@ -187,11 +187,42 @@ void main() {
     await db.close();
   });
 
+  test('de la versión 7 a la 8: restos con la comida en que se comieron', () async {
+    final verificador = SchemaVerifier(GeneratedHelper());
+    final esquema = await verificador.schemaAt(7);
+    esquema.rawDatabase
+      ..execute(
+        'INSERT INTO recetas (titulo, grupo, apta_comida, apta_cena, minutos, '
+        'raciones, origen, alergenos_revisados, archivada, temporada, '
+        "creada_en, actualizada_en) VALUES ('Lentejas', 'legumbre', 1, 0, 50, "
+        "4, 'propia', 1, 0, 'frio', 'x', 'x')",
+      )
+      ..execute(
+        'INSERT INTO restos (receta_id, raciones, lugar, guardado_el, '
+        "caduca_el, buscado, estado) VALUES (1, 1.5, 'nevera', '2026-12-08', "
+        "'2026-12-11', 0, 'pendiente')",
+      );
+    final db = BaseDatos(esquema.newConnection());
+    await verificador.migrateAndValidate(db, 8);
+    final restos = RepositorioRestosSql(db);
+    final antiguo = (await restos.todos()).single;
+    expect(antiguo.comidoEn, isNull);
+    await restos.guardar(
+      antiguo.cerrar(
+        EstadoResto.comido,
+        Dia(2026, 12, 9),
+        momento: Momento.cena,
+      ),
+    );
+    expect((await restos.todos()).single.comidoEn, Momento.cena);
+    await db.close();
+  });
+
   test('de la versión 6 a la 7: señales y propuestas enseñadas', () async {
     final verificador = SchemaVerifier(GeneratedHelper());
     final esquema = await verificador.schemaAt(6);
     final db = BaseDatos(esquema.newConnection());
-    await verificador.migrateAndValidate(db, 7);
+    await verificador.migrateAndValidate(db, 8);
     final hoy = Dia(2026, 12, 10);
     final c = await RepositorioComensalesSql(
       db,
