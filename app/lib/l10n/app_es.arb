@@ -142,7 +142,7 @@
   "recetaArchivada": "Receta archivada",
   "sinResultados": "No hay recetas que coincidan.",
   "titulo": "Título",
-  "grupo": "Tipo de plato",
+  "grupo": "Ingrediente principal",
   "minutosCampo": "Minutos",
   "racionesCampo": "Raciones",
   "sirveParaComida": "Sirve para comida",
@@ -1007,5 +1007,6 @@
   "graciasOpinion": "¡Gracias! Así acertamos más con lo que os gusta.",
   "avisoSensibleCorto": "Alimento sensible: mejor comerlo cuanto antes y recalentarlo bien.",
   "sinComensalesRegistrados": "No hay comensales registrados por el momento. Añade a quien come en casa para poder apuntar comidas.",
-  "anadirComensal": "Añadir comensal"
+  "anadirComensal": "Añadir comensal",
+  "noRegistradoDespensa": "no registrado en despensa"
 }

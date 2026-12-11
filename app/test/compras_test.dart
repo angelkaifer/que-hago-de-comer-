@@ -133,6 +133,39 @@ void main() {
     expect(lista.every((a) => a.origen == OrigenLista.receta), isTrue);
   });
 
+  testWidgets('la receta marca lo que no está registrado en la despensa', (
+    tester,
+  ) async {
+    final db = await abrir(tester, hoy, comensales: familia);
+    await tester.runAsync(() async {
+      final recetas = RepositorioRecetasSql(db);
+      final lentejas = (await recetas.todas()).firstWhere(
+        (r) => r.titulo == 'Lentejas estofadas',
+      );
+      final base = lentejas.ingredientes.firstWhere((l) => l.baseId != null);
+      await RepositorioDespensaSql(db).fijar([
+        ArticuloDespensa(
+          baseId: base.baseId!,
+          estado: EstadoDespensa.tengo,
+          fecha: Dia.de(hoy),
+        ),
+      ]);
+    });
+    await tester.pumpWidget(const SizedBox());
+    await abrir(tester, hoy, base: db);
+    await tocar(tester, find.text('Recetario'));
+    await tester.enterText(find.byType(TextField), 'lentejas estofadas');
+    await asentar(tester);
+    await tocar(tester, find.text('Lentejas estofadas'));
+    await buscar(tester, find.text('no registrado en despensa').first);
+    expect(find.text('no registrado en despensa'), findsWidgets);
+    await buscar(tester, find.text('Añadir lo que falta a la lista'));
+    expect(
+      tester.getTopLeft(find.text('Añadir lo que falta a la lista')).dy,
+      lessThan(tester.getTopLeft(find.textContaining('Revisa la etiqueta')).dy),
+    );
+  });
+
   testWidgets('modo sencillo: letra grande y Hoy con menos opciones', (
     tester,
   ) async {

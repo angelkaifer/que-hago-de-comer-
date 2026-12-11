@@ -282,6 +282,14 @@ class _FormularioState extends ConsumerState<_Formulario> {
               validator: (v) => _obligatorio(v, textos),
             ),
             const SizedBox(height: 16),
+            _faceta<Estilo>(
+              textos.filtroEstilo,
+              Estilo.values,
+              _estilo,
+              (e) => e.etiqueta,
+              (e) => _estilo = e,
+            ),
+            const SizedBox(height: 16),
             DropdownButtonFormField<GrupoPlato>(
               initialValue: _grupo,
               decoration: InputDecoration(labelText: textos.grupo),
@@ -290,14 +298,6 @@ class _FormularioState extends ConsumerState<_Formulario> {
                   DropdownMenuItem(value: g, child: Text(g.etiqueta)),
               ],
               onChanged: (g) => setState(() => _grupo = g ?? _grupo),
-            ),
-            const SizedBox(height: 16),
-            _faceta<Estilo>(
-              textos.filtroEstilo,
-              Estilo.values,
-              _estilo,
-              (e) => e.etiqueta,
-              (e) => _estilo = e,
             ),
             const SizedBox(height: 16),
             Row(
