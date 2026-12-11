@@ -1250,7 +1250,7 @@
   "recuerdaIntro": "Si ya has servido y ha sobrado comida, no la desperdicies: guárdala siguiendo estos consejos.",
   "consejoEnsalada": "La ensalada aliñada, mejor comerla hoy: ni aguanta en la nevera ni se congela.",
   "entendido": "Entendido",
-  "noVolverAMostrar": "No volver a mostrar",
+  "noVolverAMostrar": "No volver a mostrarlo nunca",
   "cuantaComida": "¿Cuánta comida has hecho?",
   "cantidadJusta": "La justa",
   "cantidadSobra": "Ha sobrado",
@@ -1336,5 +1336,24 @@
   "quienSeLoCome": "¿Quién se lo come?",
   "siTodo": "Sí, todo",
   "quedaAlgo": "Queda algo",
-  "seAcaboPregunta": "¿Se acabó?"
+  "seAcaboPregunta": "¿Se acabó?",
+  "notaOtro": "Otro…",
+  "notaOtroTitulo": "¿Qué cambiarías la próxima vez?",
+  "notaOtroAyuda": "Se guarda en la nota de la casa de esta receta.",
+  "anotadoEnNota": "Anotado en la nota: «{nota}»",
+  "@anotadoEnNota": {
+    "placeholders": {
+      "nota": {
+        "type": "String"
+      }
+    }
+  },
+  "ultimaVezAnotaste": "La última vez anotaste: {nota}",
+  "@ultimaVezAnotaste": {
+    "placeholders": {
+      "nota": {
+        "type": "String"
+      }
+    }
+  }
 }

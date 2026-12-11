@@ -1,7 +1,9 @@
 import 'package:datos/datos.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
+import 'package:que_hago_de_comer/cocina/fin_cocina.dart';
 import 'package:que_hago_de_comer/cocina/voz.dart';
 
 import 'ayudantes.dart';
@@ -144,6 +146,21 @@ void main() {
     expect(dificultad, contains('[1]'));
   });
 
+  test('«Recuerda» vuelve cada vez más espaciado si no se oculta', () async {
+    final db = BaseDatos(NativeDatabase.memory());
+    addTearDown(db.close);
+    final ajustes = RepositorioAjustesSql(db);
+    final veces = [
+      for (var v = 1; v <= 9; v++)
+        if (await tocaRecuerdaGuardar(ajustes)) v,
+    ];
+    expect(veces, [1, 2, 4, 8]);
+    await ajustes.escribir(claveRecuerdaOculto, '1');
+    for (var v = 10; v <= 40; v++) {
+      expect(await tocaRecuerdaGuardar(ajustes), isFalse);
+    }
+  });
+
   testWidgets('«No volver a mostrar» oculta «Recuerda» la próxima vez', (
     tester,
   ) async {
@@ -159,8 +176,29 @@ void main() {
     }
 
     await cocinarHastaElFinal();
-    await tocar(tester, find.text('No volver a mostrar'));
+    await tocar(tester, find.text('No volver a mostrarlo nunca'));
+    await tocar(tester, find.text('Entendido'));
     expect(find.text('¡Listo! Buen provecho'), findsOneWidget);
+
+    // «Otro…»: lo escrito se guarda en la nota de la casa.
+    await tocar(tester, find.text('Otro…'));
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'Menos ajo',
+    );
+    await tocar(tester, find.text('Guardar'));
+    await esperarA(tester, find.text('Anotado en la nota: «Menos ajo»'));
+    await buscar(tester, find.text('Anotado en la nota: «Menos ajo»'));
+    expect(find.text('Anotado en la nota: «Menos ajo»'), findsOneWidget);
+    final receta = await tester.runAsync(
+      () async => (await RepositorioRecetasSql(
+        db,
+      ).todas()).firstWhere((r) => r.titulo == 'Lentejas estofadas'),
+    );
+    expect(ultimaAnotacion(receta!.nota), 'Menos ajo');
     expect(
       await tester.runAsync(
         () => RepositorioAjustesSql(db).leer('recuerda_guardar_oculto'),
