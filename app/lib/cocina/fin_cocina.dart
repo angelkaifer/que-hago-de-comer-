@@ -10,7 +10,7 @@ import '../comun/reloj.dart';
 import '../datos/proveedores.dart';
 import '../l10n/app_localizations.dart';
 import '../restos/restos.dart';
-import '../restos/restos_vistas.dart' show AvisoSensible;
+import '../restos/restos_vistas.dart' show AvisoSensible, abrirGuardarSobras;
 import '../tema/paleta.dart';
 import 'formato.dart';
 import 'temporizadores.dart';
@@ -296,6 +296,18 @@ class _CuestionarioFinalState extends ConsumerState<CuestionarioFinal> {
           ])
             (t, _cantidad == c, () => _responderCantidad(c)),
         ], _cantidad != null),
+        if (_cantidad == CantidadHecha.sobra)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: TextButton.icon(
+                onPressed: () => abrirGuardarSobras(context, widget.receta),
+                icon: const Icon(Icons.kitchen_outlined),
+                label: Text(textos.teHaSobradoApuntalo),
+              ),
+            ),
+          ),
         _pregunta(textos.queTalDificultad, [
           for (final (v, t) in [
             (1, textos.dificultadFacil),

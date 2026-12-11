@@ -4,9 +4,12 @@
 // adelanta y se simula la salida a segundo plano y la vuelta (lo mismo que
 // pasa al ir al inicio del móvil y reabrirla). Así se prueba también que la
 // app recalcula «hoy» al volver.
+import 'dart:async';
+
 import 'package:datos/datos.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nucleo/nucleo.dart';
 
@@ -82,7 +85,7 @@ void main() {
     expect(find.text('¿Te ayudo con la despensa?'), findsOneWidget);
   });
 
-  testWidgets('36. «¿Qué tal?» sale 1 h después y se olvida a las 20 h', (
+  testWidgets('36. «¿Qué tal?» sale 1 h después y se olvida a las 24 h', (
     tester,
   ) async {
     final (_, reloj) = await abrirConReloj(tester, (db, recetas) async {
@@ -104,8 +107,8 @@ void main() {
     expect(find.text('Opinar'), findsOneWidget);
     expect(find.text('Ahora no'), findsWidgets);
 
-    // Sigue a las 19 h; pasadas 20 h desde que se ofreció, se olvida.
-    reloj.adelantar(const Duration(hours: 19));
+    // Sigue a las 23 h; pasadas 24 h desde que se ofreció, se olvida.
+    reloj.adelantar(const Duration(hours: 23));
     await irYVolver(tester);
     expect(find.text('¿Qué tal Lentejas estofadas?'), findsOneWidget);
     reloj.adelantar(const Duration(hours: 1));
@@ -206,5 +209,74 @@ void main() {
     reloj.adelantar(const Duration(hours: 12));
     await irYVolver(tester);
     expect(find.textContaining('Ayer, '), findsOneWidget);
+  });
+
+  testWidgets('lo cocinado de más se pregunta en la tarjeta única', (
+    tester,
+  ) async {
+    late int id;
+    final (db, reloj) = await abrirConReloj(tester, (db, recetas) async {
+      id = recetas['Lentejas estofadas']!.id;
+    });
+    unawaited(
+      GoRouter.of(tester.element(find.byType(Scaffold).first))
+          .push('/receta/$id'),
+    );
+    await asentar(tester);
+    await tocar(tester, find.byTooltip('Más raciones'));
+    await tocar(tester, find.byTooltip('Más raciones'));
+    expect(find.textContaining('Harás 2 raciones de más'), findsOneWidget);
+    await tocar(tester, find.text('Apuntar como comida de hoy'));
+    await tocar(tester, find.byType(BackButton));
+    await asentar(tester);
+
+    // Hasta que pasa una hora no se pregunta nada.
+    expect(find.textContaining('¿Sobró?'), findsNothing);
+    reloj.adelantar(const Duration(minutes: 61));
+    await irYVolver(tester);
+    expect(
+      find.text('Hiciste 2 raciones de más de Lentejas estofadas. ¿Sobró?'),
+      findsOneWidget,
+    );
+    await tocar(tester, find.text('Sí, lo guardé'));
+    // Lo previsto ya va marcado: 1 o 2 raciones, hecho a propósito.
+    final chip = tester.widget<ChoiceChip>(
+      find.widgetWithText(ChoiceChip, '1 o 2 raciones'),
+    );
+    expect(chip.selected, isTrue);
+    await tocar(tester, find.text('Guardar'));
+    final restos = (await tester.runAsync(
+      () => RepositorioRestosSql(db).todos(),
+    ))!;
+    expect(restos.single.buscado, isTrue);
+    expect(restos.single.raciones, 1.5);
+    await tester.tapAt(const Offset(10, 10));
+    await asentar(tester);
+    expect(find.textContaining('¿Sobró?'), findsNothing);
+    expect(find.text('En la nevera: Lentejas estofadas'), findsOneWidget);
+  });
+
+  testWidgets('sin respuesta en 24 h, lo previsto desaparece sin dato', (
+    tester,
+  ) async {
+    final (db, reloj) = await abrirConReloj(tester, (db, recetas) async {
+      final id = recetas['Lentejas estofadas']!.id;
+      final desde = inicio.add(const Duration(hours: 1)).toIso8601String();
+      await RepositorioAjustesSql(db)
+          .escribir('que_tal', '{"r":$id,"d":"$desde","p":1}');
+    });
+    reloj.adelantar(const Duration(hours: 2));
+    await irYVolver(tester);
+    expect(
+      find.text('Hiciste 1 ración de más de Lentejas estofadas. ¿Sobró?'),
+      findsOneWidget,
+    );
+    reloj.adelantar(const Duration(hours: 24));
+    await irYVolver(tester);
+    expect(find.textContaining('¿Sobró?'), findsNothing);
+    final restos = (await tester.runAsync(
+      () => RepositorioRestosSql(db).todos(),
+    ))!;
+    expect(restos, isEmpty);
   });
 }
