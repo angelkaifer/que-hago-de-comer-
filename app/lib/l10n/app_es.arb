@@ -1479,6 +1479,5 @@
       }
     }
   },
-  "anadirALaLista": "Añadir a la lista de la compra",
-  "noPareceNada": "No parece una receta, un ticket ni una lista de la compra: no se ha guardado nada."
+  "anadirALaLista": "Añadir a la lista de la compra"
 }

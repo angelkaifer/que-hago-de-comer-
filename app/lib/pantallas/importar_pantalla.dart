@@ -101,10 +101,7 @@ class _ImportarState extends ConsumerState<ImportarPantalla> {
           _error = switch (tipo) {
             TipoEntrada.ticket => textos.pareceTicket,
             TipoEntrada.lista => textos.pareceLista(_articulos().length),
-            _ =>
-              documento == null
-                  ? sinRecetas ?? textos.importarNada
-                  : textos.noPareceNada,
+            _ => sinRecetas ?? textos.importarNada,
           };
         });
         return;

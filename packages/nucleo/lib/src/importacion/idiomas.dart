@@ -185,6 +185,14 @@ const _frecuentes = <Idioma, Set<String>>{
     'balance',
     'due',
     'thank',
+    'whole',
+    'fresh',
+    'organic',
+    'large',
+    'pack',
+    'loaf',
+    'skimmed',
+    'dozen',
     'you',
     'your',
     'receipt',
@@ -396,7 +404,7 @@ IdiomaDetectado detectarIdioma(String texto) {
   if (mejor.value == 0) {
     // Sin palabras frecuentes conocidas: si muchas son alimentos de otro
     // idioma, es otro idioma latino; si no, se supone español.
-    return ajenas >= 2 && ajenas * 2 >= palabras.length
+    return ajenas >= 2 && ajenas * 3 >= palabras.length
         ? (idioma: Idioma.otroLatino, confianza: 0.5)
         : (idioma: Idioma.es, confianza: 0);
   }

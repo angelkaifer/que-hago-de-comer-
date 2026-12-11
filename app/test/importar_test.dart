@@ -181,6 +181,41 @@ void main() {
     expect(find.text('Ya tenías esta receta.'), findsOneWidget);
   });
 
+  testWidgets('una lista pegada va a la lista de la compra', (tester) async {
+    final db = await abrir(
+      tester,
+      DateTime(2026, 12, 11, 13),
+      comensales: familia,
+    );
+    await tocar(tester, find.text('Recetario'));
+    await tocar(tester, find.text('Nueva receta'));
+    await tocar(tester, find.text('Importar receta'));
+    await tester.enterText(find.byType(TextField), 'leche\npan\nhuevos');
+    await tocar(tester, find.text('Leer'));
+    expect(find.textContaining('parece una lista de la compra'), findsOne);
+    await tocar(tester, find.text('Añadir a la lista de la compra'));
+    final lista = (await tester.runAsync(
+      () => RepositorioComprasSql(db).lista(),
+    ))!;
+    expect(lista, hasLength(3));
+  });
+
+  testWidgets('un ticket pegado se lee como ticket', (tester) async {
+    await abrir(tester, DateTime(2026, 12, 11, 13), comensales: familia);
+    await tocar(tester, find.text('Recetario'));
+    await tocar(tester, find.text('Nueva receta'));
+    await tocar(tester, find.text('Importar receta'));
+    await tester.enterText(
+      find.byType(TextField),
+      'LECHE 0,95\nPAN 1,20\nHUEVOS 2,10\nTOTAL 4,25',
+    );
+    await tocar(tester, find.text('Leer'));
+    expect(find.textContaining('parece un ticket de compra'), findsOne);
+    await tocar(tester, find.text('Leerlo como ticket'));
+    expect(find.text('Revisar ticket'), findsOneWidget);
+    expect(find.text('LECHE'), findsOneWidget);
+  });
+
   testWidgets('separa varias recetas pegadas y las guarda de una vez', (
     tester,
   ) async {
