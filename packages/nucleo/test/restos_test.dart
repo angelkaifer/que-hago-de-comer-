@@ -240,4 +240,97 @@ void main() {
     );
     expect(racionesSugeridas([true, true, true], 1), isNull);
   });
+
+  test('raciones de más y respuesta prevista', () {
+    expect(racionesDeMas(4, 3), 1);
+    expect(racionesDeMas(4, 4), 0);
+    expect(racionesDeMas(4, 0), 0);
+    expect(cantidadPrevista(0), CantidadResto.nada);
+    expect(cantidadPrevista(2), CantidadResto.unaODos);
+    expect(cantidadPrevista(3), CantidadResto.mas);
+  });
+
+  group('comer parte de un resto', () {
+    final dia = Dia.parse('2026-12-11');
+    final resto = Resto(
+      id: 7,
+      recetaId: 1,
+      raciones: 3,
+      lugar: LugarResto.nevera,
+      guardadoEl: Dia.parse('2026-12-10'),
+      caducaEl: Dia.parse('2026-12-13'),
+    );
+
+    test('si se acaba, cuenta todo lo que había', () {
+      final r = comerParte(
+        resto,
+        personas: 1,
+        dia: dia,
+        momento: Momento.cena,
+        acabado: true,
+      );
+      expect(r.queda, isNull);
+      expect(r.comido.id, 7);
+      expect(r.comido.raciones, 3);
+      expect(r.comido.estado, EstadoResto.comido);
+      expect(r.comido.comidoEn, Momento.cena);
+    });
+
+    test('si queda algo, cada persona es una ración', () {
+      final r = comerParte(
+        resto,
+        personas: 2,
+        dia: dia,
+        momento: Momento.comida,
+        acabado: false,
+      );
+      expect(r.comido.id, 0);
+      expect(r.comido.raciones, 2);
+      expect(r.comido.estado, EstadoResto.comido);
+      expect(r.queda!.id, 7);
+      expect(r.queda!.raciones, 1);
+      expect(r.queda!.estado, EstadoResto.pendiente);
+      expect(r.queda!.caducaEl, resto.caducaEl);
+    });
+
+    test('más personas que raciones: se acabó', () {
+      final r = comerParte(
+        resto,
+        personas: 4,
+        dia: dia,
+        momento: Momento.comida,
+        acabado: false,
+      );
+      expect(r.queda, isNull);
+      expect(r.comido.raciones, 3);
+    });
+
+    test('sin nadie o ya cerrado, error', () {
+      expect(
+        () => comerParte(
+          resto,
+          personas: 0,
+          dia: dia,
+          momento: Momento.comida,
+          acabado: true,
+        ),
+        throwsA(isA<ErrorDominio>()),
+      );
+      expect(
+        () => comerParte(
+          resto.cerrar(EstadoResto.tirado, dia),
+          personas: 1,
+          dia: dia,
+          momento: Momento.comida,
+          acabado: true,
+        ),
+        throwsA(isA<ErrorDominio>()),
+      );
+    });
+
+    test('último día', () {
+      expect(ultimoDiaEn([resto], Dia.parse('2026-12-13')), [resto]);
+      expect(ultimoDiaEn([resto], Dia.parse('2026-12-12')), isEmpty);
+    });
+  });
 }

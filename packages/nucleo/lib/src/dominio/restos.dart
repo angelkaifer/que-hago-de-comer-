@@ -414,3 +414,99 @@ int? racionesSugeridas(List<bool> sobro, int racionesHabituales) {
   final ultimas = sobro.sublist(sobro.length > 4 ? sobro.length - 4 : 0);
   return ultimas.where((s) => s).length >= 3 ? racionesHabituales - 1 : null;
 }
+
+/// Raciones que se cocinan de más para quienes comen.
+///
+/// Args:
+///   raciones: raciones que se van a cocinar.
+///   comensales: quienes comen hoy.
+///
+/// Returns:
+///   Las raciones de más, o 0 si no sobra nada (o nadie está marcado).
+int racionesDeMas(int raciones, int comensales) =>
+    comensales <= 0 || raciones <= comensales ? 0 : raciones - comensales;
+
+/// Respuesta de un toque que corresponde a unas raciones previstas.
+///
+/// Args:
+///   raciones: raciones de más que se cocinaron.
+///
+/// Returns:
+///   La cantidad que se propone marcada al preguntar «¿Sobró?».
+CantidadResto cantidadPrevista(int raciones) => switch (raciones) {
+  <= 0 => CantidadResto.nada,
+  <= 2 => CantidadResto.unaODos,
+  _ => CantidadResto.mas,
+};
+
+/// Resultado de comerse parte (o todo) de un resto.
+typedef ComidaDeResto = ({Resto comido, Resto? queda});
+
+/// Reparte un resto entre lo que se come y lo que queda.
+///
+/// Cada persona cuenta como una ración, sin pasar de las que había: si se
+/// acaba, cuenta todo lo que había. Si queda algo, lo comido se separa en
+/// un resto nuevo (id 0) ya cerrado y el original sigue pendiente con las
+/// raciones que quedan y el mismo plazo.
+///
+/// Args:
+///   resto: resto pendiente.
+///   personas: quienes se lo comen.
+///   dia: día en que se come.
+///   momento: comida o cena.
+///   acabado: no queda nada.
+///
+/// Returns:
+///   Lo comido y, si queda algo, lo que sigue guardado.
+///
+/// Throws:
+///   ErrorDominio: si nadie se lo come o el resto no está pendiente.
+ComidaDeResto comerParte(
+  Resto resto, {
+  required int personas,
+  required Dia dia,
+  required Momento momento,
+  required bool acabado,
+}) {
+  exigir(personas > 0, 'Alguien tiene que comérselo.');
+  exigir(resto.estado == EstadoResto.pendiente, 'Este resto ya no está.');
+  final quedan = resto.raciones - personas;
+  if (acabado || quedan < CantidadResto.poco.raciones) {
+    return (
+      comido: resto.cerrar(EstadoResto.comido, dia, momento: momento),
+      queda: null,
+    );
+  }
+  final comido = Resto(
+    id: 0,
+    recetaId: resto.recetaId,
+    raciones: personas.toDouble(),
+    lugar: resto.lugar,
+    guardadoEl: resto.guardadoEl,
+    caducaEl: resto.caducaEl,
+    buscado: resto.buscado,
+  ).cerrar(EstadoResto.comido, dia, momento: momento);
+  final queda = Resto(
+    id: resto.id,
+    recetaId: resto.recetaId,
+    raciones: quedan,
+    lugar: resto.lugar,
+    guardadoEl: resto.guardadoEl,
+    caducaEl: resto.caducaEl,
+    buscado: resto.buscado,
+  );
+  return (comido: comido, queda: queda);
+}
+
+/// Restos cuyo último día para comerlos es [dia].
+///
+/// Args:
+///   restos: todos los restos.
+///   dia: día del aviso.
+///
+/// Returns:
+///   Los pendientes que acaban ese día.
+List<Resto> ultimoDiaEn(Iterable<Resto> restos, Dia dia) => [
+  for (final r in restos)
+    if (r.estado == EstadoResto.pendiente && r.caducaEl == dia) r,
+];

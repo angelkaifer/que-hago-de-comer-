@@ -12,6 +12,7 @@ import '../datos/consultas.dart';
 import '../datos/proveedores.dart';
 import '../l10n/app_localizations.dart';
 import '../restos/restos.dart';
+import '../restos/restos_vistas.dart';
 
 /// Días que muestra el historial.
 const diasHistorial = 60;
@@ -94,10 +95,28 @@ class HistorialPantalla extends ConsumerWidget {
                       : '$momento · ${textos.yRestoDe(acompanan.join(', '))}',
                 ),
                 onTap: () => context.push('/receta/${comida.recetaId}'),
-                trailing: IconButton(
-                  tooltip: textos.borrarEntrada,
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => _borrar(context, ref, comida),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Solo lo reciente: pasados 2 días ya no se guarda.
+                    if (hoy.diasDesde(comida.dia) <= 1)
+                      IconButton(
+                        tooltip: textos.guardeSobras,
+                        icon: const Icon(Icons.kitchen_outlined),
+                        onPressed: () async {
+                          final receta = await ref.read(
+                            recetaProvider(comida.recetaId).future,
+                          );
+                          if (receta == null || !context.mounted) return;
+                          await abrirGuardarSobras(context, receta);
+                        },
+                      ),
+                    IconButton(
+                      tooltip: textos.borrarEntrada,
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () => _borrar(context, ref, comida),
+                    ),
+                  ],
                 ),
               ),
             );

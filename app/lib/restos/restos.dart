@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,7 +25,16 @@ final restosProvider = FutureProvider<List<Resto>>((ref) async {
     await repo.guardar(c);
   }
   final cerrados = {for (final c in cierres) c.id: c};
-  return [for (final r in todos) cerrados[r.id] ?? r];
+  final restos = [for (final r in todos) cerrados[r.id] ?? r];
+  final pronto = <RestoAviso>[
+    for (final r in restos)
+      if (r.vigenteEn(hoy) && r.diasQuedan(hoy) <= 1)
+        if (await ref.read(recetaProvider(r.recetaId).future)
+            case final receta?)
+          (titulo: receta.titulo, caduca: r.caducaEl),
+  ];
+  unawaited(ref.read(planAvisosProvider.notifier).refrescarRestos(pronto));
+  return restos;
 });
 
 /// Días que un resto congelado tarda en aparecer en Hoy: solo cuando le
@@ -94,6 +104,8 @@ Future<Resto?> anotarSobras(
     await repo.anotarSobra(receta.id, hoy, cantidad, buscado: buscado);
     ref.invalidate(racionesSugeridasProvider);
   }
+  // Respondido: la previsión ya no hace falta.
+  await ref.read(queTalProvider.notifier).sinPrevision(receta.id);
   final resto = guardarResto(
     receta: receta,
     cantidad: cantidad,
@@ -118,8 +130,9 @@ Future<Resto?> anotarSobras(
 ///   ref: acceso a los proveedores.
 ///   resto: resto que se come.
 ///   presentes: quienes se lo comen; por defecto, los de «¿Para quién?».
-///   acabado: no queda nada; si queda algo, el resto sigue guardado con
-///     el mismo plazo y aún no cuenta como comido.
+///   acabado: no queda nada; si queda algo, cuenta como comida una ración
+///     por persona y el resto sigue guardado con lo que queda y el mismo
+///     plazo.
 ///
 /// Throws:
 ///   ErrorDominio: si no se puede registrar (p. ej. por una dieta estricta).
@@ -141,9 +154,18 @@ Future<void> comerResto(
       presentes: presentes,
     );
   }
-  if (acabado) {
-    await cerrarResto(ref, resto, EstadoResto.comido, momento: momento);
-  }
+  final Set<int> quienes = presentes ?? ref.read(presentesProvider);
+  final reparto = comerParte(
+    resto,
+    personas: quienes.isEmpty ? 1 : quienes.length,
+    dia: dia,
+    momento: momento,
+    acabado: acabado,
+  );
+  final repo = ref.read(repositorioRestosProvider);
+  await repo.guardar(reparto.comido);
+  if (reparto.queda case final queda?) await repo.guardar(queda);
+  ref.invalidate(restosProvider);
   ref.invalidate(historialProvider);
 }
 
@@ -194,11 +216,15 @@ const idAvisoQueTal = 9000;
 /// Tiempo que se espera tras cocinar para preguntar qué tal.
 const esperaQueTal = Duration(hours: 1);
 
-/// Horas durante las que se ofrece opinar; luego se olvida sin insistir.
-const vigenciaQueTal = Duration(hours: 20);
+/// Horas durante las que se ofrece opinar; luego se olvida sin insistir:
+/// sin respuesta, no hay dato (tampoco de lo que pudo sobrar).
+const vigenciaQueTal = Duration(hours: 24);
 
 /// Pregunta pendiente «¿qué tal?» tras cocinar una receta.
-typedef QueTal = ({int recetaId, DateTime desde});
+///
+/// [previstas] son las raciones que se cocinaron de más (0 si ninguna):
+/// la tarjeta pregunta si sobraron con esa cantidad ya marcada.
+typedef QueTal = ({int recetaId, DateTime desde, int previstas});
 
 /// «¿Qué tal?» pendiente: aparece en Hoy pasada [esperaQueTal] desde que se
 /// cocinó y hasta [vigenciaQueTal] después; nunca antes de probarlo.
@@ -211,7 +237,22 @@ class QueTalControlador extends AsyncNotifier<QueTal?> {
     return (
       recetaId: mapa['r'] as int,
       desde: DateTime.parse(mapa['d'] as String),
+      previstas: mapa['p'] as int? ?? 0,
     );
+  }
+
+  Future<void> _guardar(QueTal q) async {
+    await ref
+        .read(repositorioAjustesProvider)
+        .escribir(
+          claveQueTal,
+          jsonEncode({
+            'r': q.recetaId,
+            'd': q.desde.toIso8601String(),
+            'p': q.previstas,
+          }),
+        );
+    state = AsyncData(q);
   }
 
   /// Programa la pregunta para una receta recién cocinada.
@@ -221,15 +262,10 @@ class QueTalControlador extends AsyncNotifier<QueTal?> {
   ///
   /// Args:
   ///   receta: receta cocinada.
-  Future<void> programar(Receta receta) async {
+  ///   previstas: raciones cocinadas de más para quienes comen.
+  Future<void> programar(Receta receta, {int previstas = 0}) async {
     final desde = ref.read(relojProvider).ahora().add(esperaQueTal);
-    await ref
-        .read(repositorioAjustesProvider)
-        .escribir(
-          claveQueTal,
-          jsonEncode({'r': receta.id, 'd': desde.toIso8601String()}),
-        );
-    state = AsyncData((recetaId: receta.id, desde: desde));
+    await _guardar((recetaId: receta.id, desde: desde, previstas: previstas));
     final plan = await ref.read(planAvisosProvider.future);
     if (!plan.automaticos && !plan.conNombreActivos) return;
     final textos = lookupTextos(const Locale('es'));
@@ -245,6 +281,16 @@ class QueTalControlador extends AsyncNotifier<QueTal?> {
     } on Object {
       // Sin permiso o sin servicio de avisos: queda la tarjeta de Hoy.
     }
+  }
+
+  /// Quita la previsión de sobras de una receta (ya se respondió).
+  ///
+  /// Args:
+  ///   recetaId: receta de la que se ha dicho si sobró.
+  Future<void> sinPrevision(int recetaId) async {
+    final q = await future;
+    if (q == null || q.recetaId != recetaId || q.previstas == 0) return;
+    await _guardar((recetaId: q.recetaId, desde: q.desde, previstas: 0));
   }
 
   /// Olvida la pregunta (respondida o «Ahora no»).

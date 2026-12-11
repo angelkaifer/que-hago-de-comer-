@@ -693,7 +693,7 @@
   "restoPoco": "un poco",
   "restoUnaODos": "1-2 raciones",
   "restoMas": "3 o más raciones",
-  "ahorrasUnos": "ahorras unos {euros} €",
+  "ahorrasUnos": "ahorras aprox. {euros} €",
   "@ahorrasUnos": {
     "placeholders": {
       "euros": {
@@ -1143,7 +1143,7 @@
       }
     }
   },
-  "mesAprovechado": "Aprovechasteis {raciones} raciones de restos: unos {euros} € y {kilos} kg de comida que no acabaron en la basura.",
+  "mesAprovechado": "Aprovechasteis {raciones} raciones de restos: aprox. {euros} € y {kilos} kg de comida que no acabaron en la basura.",
   "@mesAprovechado": {
     "placeholders": {
       "raciones": {
@@ -1378,6 +1378,44 @@
   "siempreAyudaGestos": "Desliza a la derecha si siempre hay; a la izquierda si no.",
   "verFotoTicket": "Ver la foto del ticket",
   "ticketRevisar": "Revisar: no parecen productos y no cuentan si no los cambias",
+  "puedeQueQueden": "Hiciste {n, plural, =1{1 ración} other{{n} raciones}} de más de {plato}. ¿Sobró?",
+  "@puedeQueQueden": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "plato": {
+        "type": "String"
+      }
+    }
+  },
+  "noSobro": "No sobró",
+  "siSobro": "Sí, lo guardé",
+  "harasDeMas": "Harás {n, plural, =1{1 ración} other{{n} raciones}} de más: luego te pregunto si las guardaste para otro día.",
+  "@harasDeMas": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "deQueSobro": "¿De qué ha sobrado?",
+  "anadirALaNevera": "Añadir a la nevera",
+  "teHaSobradoApuntalo": "¿Te ha sobrado? Apúntalo",
+  "avisoUltimoDia": "{cuerpo} Último día para {platos} ({dia}).",
+  "@avisoUltimoDia": {
+    "placeholders": {
+      "cuerpo": {
+        "type": "String"
+      },
+      "platos": {
+        "type": "String"
+      },
+      "dia": {
+        "type": "String"
+      }
+    }
+  },
   "ticketTraducido": "Ticket en {idioma}: los productos se han pasado al español. Debajo de cada uno verás lo que ponía.",
   "@ticketTraducido": {
     "placeholders": {

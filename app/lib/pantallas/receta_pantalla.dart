@@ -114,10 +114,14 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
     return false;
   }
 
-  Future<void> _apuntar() async {
+  Future<void> _apuntar(Receta receta, int raciones) async {
     if (!await _hayQuien()) return;
     try {
       final apunte = await apuntarHoy(ref, widget.id);
+      final comen = ref.read(presentesProvider).length;
+      await ref
+          .read(queTalProvider.notifier)
+          .programar(receta, previstas: racionesDeMas(raciones, comen));
       if (mounted) setState(() => _apunte = apunte);
     } on ErrorDominio catch (e) {
       if (mounted) _avisar(e.mensaje);
@@ -238,6 +242,31 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
                             raciones: raciones,
                             cambiar: (n) => setState(() => _raciones = n),
                           ),
+                          if (racionesDeMas(raciones, comen) case final n
+                              when n > 0)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.kitchen_outlined,
+                                    size: 18,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      textos.harasDeMas(n),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           if (_raciones == null)
                             _SueleSobrar(
                               recetaId: receta.id,
@@ -327,7 +356,7 @@ class _RecetaPantallaEstado extends ConsumerState<RecetaPantalla> {
                       )
                     else
                       TextButton(
-                        onPressed: _apuntar,
+                        onPressed: () => _apuntar(receta, raciones),
                         child: Text(
                           momento == Momento.comida
                               ? textos.apuntarComidaHoy

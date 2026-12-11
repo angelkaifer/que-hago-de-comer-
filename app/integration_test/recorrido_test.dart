@@ -135,6 +135,13 @@ void main() {
           )!,
         );
       }
+      // Se cocinaron 2 raciones de más hace un rato: toca preguntar.
+      final desde = DateTime.now()
+          .subtract(const Duration(minutes: 10))
+          .toIso8601String();
+      final id = recetas['Macarrones con tomate']!.id;
+      await RepositorioAjustesSql(db)
+          .escribir('que_tal', '{"r":$id,"d":"$desde","p":2}');
       return deps;
     }))!;
     addTearDown(() => tester.runAsync(db.close));
@@ -147,6 +154,11 @@ void main() {
     );
     await asentar(tester);
     await capturar(tester, '01-hoy-restos');
+    expect(find.textContaining('de más de Macarrones'), findsOneWidget);
+    await tocar(tester, find.text('Sí, lo guardé'));
+    await capturar(tester, '01b-sobro-previsto');
+    await tester.tapAt(const Offset(20, 40));
+    await asentar(tester);
     expect(find.textContaining('No es para Lucía: lleva gluten'), findsOne);
     expect(find.text('Apto para Lucía: sin gluten.'), findsWidgets);
 
@@ -222,6 +234,10 @@ void main() {
     await tocar(tester, find.text('Lentejas estofadas'));
     await tocar(tester, find.text('Añadir lo que falta a la lista'));
     await capturar(tester, '10-receta-faltantes');
+    await tocar(tester, find.byTooltip('Más raciones'));
+    await tocar(tester, find.byTooltip('Más raciones'));
+    expect(find.textContaining('Harás 2 raciones de más'), findsOneWidget);
+    await capturar(tester, '11-receta-de-mas');
   });
 
   testWidgets('asistente de cocina: de la preparación al final', (
