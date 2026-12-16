@@ -126,7 +126,7 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
       - name: Publicar APK como artefacto
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: que-hago-de-comer-apk
           path: app/build/app/outputs/flutter-apk/app-release.apk
